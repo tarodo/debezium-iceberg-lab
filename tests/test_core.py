@@ -4,6 +4,8 @@ import uuid
 import requests
 from conftest import wait_until
 
+import iceberg_reader
+
 EXPECTED = {
     "dbz_inventory_customers",
     "dbz_inventory_products",
@@ -12,13 +14,6 @@ EXPECTED = {
 }
 TOL = int(os.environ.get("DQ_ROWCOUNT_TOLERANCE", "25"))
 NS = os.environ.get("DQ_ICEBERG_NAMESPACE", "cdc")
-
-
-def _live_count(tbl):
-    import checks
-
-    tbl.refresh()
-    return checks.live_rows(tbl.scan().to_arrow()).num_rows
 
 
 def test_lakekeeper_warehouse_configured():
@@ -46,7 +41,7 @@ def test_offsets_stored_in_iceberg(catalog):
     )
 
 
-def test_rowcounts_reconcile(catalog, pg):
+def test_rowcounts_reconcile(pg):
     tables = ["customers", "products", "orders", "products_on_hand"]
 
     def close_enough():
@@ -55,15 +50,15 @@ def test_rowcounts_reconcile(catalog, pg):
                 cur.execute(f"SELECT count(*) FROM inventory.{name}")
                 src = cur.fetchone()[0]
             pg.commit()
-            tbl = catalog.load_table(f"{NS}.dbz_inventory_{name}")
-            if abs(src - _live_count(tbl)) > TOL:
+            live = iceberg_reader.live_count(f"{NS}.dbz_inventory_{name}")
+            if abs(src - live) > TOL:
                 return False
         return True
 
     wait_until(close_enough, timeout=180, desc="rowcounts reconcile within tolerance")
 
 
-def test_insert_propagates(catalog, pg):
+def test_insert_propagates(pg):
     email = f"verify-{uuid.uuid4().hex[:8]}@example.com"
     with pg.cursor() as cur:
         cur.execute(
@@ -72,10 +67,13 @@ def test_insert_propagates(catalog, pg):
             (email,),
         )
     pg.commit()
-    tbl = catalog.load_table(f"{NS}.dbz_inventory_customers")
 
     def appeared():
-        tbl.refresh()
-        return tbl.scan(row_filter=f"email == '{email}'").to_arrow().num_rows > 0
+        return (
+            iceberg_reader.count_where(
+                f"{NS}.dbz_inventory_customers", f"email = '{email}'"
+            )
+            > 0
+        )
 
     wait_until(appeared, timeout=120, desc="insert visible in iceberg")
