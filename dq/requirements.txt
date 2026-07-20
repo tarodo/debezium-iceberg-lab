@@ -1,0 +1,7 @@
+pyiceberg[pyarrow,s3fs]==0.11.*
+duckdb==1.5.*
+psycopg[binary]==3.2.*
+prometheus-client==0.22.*
+openlineage-python==1.51.*
+pytest==8.*
+requests==2.32.*

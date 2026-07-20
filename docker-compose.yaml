@@ -172,3 +172,22 @@ services:
       lakekeeper-init-warehouse:
         condition: service_completed_successfully
     restart: unless-stopped
+
+  verify:
+    build: ./dq
+    profiles: [verify]
+    command: ["pytest", "-q", "tests"]
+    volumes:
+      - ./tests:/app/tests:ro
+    environment:
+      DQ_PG_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
+      DQ_ICEBERG_URI: http://lakekeeper:8181/catalog
+      DQ_ICEBERG_WAREHOUSE: lakehouse
+      DQ_ICEBERG_NAMESPACE: cdc
+      DQ_TOPIC_PREFIX: dbz
+      DQ_S3_ENDPOINT: http://minio:9000
+      DQ_S3_KEY: ${MINIO_ROOT_USER:-minio}
+      DQ_S3_SECRET: ${MINIO_ROOT_PASSWORD:-minio12345}
+      DQ_S3_REGION: local-01
+      DQ_TABLES: inventory.customers,inventory.products,inventory.products_on_hand,inventory.orders
+      DQ_ROWCOUNT_TOLERANCE: ${DQ_ROWCOUNT_TOLERANCE:-25}
