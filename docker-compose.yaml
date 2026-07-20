@@ -127,3 +127,30 @@ services:
       - "Content-Type: application/json"
       - --data
       - "@create-warehouse.json"
+
+  postgres-source:
+    image: quay.io/debezium/example-postgres:3.6
+    profiles: [core]
+    environment:
+      POSTGRES_USER: ${SOURCE_PG_USER:-postgres}
+      POSTGRES_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
+    volumes:
+      - source-pg-data:/var/lib/postgresql
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  datagen:
+    build: ./datagen
+    profiles: [core]
+    environment:
+      DATAGEN_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
+      DATAGEN_INTERVAL_SECONDS: ${DATAGEN_INTERVAL_SECONDS:-2}
+    depends_on:
+      postgres-source:
+        condition: service_healthy
+    restart: unless-stopped
