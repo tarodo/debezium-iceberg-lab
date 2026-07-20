@@ -55,3 +55,75 @@ services:
       /usr/bin/mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} &&
       /usr/bin/mc mb --ignore-existing local/warehouse
       "
+
+  lakekeeper-migrate:
+    image: quay.io/lakekeeper/catalog:v0.13.1
+    profiles: [core]
+    restart: "no"
+    command: ["migrate"]
+    environment:
+      LAKEKEEPER__PG_ENCRYPTION_KEY: insecure-dev-only-key
+      LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://${META_PG_USER:-lakekeeper}:${META_PG_PASSWORD:-lakekeeper}@postgres-meta:5432/lakekeeper
+      LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://${META_PG_USER:-lakekeeper}:${META_PG_PASSWORD:-lakekeeper}@postgres-meta:5432/lakekeeper
+    depends_on:
+      postgres-meta:
+        condition: service_healthy
+
+  lakekeeper:
+    image: quay.io/lakekeeper/catalog:v0.13.1
+    profiles: [core]
+    command: ["serve"]
+    environment:
+      LAKEKEEPER__PG_ENCRYPTION_KEY: insecure-dev-only-key
+      LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://${META_PG_USER:-lakekeeper}:${META_PG_PASSWORD:-lakekeeper}@postgres-meta:5432/lakekeeper
+      LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://${META_PG_USER:-lakekeeper}:${META_PG_PASSWORD:-lakekeeper}@postgres-meta:5432/lakekeeper
+    ports:
+      - "8181:8181"
+    healthcheck:
+      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      interval: 3s
+      timeout: 10s
+      retries: 10
+      start_period: 5s
+    depends_on:
+      lakekeeper-migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  lakekeeper-bootstrap:
+    image: curlimages/curl:latest
+    profiles: [core]
+    restart: "no"
+    depends_on:
+      lakekeeper:
+        condition: service_healthy
+    command:
+      - -s
+      - -X
+      - POST
+      - http://lakekeeper:8181/management/v1/bootstrap
+      - -H
+      - "Content-Type: application/json"
+      - --data
+      - '{"accept-terms-of-use": true}'
+
+  lakekeeper-init-warehouse:
+    image: curlimages/curl:latest
+    profiles: [core]
+    restart: "no"
+    depends_on:
+      lakekeeper-bootstrap:
+        condition: service_completed_successfully
+    volumes:
+      - ./lakekeeper/create-warehouse.json:/home/curl_user/create-warehouse.json:ro
+    command:
+      - -s
+      - -X
+      - POST
+      - http://lakekeeper:8181/management/v1/warehouse
+      - -H
+      - "Content-Type: application/json"
+      - --data
+      - "@create-warehouse.json"
