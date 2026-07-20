@@ -23,6 +23,7 @@
   - postgres-meta: user/pass/db `lakekeeper`; вторая БД `marquez` (user/pass/db `marquez` — захардкожено в образе Marquez).
   - Хост-порты: MinIO 9000/9001, Lakekeeper 8181, Debezium 8080, postgres-source 5433, Jupyter 8888, Prometheus 9090, Grafana 3000, Marquez API 5000, Marquez web 3001, dq-runner 8000.
 - **Коммиты:** Conventional Commits, subject ≤50 символов, императив, без тела если "почему" очевидно. НИКОГДА не добавлять `Co-Authored-By: Claude` / "Generated with Claude Code" / любую AI-атрибуцию.
+- **Read-path правило (выяснено при реализации, одобрено пользователем):** PyIceberg ≤0.11 НЕ читает таблицы с equality-delete файлами (их пишет upsert-sink при каждом update/delete) — `tbl.scan()` падает с `ValueError`. Данные Iceberg-таблиц читаем ТОЛЬКО через DuckDB (модуль `dq/iceberg_reader.py` в сервисах и тестах; inline ATTACH в ноутбуках). PyIceberg используется для каталога/метаданных (`list_tables`, `current_snapshot`, `inspect`, `metadata_location`) и для offset-таблицы (append-only, deletes нет — проверено).
 - **Makefile** использует табы (не пробелы) в рецептах.
 - Все команды выполняются из корня репо `/Users/volojaninroman/Projects/KB/debezium_stream`.
 - Одноразовые init-контейнеры (`minio-init`, `lakekeeper-migrate`, `lakekeeper-bootstrap`, `lakekeeper-init-warehouse`) имеют `restart: "no"` — поэтому НЕ использовать `docker compose up --wait` (он ломается на exited-сервисах).
@@ -647,11 +648,11 @@ git commit -m "feat: add debezium iceberg pipeline"
 ### Task 6: Verify-harness (образ dq + smoke-тесты ядра)
 
 **Files:**
-- Create: `dq/Dockerfile`, `dq/requirements.txt`, `dq/__init__.py` (пустой), `tests/conftest.py`, `tests/test_core.py`
+- Create: `dq/Dockerfile`, `dq/requirements.txt`, `dq/__init__.py` (пустой), `dq/iceberg_reader.py`, `tests/conftest.py`, `tests/test_core.py`
 - Modify: `docker-compose.yaml` (сервис `verify`)
 
 **Interfaces:**
-- Produces: образ `dq` (все python-зависимости, `PYTHONPATH=/app`); сервис `verify` (profile `verify`, команда `pytest -q tests`); фикстуры `catalog` (pyiceberg REST) и `pg` (psycopg), функция `wait_until(fn, timeout, desc)` из `tests/conftest.py`; make-таргет `verify` работает end-to-end. Env-переменные контракта: `DQ_PG_DSN`, `DQ_ICEBERG_URI`, `DQ_ICEBERG_WAREHOUSE`, `DQ_ICEBERG_NAMESPACE`, `DQ_TOPIC_PREFIX`, `DQ_S3_ENDPOINT`, `DQ_S3_KEY`, `DQ_S3_SECRET`, `DQ_S3_REGION`, `DQ_TABLES`, `DQ_ROWCOUNT_TOLERANCE`.
+- Produces: образ `dq` (все python-зависимости, `PYTHONPATH=/app`); сервис `verify` (profile `verify`, команда `pytest -q tests`); фикстуры `catalog` (pyiceberg REST, только метаданные) и `pg` (psycopg), функция `wait_until(fn, timeout, desc)` из `tests/conftest.py`; модуль `iceberg_reader` с `scan_table(ident) -> pyarrow.Table`, `live_count(ident) -> int`, `count_where(ident, predicate) -> int` (DuckDB-чтение, свежее подключение на каждый вызов — поллящие вызыватели должны видеть новые снапшоты); make-таргет `verify` работает end-to-end. Env-переменные контракта: `DQ_PG_DSN`, `DQ_ICEBERG_URI`, `DQ_ICEBERG_WAREHOUSE`, `DQ_ICEBERG_NAMESPACE`, `DQ_TOPIC_PREFIX`, `DQ_S3_ENDPOINT`, `DQ_S3_KEY`, `DQ_S3_SECRET`, `DQ_S3_REGION`, `DQ_TABLES`, `DQ_ROWCOUNT_TOLERANCE`.
 
 - [ ] **Step 1: Создать `dq/requirements.txt`**
 
@@ -678,6 +679,84 @@ CMD ["python", "runner.py"]
 ```
 
 Примечание: `runner.py` появится в Task 8; до этого образ используется только сервисом `verify` с командой pytest, поэтому отсутствие `runner.py` не мешает. Чтобы `COPY *.py` не падал на пустом каталоге, создать в этом же шаге пустой файл `dq/__init__.py`.
+
+- [ ] **Step 2b: Создать `dq/iceberg_reader.py`** (DuckDB read-path, см. Global Constraints)
+
+```python
+"""Reads of Iceberg data go through DuckDB: PyIceberg (<=0.11) cannot read
+tables with equality-delete files, which the upsert sink writes on every
+update/delete. PyIceberg remains in use for catalog/metadata operations."""
+import os
+
+import duckdb
+import pyarrow as pa
+
+_INSTALLED = False
+
+
+def _fresh_connection() -> duckdb.DuckDBPyConnection:
+    """New connection per read: an attached catalog caches table metadata,
+    and polling callers must see fresh snapshots."""
+    global _INSTALLED
+    con = duckdb.connect()
+    if not _INSTALLED:
+        con.execute("INSTALL iceberg; INSTALL httpfs;")
+        _INSTALLED = True
+    con.execute("LOAD iceberg; LOAD httpfs;")
+    endpoint = os.environ["DQ_S3_ENDPOINT"].split("://", 1)[-1]
+    con.execute(
+        f"""
+        CREATE OR REPLACE SECRET minio_secret (
+            TYPE s3, PROVIDER config,
+            KEY_ID '{os.environ["DQ_S3_KEY"]}',
+            SECRET '{os.environ["DQ_S3_SECRET"]}',
+            REGION '{os.environ.get("DQ_S3_REGION", "local-01")}',
+            ENDPOINT '{endpoint}',
+            URL_STYLE 'path', USE_SSL false
+        );
+        """
+    )
+    con.execute(
+        f"""
+        ATTACH '{os.environ["DQ_ICEBERG_WAREHOUSE"]}' AS lake (
+            TYPE iceberg,
+            ENDPOINT '{os.environ["DQ_ICEBERG_URI"]}',
+            AUTHORIZATION_TYPE 'none',
+            ACCESS_DELEGATION_MODE 'none'
+        );
+        """
+    )
+    return con
+
+
+def _one_value(sql: str):
+    con = _fresh_connection()
+    try:
+        return con.execute(sql).fetchone()[0]
+    finally:
+        con.close()
+
+
+def scan_table(ident: str) -> pa.Table:
+    """Full table read (e.g. 'cdc.dbz_inventory_customers') as pyarrow."""
+    con = _fresh_connection()
+    try:
+        return con.execute(f"SELECT * FROM lake.{ident}").arrow()
+    finally:
+        con.close()
+
+
+def live_count(ident: str) -> int:
+    """Row count excluding soft-deleted rows."""
+    return _one_value(
+        f"SELECT count(*) FROM lake.{ident} "
+        "WHERE COALESCE(CAST(__deleted AS VARCHAR), 'false') <> 'true'"
+    )
+
+
+def count_where(ident: str, predicate: str) -> int:
+    return _one_value(f"SELECT count(*) FROM lake.{ident} WHERE {predicate}")
+```
 
 - [ ] **Step 3: Создать `tests/conftest.py`**
 
@@ -735,6 +814,8 @@ import uuid
 import requests
 from conftest import wait_until
 
+import iceberg_reader
+
 EXPECTED = {
     "dbz_inventory_customers",
     "dbz_inventory_products",
@@ -743,13 +824,6 @@ EXPECTED = {
 }
 TOL = int(os.environ.get("DQ_ROWCOUNT_TOLERANCE", "25"))
 NS = os.environ.get("DQ_ICEBERG_NAMESPACE", "cdc")
-
-
-def _live_count(tbl):
-    import checks
-
-    tbl.refresh()
-    return checks.live_rows(tbl.scan().to_arrow()).num_rows
 
 
 def test_lakekeeper_warehouse_configured():
@@ -777,7 +851,7 @@ def test_offsets_stored_in_iceberg(catalog):
     )
 
 
-def test_rowcounts_reconcile(catalog, pg):
+def test_rowcounts_reconcile(pg):
     tables = ["customers", "products", "orders", "products_on_hand"]
 
     def close_enough():
@@ -786,15 +860,15 @@ def test_rowcounts_reconcile(catalog, pg):
                 cur.execute(f"SELECT count(*) FROM inventory.{name}")
                 src = cur.fetchone()[0]
             pg.commit()
-            tbl = catalog.load_table(f"{NS}.dbz_inventory_{name}")
-            if abs(src - _live_count(tbl)) > TOL:
+            live = iceberg_reader.live_count(f"{NS}.dbz_inventory_{name}")
+            if abs(src - live) > TOL:
                 return False
         return True
 
     wait_until(close_enough, timeout=180, desc="rowcounts reconcile within tolerance")
 
 
-def test_insert_propagates(catalog, pg):
+def test_insert_propagates(pg):
     email = f"verify-{uuid.uuid4().hex[:8]}@example.com"
     with pg.cursor() as cur:
         cur.execute(
@@ -803,16 +877,17 @@ def test_insert_propagates(catalog, pg):
             (email,),
         )
     pg.commit()
-    tbl = catalog.load_table(f"{NS}.dbz_inventory_customers")
 
     def appeared():
-        tbl.refresh()
-        return tbl.scan(row_filter=f"email == '{email}'").to_arrow().num_rows > 0
+        return (
+            iceberg_reader.count_where(
+                f"{NS}.dbz_inventory_customers", f"email = '{email}'"
+            )
+            > 0
+        )
 
     wait_until(appeared, timeout=120, desc="insert visible in iceberg")
 ```
-
-Примечание: `test_core.py` импортирует `checks` — модуль появится в Task 7. До Task 7 включительно `make verify` будет падать на этом импорте: это ожидаемо, полный прогон `make verify` — критерий готовности Task 7, а в этой задаче проверяем только тесты без `checks`.
 
 - [ ] **Step 5: Добавить сервис `verify` в `docker-compose.yaml`**
 
@@ -837,10 +912,10 @@ def test_insert_propagates(catalog, pg):
       DQ_ROWCOUNT_TOLERANCE: ${DQ_ROWCOUNT_TOLERANCE:-25}
 ```
 
-- [ ] **Step 6: Прогнать тесты, не требующие `checks`**
+- [ ] **Step 6: Прогнать smoke-тесты ядра**
 
-Run: `docker compose run --build --rm verify pytest -q tests/test_core.py -k "lakekeeper or tables_created or offsets or propagates"`
-Expected: `4 passed` (может занять до 5 минут на первом снапшоте).
+Run: `docker compose run --build --rm verify pytest -q tests/test_core.py`
+Expected: `5 passed` (может занять до 5 минут на первом снапшоте).
 
 - [ ] **Step 7: Commit**
 
@@ -990,10 +1065,10 @@ def freshness_seconds(last_snapshot_ts_ms: float, now_ms: float) -> float:
 Run: `make verify-unit`
 Expected: `9 passed`.
 
-- [ ] **Step 5: Полный smoke ядра теперь тоже проходит**
+- [ ] **Step 5: Полный `make verify` проходит**
 
 Run: `make verify`
-Expected: все тесты `test_core.py` + `test_checks_unit.py` — passed (наблюдательские тестов ещё нет).
+Expected: все тесты `test_core.py` + `test_checks_unit.py` — passed (обзервабилити-тестов ещё нет).
 
 - [ ] **Step 6: Commit**
 
@@ -1027,6 +1102,7 @@ from prometheus_client import Counter, Gauge, start_http_server
 from pyiceberg.catalog import load_catalog
 
 import checks
+import iceberg_reader
 
 PG_DSN = os.environ["DQ_PG_DSN"]
 TABLES = [t.strip() for t in os.environ["DQ_TABLES"].split(",") if t.strip()]
@@ -1077,8 +1153,7 @@ def check_table(catalog, pg_conn, pg_table: str) -> bool:
         src = cur.fetchone()[0]
     pg_conn.commit()
 
-    tbl = catalog.load_table(iceberg_ident(pg_table))
-    live = checks.live_rows(tbl.scan().to_arrow())
+    live = checks.live_rows(iceberg_reader.scan_table(iceberg_ident(pg_table)))
 
     res = checks.rowcount_check(src, live.num_rows, TOLERANCE)
     G_SRC.labels(pg_table).set(res.source)
@@ -1087,7 +1162,7 @@ def check_table(catalog, pg_conn, pg_table: str) -> bool:
     G_OK.labels(pg_table, "rowcount").set(int(res.ok))
     ok_all = ok_all and res.ok
 
-    snap = tbl.current_snapshot()
+    snap = catalog.load_table(iceberg_ident(pg_table)).current_snapshot()
     fresh = (
         checks.freshness_seconds(snap.timestamp_ms, time.time() * 1000)
         if snap
@@ -1869,6 +1944,7 @@ git commit -m "feat: add duckdb query notebook"
 import time
 import uuid
 
+import duckdb
 import psycopg
 from pyiceberg.catalog import load_catalog
 
@@ -1881,21 +1957,51 @@ CATALOG_PROPS = {
     "s3.secret-access-key": "minio12345",
     "s3.region": "local-01",
 }
-catalog = load_catalog("lakekeeper", **CATALOG_PROPS)
+catalog = load_catalog("lakekeeper", **CATALOG_PROPS)  # только метаданные/схема
 pg = psycopg.connect(
     "postgresql://postgres:postgres@postgres-source:5432/postgres", autocommit=True
 )
 
 
-def wait_rows(row_filter, retries=40, delay=2):
-    tbl = catalog.load_table("cdc.dbz_inventory_customers")
+def read_customers(predicate):
+    """Данные читаем DuckDB-ом: PyIceberg не умеет equality deletes (upsert-sink).
+    Свежее подключение на каждый вызов — чтобы видеть новые снапшоты."""
+    con = duckdb.connect()
+    con.execute("INSTALL iceberg; LOAD iceberg; INSTALL httpfs; LOAD httpfs;")
+    con.execute(
+        """
+        CREATE OR REPLACE SECRET minio_secret (
+            TYPE s3, PROVIDER config, KEY_ID 'minio', SECRET 'minio12345',
+            REGION 'local-01', ENDPOINT 'minio:9000', URL_STYLE 'path', USE_SSL false
+        );
+        """
+    )
+    con.execute(
+        """
+        ATTACH 'lakehouse' AS lake (
+            TYPE iceberg, ENDPOINT 'http://lakekeeper:8181/catalog',
+            AUTHORIZATION_TYPE 'none', ACCESS_DELEGATION_MODE 'none'
+        );
+        """
+    )
+    rows = (
+        con.execute(
+            f"SELECT * FROM lake.cdc.dbz_inventory_customers WHERE {predicate}"
+        )
+        .arrow()
+        .to_pylist()
+    )
+    con.close()
+    return rows
+
+
+def wait_rows(predicate, retries=40, delay=2):
     for _ in range(retries):
-        tbl.refresh()
-        rows = tbl.scan(row_filter=row_filter).to_arrow().to_pylist()
+        rows = read_customers(predicate)
         if rows:
             return rows
         time.sleep(delay)
-    raise TimeoutError(f"no rows for: {row_filter}")
+    raise TimeoutError(f"no rows for: {predicate}")
 
 
 # %% [markdown]
@@ -1908,7 +2014,7 @@ pg.execute(
     "VALUES ('Nb', 'Three', %s)",
     (email,),
 )
-row = wait_rows(f"email == '{email}'")[0]
+row = wait_rows(f"email = '{email}'")[0]
 cid = row["id"]
 print({k: row[k] for k in ["id", "email", "__op", "__deleted", "__source_ts_ms"]})
 
@@ -1918,7 +2024,7 @@ print({k: row[k] for k in ["id", "email", "__op", "__deleted", "__source_ts_ms"]
 # %%
 new_email = f"upd-{uuid.uuid4().hex[:8]}@example.com"
 pg.execute("UPDATE inventory.customers SET email = %s WHERE id = %s", (new_email, cid))
-row = wait_rows(f"id == {cid} and email == '{new_email}'")[0]
+row = wait_rows(f"id = {cid} AND email = '{new_email}'")[0]
 print({k: row[k] for k in ["id", "email", "__op", "__deleted"]})
 
 # %% [markdown]
@@ -1926,13 +2032,7 @@ print({k: row[k] for k in ["id", "email", "__op", "__deleted"]})
 
 # %%
 pg.execute("DELETE FROM inventory.customers WHERE id = %s", (cid,))
-deleted = None
-for _ in range(40):
-    rows = wait_rows(f"id == {cid}")
-    if str(rows[0]["__deleted"]).lower() == "true":
-        deleted = rows[0]
-        break
-    time.sleep(2)
+deleted = wait_rows(f"id = {cid} AND CAST(__deleted AS VARCHAR) = 'true'")[0]
 print({k: deleted[k] for k in ["id", "email", "__op", "__deleted"]})
 
 # %% [markdown]
@@ -1951,7 +2051,7 @@ pg.execute(
     "VALUES ('Schema', 'Evo', %s, 'gold')",
     (email2,),
 )
-wait_rows(f"email == '{email2}'")
+wait_rows(f"email = '{email2}'")
 print("schema AFTER:")
 print(catalog.load_table("cdc.dbz_inventory_customers").schema())
 
