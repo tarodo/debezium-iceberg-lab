@@ -53,10 +53,11 @@ def _one_value(sql: str):
 
 
 def scan_table(ident: str) -> pa.Table:
-    """Full table read (e.g. 'cdc.dbz_inventory_customers') as pyarrow."""
+    """Full table read (e.g. 'cdc.dbz_inventory_customers') as pyarrow.
+    duckdb 1.5: execute().arrow() returns a RecordBatchReader — read_all() materializes it into a Table before the connection closes."""
     con = _fresh_connection()
     try:
-        return con.execute(f"SELECT * FROM lake.{ident}").arrow()
+        return con.execute(f"SELECT * FROM lake.{ident}").arrow().read_all()
     finally:
         con.close()
 
