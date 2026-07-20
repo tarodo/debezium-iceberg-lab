@@ -1,0 +1,61 @@
+{
+  "uid": "cdc-stand",
+  "title": "CDC Stand: Postgres → Debezium → Iceberg",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Replication lag (ms)",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "max(debezium_metrics_MilliSecondsBehindSource{context=\"streaming\"})" }
+      ]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Max table freshness (s)",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "max(dq_freshness_seconds)" }]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Failed DQ checks",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "count(dq_check_ok == 0) or vector(0)" }]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "CDC events/sec",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(debezium_metrics_TotalNumberOfEventsSeen{context=\"streaming\"}[1m]))" }
+      ]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Rowcount diff (pg vs iceberg live)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "dq_rowcount_diff", "legendFormat": "{{table}}" }
+      ]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Null rate",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "dq_null_rate", "legendFormat": "{{table}}.{{column}}" }
+      ]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "DQ cycle errors",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "rate(dq_cycle_errors_total[5m])" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 10s
+
+scrape_configs:
+  - job_name: debezium-quarkus
+    metrics_path: /q/metrics
+    static_configs:
+      - targets: ["debezium:8080"]
+  - job_name: debezium-connector
+    static_configs:
+      - targets: ["debezium:9404"]
+  - job_name: dq-runner
+    static_configs:
+      - targets: ["dq-runner:8000"]
+  - job_name: lakekeeper
+    static_configs:
+      - targets: ["lakekeeper:9000"]
