@@ -50,6 +50,16 @@ def insert_order(cur):
     )
 
 
+def update_product(cur):
+    # keeps the products table's iceberg snapshots advancing so its
+    # freshness DQ check stays meaningful
+    cur.execute(
+        "UPDATE inventory.products SET weight = round((random() * 10 + 0.1)::numeric, 2) "
+        "WHERE id = %s",
+        (random.randint(101, 109),),
+    )
+
+
 def update_stock(cur):
     cur.execute(
         "UPDATE inventory.products_on_hand SET quantity = %s WHERE product_id = %s",
@@ -63,6 +73,7 @@ OPS = [
     (delete_customer, 1),
     (insert_order, 1),
     (update_stock, 1),
+    (update_product, 1),
 ]
 POOL = [op for op, weight in OPS for _ in range(weight)]
 
