@@ -154,3 +154,21 @@ services:
       postgres-source:
         condition: service_healthy
     restart: unless-stopped
+
+  debezium:
+    image: ghcr.io/memiiso/debezium-server-iceberg:1.0.0.Final
+    platform: linux/amd64
+    profiles: [core]
+    environment:
+      AWS_REGION: local-01
+      JMX_EXPORTER_PORT: "9404"
+    volumes:
+      - ./debezium/application.properties:/debezium/config/application.properties:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres-source:
+        condition: service_healthy
+      lakekeeper-init-warehouse:
+        condition: service_completed_successfully
+    restart: unless-stopped
