@@ -2193,7 +2193,11 @@ OpenLineage-события в Marquez (namespace `cdc-stand`, job `dq_check`).
 
 ## Известные ограничения
 
+- PyIceberg (≤0.11) не читает данные upsert-таблиц (equality deletes) — данные читаем
+  DuckDB-ом (`dq/iceberg_reader.py`, ноутбуки); PyIceberg — только метаданные,
+  inspect API и offset-таблица.
 - Образ memiiso amd64-only: на Apple Silicon работает через эмуляцию (медленный старт).
+- Хостовой порт Marquez API — 5002 (5000 на macOS занят AirPlay Receiver).
 - Теги `1.1.0.Final`/`latest` memiiso-образа битые в ghcr.io — пин `1.0.0.Final` не менять без проверки `docker pull`.
 - OpenLineage из самого Debezium в сборке memiiso недоступен (нет core-jar'ов) — lineage идёт из dq-runner.
 - Freshness-проверка осмысленна только при работающем датагене.
