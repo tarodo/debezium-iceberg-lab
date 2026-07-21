@@ -507,7 +507,9 @@ CMD ["python", "gen.py"]
       POSTGRES_USER: ${SOURCE_PG_USER:-postgres}
       POSTGRES_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
     volumes:
-      - source-pg-data:/var/lib/postgresql/data
+      # pg18-образ держит PGDATA в /var/lib/postgresql/<major>/docker —
+      # монтируем родительский каталог, иначе данные окажутся вне volume
+      - source-pg-data:/var/lib/postgresql
     ports:
       - "5433:5432"
     healthcheck:
