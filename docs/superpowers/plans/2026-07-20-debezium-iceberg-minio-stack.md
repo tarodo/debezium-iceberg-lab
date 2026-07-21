@@ -21,7 +21,7 @@
   - Lakekeeper: warehouse `lakehouse`, REST endpoint `http://lakekeeper:8181/catalog`.
   - Iceberg: namespace `cdc`, `topic.prefix=dbz` → таблицы `cdc.dbz_inventory_<table>`; offset-таблица `cdc.debezium_offsets`.
   - postgres-meta: user/pass/db `lakekeeper`; вторая БД `marquez` (user/pass/db `marquez` — захардкожено в образе Marquez).
-  - Хост-порты: MinIO 9000/9001, Lakekeeper 8181, Debezium 8080, postgres-source 5433, Jupyter 8888, Prometheus 9090, Grafana 3000, Marquez API 5000, Marquez web 3001, dq-runner 8000.
+  - Хост-порты: MinIO 9000/9001, Lakekeeper 8181, Debezium 8080, postgres-source 5433, Jupyter 8888, Prometheus 9090, Grafana 3000, Marquez API 5002 (хост-маппинг; внутри сети — `marquez:5000`, хостовой 5000 на macOS занят AirPlay Receiver), Marquez web 3001, dq-runner 8000.
 - **Коммиты:** Conventional Commits, subject ≤50 символов, императив, без тела если "почему" очевидно. НИКОГДА не добавлять `Co-Authored-By: Claude` / "Generated with Claude Code" / любую AI-атрибуцию.
 - **Read-path правило (выяснено при реализации, одобрено пользователем):** PyIceberg ≤0.11 НЕ читает таблицы с equality-delete файлами (их пишет upsert-sink при каждом update/delete) — `tbl.scan()` падает с `ValueError`. Данные Iceberg-таблиц читаем ТОЛЬКО через DuckDB (модуль `dq/iceberg_reader.py` в сервисах и тестах; inline ATTACH в ноутбуках). PyIceberg используется для каталога/метаданных (`list_tables`, `current_snapshot`, `inspect`, `metadata_location`) и для offset-таблицы (append-only, deletes нет — проверено).
 - **Makefile** использует табы (не пробелы) в рецептах.
@@ -1472,7 +1472,7 @@ git commit -m "feat: add prometheus grafana monitoring"
       POSTGRES_PORT: "5432"
       SEARCH_ENABLED: "false"
     ports:
-      - "5000:5000"
+      - "5002:5000"
     depends_on:
       postgres-meta:
         condition: service_healthy
@@ -1660,7 +1660,7 @@ def test_marquez_has_dq_job():
 
 - [ ] **Step 5: Поднять и проверить**
 
-Run: `make up-obs && sleep 90 && curl -s http://localhost:5000/api/v1/namespaces | python3 -m json.tool | grep -A2 '"cdc-stand"'`
+Run: `make up-obs && sleep 90 && curl -s http://localhost:5002/api/v1/namespaces | python3 -m json.tool | grep -A2 '"cdc-stand"'`
 Expected: namespace `cdc-stand` присутствует.
 
 Run: `make verify`
