@@ -267,3 +267,14 @@ services:
     depends_on:
       - marquez
     restart: unless-stopped
+
+  jupyter:
+    build: ./jupyter
+    profiles: [analysis]
+    environment:
+      JUPYTER_TOKEN: lake
+    volumes:
+      - ./notebooks:/home/jovyan/work
+    ports:
+      - "8888:8888"
+    restart: unless-stopped
