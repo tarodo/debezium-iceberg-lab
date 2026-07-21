@@ -80,6 +80,12 @@ pg.execute(
 )
 row = wait_rows(f"email = '{email}'")[0]
 cid = row["id"]
+# заказ «прикалывает» строку: datagen не удаляет customers, на которых ссылаются orders
+pg.execute(
+    "INSERT INTO inventory.orders (order_date, purchaser, quantity, product_id) "
+    "VALUES (CURRENT_DATE, %s, 1, 101)",
+    (cid,),
+)
 print({k: row[k] for k in ["id", "email", "__op", "__deleted", "__source_ts_ms"]})
 
 # %% [markdown]
@@ -95,6 +101,8 @@ print({k: row[k] for k in ["id", "email", "__op", "__deleted"]})
 # ## DELETE → строка не исчезает, а помечается (`upsert-keep-deletes=true`)
 
 # %%
+# сперва снимаем «прикалывающий» заказ, иначе DELETE customer нарушит FK
+pg.execute("DELETE FROM inventory.orders WHERE purchaser = %s", (cid,))
 pg.execute("DELETE FROM inventory.customers WHERE id = %s", (cid,))
 deleted = wait_rows(f"id = {cid} AND CAST(__deleted AS VARCHAR) = 'true'")[0]
 print({k: deleted[k] for k in ["id", "email", "__op", "__deleted"]})
@@ -107,7 +115,7 @@ print("schema BEFORE:")
 print(catalog.load_table("cdc.dbz_inventory_customers").schema())
 pg.execute(
     "ALTER TABLE inventory.customers "
-    "ADD COLUMN loyalty_tier varchar(16) DEFAULT 'basic'"
+    "ADD COLUMN IF NOT EXISTS loyalty_tier varchar(16) DEFAULT 'basic'"
 )
 email2 = f"nb3-schema-{uuid.uuid4().hex[:8]}@example.com"
 pg.execute(
