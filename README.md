@@ -1,11 +1,92 @@
 # debezium_stream
 
-Kafka-less CDC-стенд: Postgres → Debezium Server → Iceberg на MinIO (Lakekeeper REST-каталог).
+Kafka-less CDC-стенд: **Postgres → Debezium Server → Iceberg на MinIO**,
+REST-каталог Lakekeeper, наблюдаемость (Prometheus/Grafana), data-quality
+проверки и lineage (Marquez). Вдохновлено статьёй
+[Building Kafka-Less Data Integration Pipelines with Debezium](https://debezium.io/blog/2026/07/06/kafka-less-migration/).
 
 Спека: `docs/superpowers/specs/2026-07-20-debezium-iceberg-minio-stack-design.md`.
-Полный walkthrough появится по мере реализации плана.
+План: `docs/superpowers/plans/2026-07-20-debezium-iceberg-minio-stack.md`.
 
-## Быстрый старт
+## Архитектура
 
-    make up-core     # ядро пайплайна
-    make verify      # smoke-проверка
+    postgres-source --WAL--> debezium (server + iceberg sink) --REST--> lakekeeper
+         ^                        |                                        |
+      datagen                     +--S3--> minio <-- данные + вся мета     +--> postgres-meta
+    
+    analysis:      jupyter (PyIceberg / DuckDB)
+    observability: prometheus <- grafana, dq-runner -> marquez (OpenLineage)
+
+## Быстрый старт (послойно)
+
+    make up-core       # ядро: postgres, minio, lakekeeper, debezium, datagen
+    make verify        # smoke-тесты ядра
+    make up-analysis   # + jupyter c ноутбуками
+    make up-all        # + prometheus, grafana, dq-runner, marquez
+    make down          # остановить всё
+    make clean         # остановить и удалить данные (volumes)
+
+## Куда смотреть
+
+| Что | Где | Доступ |
+|---|---|---|
+| MinIO console (файлы данных и меты) | http://localhost:9001 | minio / minio12345 |
+| Lakekeeper UI (каталог, warehouse) | http://localhost:8181/ui/ | без авторизации |
+| Debezium health/метрики JVM | http://localhost:8080/q/health | — |
+| Jupyter (ноутбуки 01–03) | http://localhost:8888 | token `lake` |
+| Prometheus | http://localhost:9090 | — |
+| Grafana (дашборд "CDC Stand") | http://localhost:3000 | admin / admin |
+| Marquez UI (lineage) | http://localhost:3001 | — |
+| DQ-метрики | http://localhost:8000/metrics | — |
+| Источник (psql) | localhost:5433 | postgres / postgres |
+
+## Карта метаинформации
+
+| Слой меты | Где физически | Как смотреть |
+|---|---|---|
+| Данные таблиц | s3://warehouse/lakehouse/.../data/*.parquet | MinIO console, DuckDB |
+| Мета Iceberg (metadata.json → manifest-list → manifests) | s3://warehouse/lakehouse/.../metadata/ | ноутбук 01 |
+| Указатель каталога | Postgres Lakekeeper'а (postgres-meta) | Lakekeeper UI |
+| Offset'ы Debezium | Iceberg-таблица cdc.debezium_offsets (в MinIO) | ноутбук 01 |
+
+## Ноутбуки
+
+Файлы `notebooks/*.py` — jupytext percent-скрипты: работают как обычные
+скрипты (`python 01_...py`) и открываются в Jupyter как ноутбуки
+(right click → Open With → Notebook).
+
+- `01_explore_metadata.py` — прогулка по всей цепочке меты Iceberg;
+- `02_query_duckdb.py` — DuckDB поверх REST-каталога, сверка с источником, time travel;
+- `03_cdc_semantics.py` — insert/update/delete, soft-delete, эволюция схемы.
+
+## DQ-проверки (dq-runner, каждые 30 с)
+
+- rowcount reconciliation pg↔iceberg (допуск DQ_ROWCOUNT_TOLERANCE);
+- freshness последнего снапшота (порог DQ_FRESHNESS_MAX_SECONDS);
+- дубли PK среди живых строк (в upsert-режиме их быть не должно);
+- null-rate `customers.email`.
+
+Метрики `dq_*` → Prometheus → панель в Grafana. Каждый цикл шлёт
+OpenLineage-события в Marquez (namespace `cdc-stand`, job `dq_check`).
+
+## Учебные сценарии отказов
+
+1. **Лаг репликации**: `docker compose stop debezium` → в Grafana растёт
+   `dq_freshness_seconds`, гаснет `dq_check_ok{check="freshness"}`;
+   `docker compose start debezium` — догоняет.
+2. **Недоступный каталог**: `docker compose stop lakekeeper` → debezium
+   ретраит коммиты (см. `make logs-debezium`); после `start` продолжает.
+3. **Эволюция схемы**: ноутбук 03, секция ALTER TABLE.
+4. **Пауза генератора**: `docker compose stop datagen` → row-count diff
+   сходится к 0, freshness растёт (снапшоты перестают создаваться).
+
+## Известные ограничения
+
+- PyIceberg (≤0.11) не читает данные upsert-таблиц (equality deletes) — данные читаем
+  DuckDB-ом (`dq/iceberg_reader.py`, ноутбуки); PyIceberg — только метаданные,
+  inspect API и offset-таблица.
+- Образ memiiso amd64-only: на Apple Silicon работает через эмуляцию (медленный старт).
+- Хостовой порт Marquez API — 5002 (5000 на macOS занят AirPlay Receiver).
+- Теги `1.1.0.Final`/`latest` memiiso-образа битые в ghcr.io — пин `1.0.0.Final` не менять без проверки `docker pull`.
+- OpenLineage из самого Debezium в сборке memiiso недоступен (нет core-jar'ов) — lineage идёт из dq-runner.
+- Freshness-проверка осмысленна только при работающем датагене.
