@@ -22,6 +22,7 @@ REST-каталог Lakekeeper, наблюдаемость (Prometheus/Grafana),
     make up-core       # ядро: postgres, minio, lakekeeper, debezium, datagen
     make verify        # smoke-тесты ядра
     make up-analysis   # + jupyter c ноутбуками
+    make up-obs        # + prometheus, grafana, dq-runner, marquez
     make up-all        # + prometheus, grafana, dq-runner, marquez
     make down          # остановить всё
     make clean         # остановить и удалить данные (volumes)
@@ -90,3 +91,4 @@ OpenLineage-события в Marquez (namespace `cdc-stand`, job `dq_check`).
 - Теги `1.1.0.Final`/`latest` memiiso-образа битые в ghcr.io — пин `1.0.0.Final` не менять без проверки `docker pull`.
 - OpenLineage из самого Debezium в сборке memiiso недоступен (нет core-jar'ов) — lineage идёт из dq-runner.
 - Freshness-проверка осмысленна только при работающем датагене.
+- Алерт-правила Grafana из спеки не реализованы — панели дают базу, алерты добавляются вручную.
