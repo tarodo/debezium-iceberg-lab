@@ -9,6 +9,7 @@ from pyiceberg.catalog import load_catalog
 
 import checks
 import iceberg_reader
+from lineage import LineageEmitter
 
 PG_DSN = os.environ["DQ_PG_DSN"]
 TABLES = [t.strip() for t in os.environ["DQ_TABLES"].split(",") if t.strip()]
@@ -93,12 +94,9 @@ def check_table(catalog, pg_conn, pg_table: str) -> bool:
     return ok_all
 
 
-def emit_lineage(cycle_ok: bool) -> None:
-    """Hook for OpenLineage events; real implementation arrives with marquez task."""
-
-
 def main():
     start_http_server(8000)
+    lineage = LineageEmitter()
     while True:
         cycle_ok = True
         try:
@@ -117,7 +115,9 @@ def main():
             cycle_ok = False
             traceback.print_exc()
         C_CYCLES.inc()
-        emit_lineage(cycle_ok)
+        lineage.emit_cycle(
+            TABLES, [iceberg_ident(t) for t in TABLES], cycle_ok
+        )
         time.sleep(INTERVAL)
 
 
