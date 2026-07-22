@@ -27,6 +27,9 @@ logs-debezium:
 verify: env
 	$(COMPOSE) run --build --rm verify
 
+maintain: env
+	$(COMPOSE) run --build --rm verify python maintenance.py
+
 verify-unit: env
 	$(COMPOSE) run --build --rm verify pytest -q tests/test_checks_unit.py
 
