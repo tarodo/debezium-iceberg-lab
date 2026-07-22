@@ -106,6 +106,9 @@ OpenLineage-события в Marquez (namespace `cdc-stand`, job `dq_check`).
 
 ### Ограничения upsert-реализации sink'а (принято как особенность решения)
 
+Разбор реального инцидента с дублем PK — в
+[docs/notes/2026-07-22-upsert-duplicates.md](docs/notes/2026-07-22-upsert-duplicates.md).
+
 - **Дедупликация внутри батча ограничена.** Победитель по ключу выбирается по
   `upsert-dedup-column` (дефолт `__source_ts_ns`) с тай-брейком по приоритету `__op` —
   алгоритм зашит в sink. Для Postgres `ts_ns` — это commit-время **транзакции**: два
