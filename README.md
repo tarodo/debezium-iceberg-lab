@@ -1,12 +1,9 @@
-# debezium_stream
+# debezium-iceberg-lab
 
 Kafka-less CDC lab: **Postgres → Debezium Server → Iceberg on MinIO**,
 Lakekeeper REST catalog, observability (Prometheus/Grafana), data-quality
 checks and lineage (Marquez). Inspired by the article
 [Building Kafka-Less Data Integration Pipelines with Debezium](https://debezium.io/blog/2026/07/06/kafka-less-migration/).
-
-Spec: `docs/superpowers/specs/2026-07-20-debezium-iceberg-minio-stack-design.md`.
-Plan: `docs/superpowers/plans/2026-07-20-debezium-iceberg-minio-stack.md`.
 
 ## Architecture
 
@@ -23,7 +20,7 @@ Plan: `docs/superpowers/plans/2026-07-20-debezium-iceberg-minio-stack.md`.
     make verify        # core smoke tests
     make up-analysis   # + jupyter with notebooks
     make up-obs        # + prometheus, grafana, dq-runner, marquez
-    make up-all        # + prometheus, grafana, dq-runner, marquez
+    make up-all        # everything: core + analysis + observability
     make down          # stop everything
     make clean         # stop and remove data (volumes)
 
