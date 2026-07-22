@@ -1,14 +1,15 @@
 """Iceberg maintenance for the stand: trim snapshot history + metadata props.
 
-Что делает:
-1. expire_snapshots: удаляет снапшоты старше MAINT_MAX_AGE_HOURS, всегда
-   оставляя минимум MAINT_RETAIN_LAST последних (текущий снапшот и refs
-   pyiceberg защищает сам).
-2. Идемпотентно включает авто-подрезание старых metadata.json
+What it does:
+1. expire_snapshots: removes snapshots older than MAINT_MAX_AGE_HOURS, always
+   keeping at least the last MAINT_RETAIN_LAST (the current snapshot and refs
+   are protected by pyiceberg itself).
+2. Idempotently enables auto-trimming of old metadata.json files
    (write.metadata.delete-after-commit).
 
-Что НЕ делает: физический bin-pack мелких parquet и дедупликацию строк —
-PyIceberg этого не умеет; в проде это оффлайн-джоб Trino/Spark.
+What it does NOT do: physical bin-packing of small parquet files and row-level
+deduplication — PyIceberg can't do this; in production that's an offline
+Trino/Spark job.
 """
 import os
 from datetime import datetime, timedelta, timezone
@@ -39,7 +40,7 @@ def make_catalog():
 
 
 def cutoff_for(table) -> datetime:
-    """Возраст > MAX_AGE_HOURS, но RETAIN_LAST последних не трогаем никогда."""
+    """Age > MAX_AGE_HOURS, but the last RETAIN_LAST snapshots are never touched."""
     age_cutoff = datetime.now(timezone.utc) - timedelta(hours=MAX_AGE_HOURS)
     ts_sorted = sorted((s.timestamp_ms for s in table.metadata.snapshots), reverse=True)
     if len(ts_sorted) <= RETAIN_LAST:
@@ -64,7 +65,7 @@ def main():
             tbl.maintenance.expire_snapshots().older_than(cutoff_for(tbl)).commit()
             after = len(catalog.load_table(ident).metadata.snapshots)
             print(f"{name}: snapshots {before} -> {after}")
-        except Exception as exc:  # sink коммитит параллельно: конфликт не фатален
+        except Exception as exc:  # sink commits concurrently: a conflict isn't fatal
             print(f"{name}: skipped ({exc})")
 
 

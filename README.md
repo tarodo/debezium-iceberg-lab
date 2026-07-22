@@ -1,123 +1,129 @@
 # debezium_stream
 
-Kafka-less CDC-стенд: **Postgres → Debezium Server → Iceberg на MinIO**,
-REST-каталог Lakekeeper, наблюдаемость (Prometheus/Grafana), data-quality
-проверки и lineage (Marquez). Вдохновлено статьёй
+Kafka-less CDC lab: **Postgres → Debezium Server → Iceberg on MinIO**,
+Lakekeeper REST catalog, observability (Prometheus/Grafana), data-quality
+checks and lineage (Marquez). Inspired by the article
 [Building Kafka-Less Data Integration Pipelines with Debezium](https://debezium.io/blog/2026/07/06/kafka-less-migration/).
 
-Спека: `docs/superpowers/specs/2026-07-20-debezium-iceberg-minio-stack-design.md`.
-План: `docs/superpowers/plans/2026-07-20-debezium-iceberg-minio-stack.md`.
+Spec: `docs/superpowers/specs/2026-07-20-debezium-iceberg-minio-stack-design.md`.
+Plan: `docs/superpowers/plans/2026-07-20-debezium-iceberg-minio-stack.md`.
 
-## Архитектура
+## Architecture
 
     postgres-source --WAL--> debezium (server + iceberg sink) --REST--> lakekeeper
          ^                        |                                        |
-      datagen                     +--S3--> minio <-- данные + вся мета     +--> postgres-meta
+      datagen                     +--S3--> minio <-- data + all metadata   +--> postgres-meta
     
     analysis:      jupyter (PyIceberg / DuckDB)
     observability: prometheus <- grafana, dq-runner -> marquez (OpenLineage)
 
-## Быстрый старт (послойно)
+## Quick start (layered)
 
-    make up-core       # ядро: postgres, minio, lakekeeper, debezium, datagen
-    make verify        # smoke-тесты ядра
-    make up-analysis   # + jupyter c ноутбуками
+    make up-core       # core: postgres, minio, lakekeeper, debezium, datagen
+    make verify        # core smoke tests
+    make up-analysis   # + jupyter with notebooks
     make up-obs        # + prometheus, grafana, dq-runner, marquez
     make up-all        # + prometheus, grafana, dq-runner, marquez
-    make down          # остановить всё
-    make clean         # остановить и удалить данные (volumes)
+    make down          # stop everything
+    make clean         # stop and remove data (volumes)
 
-## Куда смотреть
+## Where to look
 
-| Что | Где | Доступ |
+| What | Where | Access |
 |---|---|---|
-| MinIO console (файлы данных и меты) | http://localhost:9001 | minio / minio12345 |
-| Lakekeeper UI (каталог, warehouse) | http://localhost:8181/ui/ | без авторизации |
-| Debezium health/метрики JVM | http://localhost:8080/q/health | — |
-| Jupyter (ноутбуки 01–03) | http://localhost:8888 | token `lake` |
+| MinIO console (data and metadata files) | http://localhost:9001 | minio / minio12345 |
+| Lakekeeper UI (catalog, warehouse) | http://localhost:8181/ui/ | no auth |
+| Debezium health/JVM metrics | http://localhost:8080/q/health | — |
+| Jupyter (notebooks 01-03) | http://localhost:8888 | token `lake` |
 | Prometheus | http://localhost:9090 | — |
-| Grafana (дашборд "CDC Stand") | http://localhost:3000 | admin / admin |
+| Grafana (dashboard "CDC Stand") | http://localhost:3000 | admin / admin |
 | Marquez UI (lineage) | http://localhost:3001 | — |
-| DQ-метрики | http://localhost:8000/metrics | — |
-| Источник (psql) | localhost:5433 | postgres / postgres |
+| DQ metrics | http://localhost:8000/metrics | — |
+| Source (psql) | localhost:5433 | postgres / postgres |
 
-## Карта метаинформации
+## Metadata map
 
-| Слой меты | Где физически | Как смотреть |
+| Metadata layer | Physical location | How to view |
 |---|---|---|
-| Данные таблиц | s3://warehouse/lakehouse/.../data/*.parquet | MinIO console, DuckDB |
-| Мета Iceberg (metadata.json → manifest-list → manifests) | s3://warehouse/lakehouse/.../metadata/ | ноутбук 01 |
-| Указатель каталога | Postgres Lakekeeper'а (postgres-meta) | Lakekeeper UI |
-| Offset'ы Debezium | Iceberg-таблица cdc.debezium_offsets (в MinIO) | ноутбук 01 |
+| Table data | s3://warehouse/lakehouse/.../data/*.parquet | MinIO console, DuckDB |
+| Iceberg metadata (metadata.json → manifest-list → manifests) | s3://warehouse/lakehouse/.../metadata/ | notebook 01 |
+| Catalog pointer | Lakekeeper's Postgres (postgres-meta) | Lakekeeper UI |
+| Debezium offsets | Iceberg table cdc.debezium_offsets (in MinIO) | notebook 01 |
 
-## Ноутбуки
+## Notebooks
 
-Файлы `notebooks/*.ipynb` открываются в Jupyter напрямую и закоммичены
-с выполненными выводами — walkthrough читается даже без запуска стенда.
-Перезапуск: Run → Run All Cells; headless-прогон:
-`docker compose exec -T jupyter jupyter nbconvert --to notebook --execute --inplace work/<имя>.ipynb`.
+The `notebooks/*.ipynb` files open directly in Jupyter and are committed
+with executed outputs — the walkthrough reads fine even without running the
+lab. To rerun: Run → Run All Cells; headless run:
+`docker compose exec -T jupyter jupyter nbconvert --to notebook --execute --inplace work/<name>.ipynb`.
 
-- `01_explore_metadata.ipynb` — прогулка по всей цепочке меты Iceberg;
-- `02_query_duckdb.ipynb` — DuckDB поверх REST-каталога, сверка с источником, time travel;
-- `03_cdc_semantics.ipynb` — insert/update/delete, soft-delete, эволюция схемы
-  (пишет в источник; с батчингом 30 с полный прогон занимает ~3–5 минут).
+- `01_explore_metadata.ipynb` — a walk through the full Iceberg metadata chain;
+- `02_query_duckdb.ipynb` — DuckDB over the REST catalog, reconciliation with the source, time travel;
+- `03_cdc_semantics.ipynb` — insert/update/delete, soft-delete, schema evolution
+  (writes to the source; with 30s batching a full run takes ~3-5 minutes).
 
-## DQ-проверки (dq-runner, каждые 30 с)
+## DQ checks (dq-runner, every 30s)
 
-- rowcount reconciliation pg↔iceberg (допуск DQ_ROWCOUNT_TOLERANCE);
-- freshness последнего снапшота (порог DQ_FRESHNESS_MAX_SECONDS);
-- дубли PK среди живых строк (в upsert-режиме их быть не должно);
+- rowcount reconciliation pg<->iceberg (tolerance DQ_ROWCOUNT_TOLERANCE);
+- freshness of the latest snapshot (threshold DQ_FRESHNESS_MAX_SECONDS);
+- PK duplicates among live rows (should not occur in upsert mode);
 - null-rate `customers.email`.
 
-Метрики `dq_*` → Prometheus → панель в Grafana. Каждый цикл шлёт
-OpenLineage-события в Marquez (namespace `cdc-stand`, job `dq_check`).
+Metrics `dq_*` → Prometheus → panel in Grafana. Each cycle sends
+OpenLineage events to Marquez (namespace `cdc-stand`, job `dq_check`).
 
-## Обслуживание таблиц
+## Table maintenance
 
-    make maintain    # expire старых снапшотов + авто-подрезание metadata.json
+    make maintain    # expire old snapshots + auto-trim metadata.json
 
-Пороги — env: `MAINT_MAX_AGE_HOURS` (2ч), `MAINT_RETAIN_LAST` (20). Sink
-коммитит батчами до 30 с (`MaxBatchSizeWait`) — реже снапшоты, крупнее файлы.
-Физический bin-pack мелких parquet и дедупликация строк PyIceberg недоступны —
-в проде это оффлайн-джоб Trino/Spark по расписанию.
+Thresholds — env: `MAINT_MAX_AGE_HOURS` (2h), `MAINT_RETAIN_LAST` (20). The sink
+commits in batches up to 30s (`MaxBatchSizeWait`) — fewer snapshots, larger files.
+Physical bin-packing of small parquet files and row-level dedup are not available
+in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 
-## Учебные сценарии отказов
+## Learning failure scenarios
 
-1. **Лаг репликации**: `docker compose stop debezium` → в Grafana растёт
-   `dq_freshness_seconds`, гаснет `dq_check_ok{check="freshness"}`;
-   `docker compose start debezium` — догоняет.
-2. **Недоступный каталог**: `docker compose stop lakekeeper` → debezium
-   ретраит коммиты (см. `make logs-debezium`); после `start` продолжает.
-3. **Эволюция схемы**: ноутбук 03, секция ALTER TABLE.
-4. **Пауза генератора**: `docker compose stop datagen` → row-count diff
-   сходится к 0, freshness растёт (снапшоты перестают создаваться).
+1. **Replication lag**: `docker compose stop debezium` → in Grafana
+   `dq_freshness_seconds` climbs, `dq_check_ok{check="freshness"}` goes dark;
+   `docker compose start debezium` — catches up.
+2. **Catalog unavailable**: `docker compose stop lakekeeper` → debezium
+   retries commits (see `make logs-debezium`); resumes after `start`.
+3. **Schema evolution**: notebook 03, ALTER TABLE section.
+4. **Generator paused**: `docker compose stop datagen` → row-count diff
+   converges to 0, freshness grows (snapshots stop being created).
 
-## Известные ограничения
+## Known limitations
 
-- PyIceberg (≤0.11) не читает данные upsert-таблиц (equality deletes) — данные читаем
-  DuckDB-ом (`dq/iceberg_reader.py`, ноутбуки); PyIceberg — только метаданные,
-  inspect API и offset-таблица.
-- Образ memiiso amd64-only: на Apple Silicon работает через эмуляцию (медленный старт).
-- Хостовой порт Marquez API — 5002 (5000 на macOS занят AirPlay Receiver).
-- Теги `1.1.0.Final`/`latest` memiiso-образа битые в ghcr.io — пин `1.0.0.Final` не менять без проверки `docker pull`.
-- OpenLineage из самого Debezium в сборке memiiso недоступен (нет core-jar'ов) — lineage идёт из dq-runner.
-- Freshness-проверка осмысленна только при работающем датагене.
-- Алерт-правила Grafana из спеки не реализованы — панели дают базу, алерты добавляются вручную.
+- PyIceberg (<=0.11) cannot read upsert-table data (equality deletes) — data is read
+  with DuckDB instead (`dq/iceberg_reader.py`, notebooks); PyIceberg is used only for
+  metadata, the inspect API, and the offset table.
+- The memiiso image is amd64-only: on Apple Silicon it runs via emulation (slow startup).
+- Host port for the Marquez API is 5002 (5000 is taken by AirPlay Receiver on macOS).
+- The `1.1.0.Final`/`latest` tags of the memiiso image are broken on ghcr.io — don't
+  change the `1.0.0.Final` pin without verifying `docker pull`.
+- OpenLineage from Debezium itself is unavailable in the memiiso build (missing core
+  jars) — lineage comes from dq-runner instead.
+- The freshness check is only meaningful while the datagen is running.
+- Grafana alert rules from the spec are not implemented — panels provide the base,
+  alerts are added manually.
 
-### Ограничения upsert-реализации sink'а (принято как особенность решения)
+### Limitations of the sink's upsert implementation (accepted as a known trade-off)
 
-Разбор реального инцидента с дублем PK — в
+A write-up of a real PK-duplicate incident is in
 [docs/notes/2026-07-22-upsert-duplicates.md](docs/notes/2026-07-22-upsert-duplicates.md).
 
-- **Дедупликация внутри батча ограничена.** Победитель по ключу выбирается по
-  `upsert-dedup-column` (дефолт `__source_ts_ns`) с тай-брейком по приоритету `__op` —
-  алгоритм зашит в sink. Для Postgres `ts_ns` — это commit-время **транзакции**: два
-  UPDATE одного ключа в одной транзакции неразличимы, победитель недетерминирован
-  (итогом может стать предпоследняя версия). Возможная мера, если станет критично:
-  `add.fields=...,lsn` + `upsert-dedup-column=__lsn` (LSN строго монотонен).
-- **Межбатчевые повторы INSERT'ов не дедуплицируются.** Семантика at-least-once без
-  брокера: передоставленное после сбоя `c`-событие ложится второй живой копией строки,
-  потому что батчи из одних INSERT'ов пишутся append'ом без equality-delete файлов.
-  Контроль — DQ-проверка `duplicates`; лечение — любой следующий upsert этого ключа
-  или офлайн dedup-rewrite (Trino/Spark). Обычная bin-pack компакция дубли по ключу
-  НЕ удаляет — она работает с физическим слоем, а не с логикой merge.
+- **In-batch deduplication is limited.** The winner for a key is chosen by
+  `upsert-dedup-column` (default `__source_ts_ns`) with a tie-break on `__op`
+  priority — the algorithm is hardcoded in the sink. For Postgres, `ts_ns` is the
+  commit time of the **transaction**: two UPDATEs of the same key within one
+  transaction are indistinguishable, and the winner is non-deterministic (the
+  result can end up being the second-to-last version). A possible mitigation if
+  this becomes critical: `add.fields=...,lsn` + `upsert-dedup-column=__lsn` (LSN
+  is strictly monotonic).
+- **Cross-batch INSERT retries are not deduplicated.** At-least-once semantics
+  without a broker: a `c` event re-delivered after a failure lands as a second
+  live copy of the row, because batches made up of pure INSERTs are written as
+  append with no equality-delete files. Controlled by the `duplicates` DQ check;
+  remedied by any subsequent upsert of that key or an offline dedup-rewrite
+  (Trino/Spark). A regular bin-pack compaction does NOT remove per-key
+  duplicates — it operates on the physical layer, not on merge logic.
