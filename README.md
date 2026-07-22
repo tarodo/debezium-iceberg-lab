@@ -52,13 +52,15 @@ REST-каталог Lakekeeper, наблюдаемость (Prometheus/Grafana),
 
 ## Ноутбуки
 
-Файлы `notebooks/*.py` — jupytext percent-скрипты: работают как обычные
-скрипты (`python 01_...py`) и открываются в Jupyter как ноутбуки
-(right click → Open With → Notebook).
+Файлы `notebooks/*.ipynb` открываются в Jupyter напрямую и закоммичены
+с выполненными выводами — walkthrough читается даже без запуска стенда.
+Перезапуск: Run → Run All Cells; headless-прогон:
+`docker compose exec -T jupyter jupyter nbconvert --to notebook --execute --inplace work/<имя>.ipynb`.
 
-- `01_explore_metadata.py` — прогулка по всей цепочке меты Iceberg;
-- `02_query_duckdb.py` — DuckDB поверх REST-каталога, сверка с источником, time travel;
-- `03_cdc_semantics.py` — insert/update/delete, soft-delete, эволюция схемы.
+- `01_explore_metadata.ipynb` — прогулка по всей цепочке меты Iceberg;
+- `02_query_duckdb.ipynb` — DuckDB поверх REST-каталога, сверка с источником, time travel;
+- `03_cdc_semantics.ipynb` — insert/update/delete, soft-delete, эволюция схемы
+  (пишет в источник; с батчингом 30 с полный прогон занимает ~3–5 минут).
 
 ## DQ-проверки (dq-runner, каждые 30 с)
 
