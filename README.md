@@ -70,6 +70,15 @@ REST-каталог Lakekeeper, наблюдаемость (Prometheus/Grafana),
 Метрики `dq_*` → Prometheus → панель в Grafana. Каждый цикл шлёт
 OpenLineage-события в Marquez (namespace `cdc-stand`, job `dq_check`).
 
+## Обслуживание таблиц
+
+    make maintain    # expire старых снапшотов + авто-подрезание metadata.json
+
+Пороги — env: `MAINT_MAX_AGE_HOURS` (2ч), `MAINT_RETAIN_LAST` (20). Sink
+коммитит батчами до 30 с (`MaxBatchSizeWait`) — реже снапшоты, крупнее файлы.
+Физический bin-pack мелких parquet и дедупликация строк PyIceberg недоступны —
+в проде это оффлайн-джоб Trino/Spark по расписанию.
+
 ## Учебные сценарии отказов
 
 1. **Лаг репликации**: `docker compose stop debezium` → в Grafana растёт
