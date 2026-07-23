@@ -12,11 +12,31 @@ CFG = {
     "staging_ns": "staging_test",
     "scd1_ns": "scd1_test",
     "scd2_ns": "scd2_test",
-    "ops_ns": "ops",
+    "ops_ns": "ops_test",
     "overrides_path": "/nonexistent.yaml",
     "interval": 0,
 }
 SENTINEL = "TIMESTAMP '9999-12-31 00:00:00 UTC'"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _cleanup_test_namespaces():
+    """Drop every *_test schema this suite may have created, so runs don't
+    accumulate junk in the live catalog. Best-effort: a namespace that was
+    never created (e.g. ops_test, when no ops row write ever landed) is fine
+    to skip, and any Trino error here must never fail the suite."""
+    yield
+    try:
+        for ns in (CFG["staging_ns"], CFG["scd1_ns"], CFG["scd2_ns"], CFG["ops_ns"]):
+            try:
+                tables = scd_trino.fetch(f"SHOW TABLES FROM {ns}")
+                for (table,) in tables:
+                    scd_trino.execute(f"DROP TABLE IF EXISTS {ns}.{table}")
+                scd_trino.execute(f"DROP SCHEMA IF EXISTS {ns}")
+            except Exception as exc:
+                print(f"{ns}: cleanup skipped ({exc})")
+    except Exception as exc:
+        print(f"test namespace cleanup failed: {exc}")
 
 
 @pytest.fixture(scope="module")
