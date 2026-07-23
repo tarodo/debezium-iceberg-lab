@@ -1,3 +1,5 @@
+-- dedup assumption: (pk, __lsn) is content-unique — postgres LSN is per-event;
+-- collisions are exact at-least-once redeliveries, so any pick is equivalent.
 MERGE INTO {{ target }} t
 USING (
     WITH events AS (
