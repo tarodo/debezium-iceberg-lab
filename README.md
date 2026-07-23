@@ -28,7 +28,7 @@ docs/adr/0001-scd-merge-engine.md).
     make up-obs        # + prometheus, grafana, dq-runner, marquez
     make up-scd        # + trino, scd-runner (SCD1/SCD2 layer)
     make scd-run       # one-shot merge cycle
-    make up-all        # everything: core + analysis + observability
+    make up-all        # everything: core + analysis + observability + scd
     make down          # stop everything
     make clean         # stop and remove data (volumes)
 
@@ -55,7 +55,7 @@ docs/adr/0001-scd-merge-engine.md).
 | Table data | s3://warehouse/lakehouse/.../data/*.parquet | MinIO console, DuckDB |
 | Iceberg metadata (metadata.json → manifest-list → manifests) | s3://warehouse/lakehouse/.../metadata/ | notebook 01 |
 | Catalog pointer | Lakekeeper's Postgres (postgres-meta) | Lakekeeper UI |
-| Debezium offsets | Iceberg table cdc.debezium_offsets (in MinIO) | notebook 01 |
+| Debezium offsets | Iceberg table staging.debezium_offsets (in MinIO) | notebook 01 |
 
 ## Notebooks
 
@@ -71,9 +71,11 @@ lab. To rerun: Run → Run All Cells; headless run:
 
 ## DQ checks (dq-runner, every 30s)
 
-- rowcount reconciliation pg<->iceberg (tolerance DQ_ROWCOUNT_TOLERANCE);
+- rowcount reconciliation pg<->scd1 (deleted_flg=0, tolerance DQ_ROWCOUNT_TOLERANCE);
 - freshness of the latest snapshot (threshold DQ_FRESHNESS_MAX_SECONDS);
-- PK duplicates among live rows (should not occur in upsert mode);
+- PK duplicates among live rows of the scd1 mirror (merge must keep keys unique);
+- SCD2 invariants: exactly one active version per key, no interval overlaps;
+- staging lag: staging MAX(__lsn) vs scd1 watermark;
 - null-rate `customers.email`.
 
 Metrics `dq_*` → Prometheus → panel in Grafana. Each cycle sends
