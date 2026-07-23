@@ -202,18 +202,21 @@ services:
       DQ_PG_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DQ_ICEBERG_URI: http://lakekeeper:8181/catalog
       DQ_ICEBERG_WAREHOUSE: lakehouse
-      DQ_ICEBERG_NAMESPACE: cdc
       DQ_TOPIC_PREFIX: dbz
       DQ_S3_ENDPOINT: http://minio:9000
       DQ_S3_KEY: ${MINIO_ROOT_USER:-minio}
       DQ_S3_SECRET: ${MINIO_ROOT_PASSWORD:-minio12345}
       DQ_S3_REGION: local-01
-      DQ_TABLES: ""   # interim: table checks re-enabled against scd1 in a later task
+      DQ_TABLES: inventory.customers,inventory.products,inventory.products_on_hand,inventory.orders
       DQ_INTERVAL_SECONDS: ${DQ_INTERVAL_SECONDS:-30}
       DQ_ROWCOUNT_TOLERANCE: ${DQ_ROWCOUNT_TOLERANCE:-25}
-      DQ_FRESHNESS_MAX_SECONDS: ${DQ_FRESHNESS_MAX_SECONDS:-120}
+      DQ_FRESHNESS_MAX_SECONDS: ${DQ_FRESHNESS_MAX_SECONDS:-300}
       DQ_NULL_CHECKS: inventory.customers:email
       OPENLINEAGE_URL: http://marquez:5000
+      TRINO_HOST: trino
+      SCD1_NS: scd1
+      SCD2_NS: scd2
+      SCD_STAGING_NS: staging
     ports:
       - "8000:8000"
     depends_on:

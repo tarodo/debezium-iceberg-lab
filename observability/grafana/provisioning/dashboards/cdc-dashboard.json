@@ -56,6 +56,22 @@
       "targets": [
         { "refId": "A", "expr": "rate(dq_cycle_errors_total[5m])" }
       ]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "SCD staging lag (events)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "scd_staging_lag_events", "legendFormat": "{{table}}" }
+      ]
+    },
+    {
+      "id": 9, "type": "stat", "title": "SCD failed statuses",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum(scd_merge_status{status=~\"error|gate_failed\"}) or vector(0)" }
+      ]
     }
   ]
 }

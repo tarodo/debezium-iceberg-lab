@@ -1,4 +1,4 @@
-"""DQ loop: postgres vs iceberg checks -> prometheus gauges."""
+"""DQ loop: postgres vs scd layer checks (via Trino) -> prometheus gauges."""
 import os
 import time
 import traceback
@@ -8,12 +8,12 @@ from prometheus_client import Counter, Gauge, start_http_server
 from pyiceberg.catalog import load_catalog
 
 import checks
-import iceberg_reader
+import scd_trino
+import scd_watermark
 from lineage import LineageEmitter
 
 PG_DSN = os.environ["DQ_PG_DSN"]
 TABLES = [t.strip() for t in os.environ["DQ_TABLES"].split(",") if t.strip()]
-NAMESPACE = os.environ.get("DQ_ICEBERG_NAMESPACE", "cdc")
 TOPIC_PREFIX = os.environ.get("DQ_TOPIC_PREFIX", "dbz")
 INTERVAL = float(os.environ.get("DQ_INTERVAL_SECONDS", "30"))
 TOLERANCE = int(os.environ.get("DQ_ROWCOUNT_TOLERANCE", "25"))
@@ -30,12 +30,24 @@ G_DIFF = Gauge("dq_rowcount_diff", "abs(source - iceberg live)", ["table"])
 G_FRESH = Gauge("dq_freshness_seconds", "age of last iceberg snapshot", ["table"])
 G_DUP = Gauge("dq_duplicate_pk_rows", "extra rows sharing a pk", ["table"])
 G_NULL = Gauge("dq_null_rate", "fraction of NULLs in column", ["table", "column"])
+G_MULTI_ACTIVE = Gauge("dq_scd2_multi_active", "keys with active count != 1", ["table"])
+G_OVERLAPS = Gauge("dq_scd2_overlaps", "overlapping interval pairs", ["table"])
+G_STAGING_LAG = Gauge("dq_staging_lag_events", "staging max lsn - scd1 watermark", ["table"])
 C_CYCLES = Counter("dq_cycles_total", "completed dq cycles")
 C_ERRORS = Counter("dq_cycle_errors_total", "errors during dq cycles")
 
 
 def iceberg_ident(pg_table: str) -> str:
-    return f"{NAMESPACE}.{TOPIC_PREFIX}_{pg_table.replace('.', '_')}"
+    # reconciliation target is now the scd1 mirror
+    return f"{os.environ.get('SCD1_NS', 'scd1')}.{TOPIC_PREFIX}_{pg_table.replace('.', '_')}"
+
+
+def scd2_ident(pg_table: str) -> str:
+    return f"{os.environ.get('SCD2_NS', 'scd2')}.{TOPIC_PREFIX}_{pg_table.replace('.', '_')}"
+
+
+def staging_ident(pg_table: str) -> str:
+    return f"{os.environ.get('SCD_STAGING_NS', 'staging')}.{TOPIC_PREFIX}_{pg_table.replace('.', '_')}"
 
 
 def make_catalog():
@@ -60,9 +72,10 @@ def check_table(catalog, pg_conn, pg_table: str) -> bool:
         src = cur.fetchone()[0]
     pg_conn.commit()
 
-    live = checks.live_rows(iceberg_reader.scan_table(iceberg_ident(pg_table)))
-
-    res = checks.rowcount_check(src, live.num_rows, TOLERANCE)
+    live_cnt = scd_trino.fetch(
+        f"SELECT count(*) FROM {iceberg_ident(pg_table)} WHERE deleted_flg = 0"
+    )[0][0]
+    res = checks.rowcount_check(src, int(live_cnt), TOLERANCE)
     G_SRC.labels(pg_table).set(res.source)
     G_DST.labels(pg_table).set(res.target)
     G_DIFF.labels(pg_table).set(res.diff)
@@ -80,17 +93,55 @@ def check_table(catalog, pg_conn, pg_table: str) -> bool:
     G_OK.labels(pg_table, "freshness").set(int(fresh_ok))
     ok_all = ok_all and fresh_ok
 
-    dup = checks.duplicate_pk_rows(live, pk=PK_OVERRIDES.get(pg_table, "id"))
+    dup = int(
+        scd_trino.fetch(
+            f"SELECT COALESCE(SUM(c - 1), 0) FROM (SELECT count(*) c "
+            f"FROM {iceberg_ident(pg_table)} WHERE deleted_flg = 0 "
+            f"GROUP BY {PK_OVERRIDES.get(pg_table, 'id')} HAVING count(*) > 1)"
+        )[0][0]
+    )
     G_DUP.labels(pg_table).set(dup)
     G_OK.labels(pg_table, "duplicates").set(int(dup == 0))
     ok_all = ok_all and dup == 0
 
     column = NULL_CHECKS.get(pg_table)
     if column:
-        rate = checks.null_rate(live, column)
+        rate = float(
+            scd_trino.fetch(
+                f"SELECT count(*) FILTER (WHERE {column} IS NULL) * 1.0 "
+                f"/ GREATEST(count(*), 1) FROM {iceberg_ident(pg_table)} "
+                f"WHERE deleted_flg = 0"
+            )[0][0]
+        )
         G_NULL.labels(pg_table, column).set(rate)
         G_OK.labels(pg_table, "nulls").set(int(rate == 0))
         ok_all = ok_all and rate == 0
+
+    multi = scd_trino.fetch(
+        f"SELECT count(*) FROM (SELECT 1 FROM {scd2_ident(pg_table)} "
+        f"WHERE is_active_flg = 1 GROUP BY {PK_OVERRIDES.get(pg_table, 'id')} "
+        f"HAVING count(*) <> 1)"
+    )[0][0]
+    G_MULTI_ACTIVE.labels(pg_table).set(int(multi))
+    G_OK.labels(pg_table, "scd2_active").set(int(multi == 0))
+    ok_all = ok_all and multi == 0
+
+    overlaps = scd_trino.fetch(
+        f"SELECT count(*) FROM (SELECT effective_from_dttm, "
+        f"LAG(effective_to_dttm) OVER (PARTITION BY {PK_OVERRIDES.get(pg_table, 'id')} "
+        f"ORDER BY effective_from_lsn) prev_to FROM {scd2_ident(pg_table)}) "
+        f"WHERE prev_to > effective_from_dttm"
+    )[0][0]
+    G_OVERLAPS.labels(pg_table).set(int(overlaps))
+    G_OK.labels(pg_table, "scd2_overlap").set(int(overlaps == 0))
+    ok_all = ok_all and overlaps == 0
+
+    max_lsn = scd_trino.fetch(
+        f"SELECT COALESCE(MAX(__lsn), -1) FROM {staging_ident(pg_table)}"
+    )[0][0]
+    wm = scd_watermark.fallback(iceberg_ident(pg_table), "src_lsn")
+    G_STAGING_LAG.labels(pg_table).set(max(0, int(max_lsn) - wm))
+
     return ok_all
 
 
