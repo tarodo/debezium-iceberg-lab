@@ -26,10 +26,11 @@ def execute(sql: str) -> int:
 
 
 def fetch(sql: str) -> list:
+    """Run a query; return rows as tuples (trino-python-client yields lists)."""
     conn = _connect()
     try:
         cur = conn.cursor()
         cur.execute(sql)
-        return cur.fetchall()
+        return [tuple(row) for row in cur.fetchall()]
     finally:
         conn.close()
