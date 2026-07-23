@@ -102,3 +102,42 @@ def test_effective_stale_property_is_corrected_by_data():
 def test_effective_normal_property():
     assert scd_watermark.effective(500, 500) == 500
     assert scd_watermark.effective(700, 500) == 700
+
+
+import scd_registry as _reg
+import scd_render
+
+
+def _spec():
+    return _reg.TableSpec(
+        name="t",
+        staging_fqn="staging.t",
+        pk=["id"],
+        biz_cols=["id", "email"],
+    )
+
+
+def test_scd1_sql_has_dedup_and_replay_guard():
+    sql = scd_render.render_scd1(_spec(), "scd1.t", 100, "run-1")
+    assert "ROW_NUMBER() OVER (PARTITION BY id ORDER BY __lsn DESC)" in sql
+    assert "__lsn > 100" in sql
+    assert "s.src_lsn >= t.src_lsn" in sql
+    assert "MERGE INTO scd1.t" in sql
+    assert "UPDATE SET" in sql and "INSERT" in sql
+
+
+def test_scd2_sql_is_monotonic_and_keyed_by_from_lsn():
+    sql = scd_render.render_scd2(_spec(), "scd2.t", 100, "run-1")
+    assert "t.effective_from_lsn = s.effective_from_lsn" in sql
+    assert "LEAST(t.effective_to_dttm, s.effective_to_dttm)" in sql
+    assert "row_kind" in sql
+    assert "9999-12-31" in sql
+
+
+def test_scd1_composite_pk_on_clause():
+    spec = _reg.TableSpec(
+        name="t2", staging_fqn="staging.t2", pk=["a", "b"], biz_cols=["a", "b", "v"]
+    )
+    sql = scd_render.render_scd1(spec, "scd1.t2", -1, "run-1")
+    assert "t.a = s.a AND t.b = s.b" in sql
+    assert "PARTITION BY a, b" in sql

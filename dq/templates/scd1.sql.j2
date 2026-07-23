@@ -1,0 +1,28 @@
+MERGE INTO {{ target }} t
+USING (
+    SELECT {{ biz_cols | join(', ') }},
+           deleted_flg, src_lsn, src_dttm
+    FROM (
+        SELECT
+            {{ biz_cols | join(', ') }},
+            CASE WHEN __op = 'd' OR CAST(__deleted AS VARCHAR) = 'true'
+                 THEN 1 ELSE 0 END AS deleted_flg,
+            __lsn AS src_lsn,
+            __source_ts_ms AS src_dttm,
+            ROW_NUMBER() OVER (PARTITION BY {{ pk | join(', ') }} ORDER BY __lsn DESC) AS rn
+        FROM {{ staging }}
+        WHERE __lsn > {{ watermark }}
+    )
+    WHERE rn = 1
+) s
+ON {% for c in pk %}t.{{ c }} = s.{{ c }}{% if not loop.last %} AND {% endif %}{% endfor %}
+WHEN MATCHED AND s.src_lsn >= t.src_lsn THEN UPDATE SET
+    {% for c in nonpk_cols %}{{ c }} = s.{{ c }},
+    {% endfor %}deleted_flg = s.deleted_flg,
+    src_lsn = s.src_lsn,
+    src_dttm = s.src_dttm,
+    processed_dttm = current_timestamp(6),
+    load_id = '{{ load_id }}'
+WHEN NOT MATCHED THEN INSERT
+    ({{ biz_cols | join(', ') }}, deleted_flg, src_lsn, src_dttm, processed_dttm, load_id)
+    VALUES ({% for c in biz_cols %}s.{{ c }}, {% endfor %}s.deleted_flg, s.src_lsn, s.src_dttm, current_timestamp(6), '{{ load_id }}')
