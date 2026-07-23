@@ -141,3 +141,30 @@ def test_scd1_composite_pk_on_clause():
     sql = scd_render.render_scd1(spec, "scd1.t2", -1, "run-1")
     assert "t.a = s.a AND t.b = s.b" in sql
     assert "PARTITION BY a, b" in sql
+
+
+import scd_schema_sync
+
+
+def test_type_mapping():
+    m = scd_schema_sync.iceberg_to_trino_type
+    assert m("long") == "BIGINT"
+    assert m("string") == "VARCHAR"
+    assert m("timestamptz") == "TIMESTAMP(6) WITH TIME ZONE"
+    assert m("decimal(10, 2)") == "DECIMAL(10, 2)"
+    assert m("uuid") == "VARCHAR"
+
+
+def test_scd1_ddl_contains_tech_columns():
+    ddl = scd_schema_sync.create_table_sql(
+        "scd1.t", [("id", "long"), ("email", "string")], "scd1"
+    )
+    assert "CREATE TABLE IF NOT EXISTS scd1.t" in ddl
+    assert "id BIGINT" in ddl and "email VARCHAR" in ddl
+    assert "deleted_flg INTEGER" in ddl and "src_lsn BIGINT" in ddl
+
+
+def test_scd2_ddl_contains_interval_columns():
+    ddl = scd_schema_sync.create_table_sql("scd2.t", [("id", "long")], "scd2")
+    assert "effective_from_dttm TIMESTAMP(6) WITH TIME ZONE" in ddl
+    assert "effective_from_lsn BIGINT" in ddl and "is_active_flg INTEGER" in ddl
