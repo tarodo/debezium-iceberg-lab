@@ -1,7 +1,7 @@
 COMPOSE = docker compose
 PROFILES_ALL = --profile core --profile analysis --profile observability --profile scd
 
-.PHONY: env up-core up-analysis up-obs up-scd up-all ps logs-debezium verify verify-unit down clean
+.PHONY: env up-core up-analysis up-obs up-scd up-all ps logs-debezium verify verify-unit scd-run down clean
 
 env:
 	@test -f .env || cp .env.example .env
@@ -35,6 +35,9 @@ maintain: env
 
 verify-unit: env
 	$(COMPOSE) run --build --rm verify pytest -q tests/test_checks_unit.py
+
+scd-run: env
+	$(COMPOSE) --profile core --profile scd run --build --rm scd-runner python scd_runner.py --once
 
 down:
 	$(COMPOSE) $(PROFILES_ALL) --profile verify down
