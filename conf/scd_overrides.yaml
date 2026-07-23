@@ -1,0 +1,6 @@
+# Per-table overrides for the scd-runner.
+# tables:
+#   <staging table name>:
+#     pk: [col1, col2]   # override PK when identifier fields are absent/wrong
+#     skip: true         # exclude from processing
+tables: {}
