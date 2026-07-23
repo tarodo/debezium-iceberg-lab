@@ -185,7 +185,6 @@ services:
       DQ_PG_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DQ_ICEBERG_URI: http://lakekeeper:8181/catalog
       DQ_ICEBERG_WAREHOUSE: lakehouse
-      DQ_ICEBERG_NAMESPACE: cdc
       DQ_TOPIC_PREFIX: dbz
       DQ_S3_ENDPOINT: http://minio:9000
       DQ_S3_KEY: ${MINIO_ROOT_USER:-minio}
