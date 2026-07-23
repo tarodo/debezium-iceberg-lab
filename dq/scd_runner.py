@@ -146,7 +146,7 @@ def run_cycle(cfg) -> None:
     overrides = scd_registry.load_overrides(cfg["overrides_path"])
     specs = scd_registry.discover(catalog, cfg["staging_ns"], overrides)
     load_id = str(uuid.uuid4())
-    lineage = LineageEmitter()
+    lineage = LineageEmitter(job_name="scd_merge")
     ok = True
     for spec in specs:
         results = run_table(catalog, spec, cfg, load_id)
