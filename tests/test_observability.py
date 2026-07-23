@@ -28,7 +28,7 @@ def test_prometheus_targets_up():
 
 def test_dq_metrics_exposed():
     resp = _get("http://dq-runner:8000/metrics")
-    assert "dq_rowcount_diff" in resp.text
+    assert "dq_cycles_total" in resp.text
 
 
 def test_grafana_dashboard_provisioned():

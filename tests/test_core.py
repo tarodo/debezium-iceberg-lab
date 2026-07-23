@@ -12,8 +12,7 @@ EXPECTED = {
     "dbz_inventory_orders",
     "dbz_inventory_products_on_hand",
 }
-TOL = int(os.environ.get("DQ_ROWCOUNT_TOLERANCE", "25"))
-NS = os.environ.get("DQ_ICEBERG_NAMESPACE", "cdc")
+NS = os.environ.get("SCD_STAGING_NS", "staging")
 
 
 def test_lakekeeper_warehouse_configured():
@@ -25,11 +24,11 @@ def test_lakekeeper_warehouse_configured():
     assert resp.status_code == 200
 
 
-def test_iceberg_tables_created(catalog):
+def test_staging_tables_created(catalog):
     wait_until(
         lambda: EXPECTED <= {t[-1] for t in catalog.list_tables(NS)},
         timeout=300,
-        desc="debezium creates iceberg tables",
+        desc="debezium creates staging tables",
     )
 
 
@@ -41,24 +40,25 @@ def test_offsets_stored_in_iceberg(catalog):
     )
 
 
-def test_rowcounts_reconcile(pg):
-    tables = ["customers", "products", "orders", "products_on_hand"]
+def test_staging_has_lsn_and_grows(catalog, pg):
+    def lsn_present():
+        cols = iceberg_reader.scan_table(f"{NS}.dbz_inventory_customers").column_names
+        return "__lsn" in cols and "__op" in cols
 
-    def close_enough():
-        for name in tables:
-            with pg.cursor() as cur:
-                cur.execute(f"SELECT count(*) FROM inventory.{name}")
-                src = cur.fetchone()[0]
-            pg.commit()
-            live = iceberg_reader.live_count(f"{NS}.dbz_inventory_{name}")
-            if abs(src - live) > TOL:
-                return False
-        return True
+    wait_until(lsn_present, timeout=300, desc="staging has __lsn column")
 
-    wait_until(close_enough, timeout=180, desc="rowcounts reconcile within tolerance")
+    first = iceberg_reader.count_where(f"{NS}.dbz_inventory_customers", "1 = 1")
+
+    def grew():
+        return (
+            iceberg_reader.count_where(f"{NS}.dbz_inventory_customers", "1 = 1")
+            > first
+        )
+
+    wait_until(grew, timeout=120, desc="append log grows")
 
 
-def test_insert_propagates(pg):
+def test_insert_propagates(catalog, pg):
     email = f"verify-{uuid.uuid4().hex[:8]}@example.com"
     with pg.cursor() as cur:
         cur.execute(
@@ -76,4 +76,4 @@ def test_insert_propagates(pg):
             > 0
         )
 
-    wait_until(appeared, timeout=120, desc="insert visible in iceberg")
+    wait_until(appeared, timeout=120, desc="insert visible in staging log")
