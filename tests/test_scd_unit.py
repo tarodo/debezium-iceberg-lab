@@ -2,6 +2,7 @@ import pyarrow  # noqa: F401  (env sanity)
 import pytest
 
 import scd_registry
+import scd_watermark
 
 
 class FakeSchema:
@@ -84,3 +85,20 @@ def test_override_provides_pk_and_skip():
 
 def test_load_overrides_missing_file_is_empty(tmp_path):
     assert scd_registry.load_overrides(str(tmp_path / "nope.yaml")) == {}
+
+
+def test_effective_none_uses_data():
+    assert scd_watermark.effective(None, 500) == 500
+
+
+def test_effective_reset_wins():
+    assert scd_watermark.effective(-1, 500) == -1
+
+
+def test_effective_stale_property_is_corrected_by_data():
+    assert scd_watermark.effective(100, 500) == 500
+
+
+def test_effective_normal_property():
+    assert scd_watermark.effective(500, 500) == 500
+    assert scd_watermark.effective(700, 500) == 700
