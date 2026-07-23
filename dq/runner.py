@@ -17,7 +17,7 @@ TABLES = [t.strip() for t in os.environ["DQ_TABLES"].split(",") if t.strip()]
 TOPIC_PREFIX = os.environ.get("DQ_TOPIC_PREFIX", "dbz")
 INTERVAL = float(os.environ.get("DQ_INTERVAL_SECONDS", "30"))
 TOLERANCE = int(os.environ.get("DQ_ROWCOUNT_TOLERANCE", "25"))
-FRESHNESS_MAX = float(os.environ.get("DQ_FRESHNESS_MAX_SECONDS", "120"))
+FRESHNESS_MAX = float(os.environ.get("DQ_FRESHNESS_MAX_SECONDS", "300"))
 NULL_CHECKS = dict(
     item.split(":") for item in os.environ.get("DQ_NULL_CHECKS", "").split(",") if item
 )

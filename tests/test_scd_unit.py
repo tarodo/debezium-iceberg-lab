@@ -1,5 +1,4 @@
 import pyarrow  # noqa: F401  (env sanity)
-import pytest
 
 import scd_registry
 import scd_watermark

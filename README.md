@@ -23,7 +23,7 @@ docs/adr/0001-scd-merge-engine.md).
 ## Quick start (layered)
 
     make up-core       # core: postgres, minio, lakekeeper, debezium, datagen
-    make verify        # core smoke tests
+    make verify        # full test suite (needs up-all: scd tests use trino)
     make up-analysis   # + jupyter with notebooks
     make up-obs        # + prometheus, grafana, dq-runner, marquez
     make up-scd        # + trino, scd-runner (SCD1/SCD2 layer)
@@ -98,6 +98,14 @@ Watermarks live as the `scd.watermark_lsn` table property on each target
 forces reprocessing). Run log: `ops.scd_runs` Iceberg table. Engine decision
 record: `docs/adr/0001-scd-merge-engine.md`.
 
+Operational notes: the scd profile runs a looping runner — use make scd-run
+only when the service is not running (two concurrent merges on one target can
+transiently conflict; idempotency self-heals). A NULL-PK event blocks its
+table at the null_keys gate by design; recover by fixing/deleting the staging
+row or adding a pk override/skip in conf/scd_overrides.yaml. Note: make
+up-obs without the scd profile leaves dq-runner's table checks erroring until
+trino/scd targets exist.
+
 ## Table maintenance
 
     make maintain    # expire old snapshots + auto-trim metadata.json
@@ -120,17 +128,15 @@ in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 
 ## Known limitations
 
-- PyIceberg (<=0.11) cannot read upsert-table data (equality deletes) — data is read
-  with DuckDB instead (`dq/iceberg_reader.py`, notebooks); PyIceberg is used only for
-  metadata, the inspect API, and the offset table.
-- Phase 2 targets are written by Trino (position deletes, merge-on-read): PyIceberg
-  cannot read them either — keep using DuckDB/Trino for data reads.
+- PyIceberg (<=0.11) cannot read tables with delete files: phase 2 scd1/scd2 targets
+  are written by Trino (position deletes) — use DuckDB/Trino for data reads; the
+  append-only staging tables have no delete files and are PyIceberg-readable.
 - The memiiso image is amd64-only: on Apple Silicon it runs via emulation (slow startup).
 - Host port for the Marquez API is 5002 (5000 is taken by AirPlay Receiver on macOS).
 - The `1.1.0.Final`/`latest` tags of the memiiso image are broken on ghcr.io — don't
   change the `1.0.0.Final` pin without verifying `docker pull`.
 - OpenLineage from Debezium itself is unavailable in the memiiso build (missing core
-  jars) — lineage comes from dq-runner instead.
+  jars) — lineage comes from the dq-runner and scd-runner jobs instead.
 - The freshness check is only meaningful while the datagen is running.
 - Grafana alert rules from the spec are not implemented — panels provide the base,
   alerts are added manually.
