@@ -280,3 +280,24 @@ services:
     ports:
       - "8888:8888"
     restart: unless-stopped
+
+  trino:
+    image: trinodb/trino:476
+    profiles: [scd]
+    environment:
+      CATALOG_MANAGEMENT: static
+    volumes:
+      - ./trino/catalog:/etc/trino/catalog:ro
+    ports:
+      - "8081:8080"
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD", "curl", "-fsI", "http://localhost:8080/v1/status"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      lakekeeper:
+        condition: service_healthy
+    restart: unless-stopped

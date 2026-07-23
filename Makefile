@@ -1,7 +1,7 @@
 COMPOSE = docker compose
-PROFILES_ALL = --profile core --profile analysis --profile observability
+PROFILES_ALL = --profile core --profile analysis --profile observability --profile scd
 
-.PHONY: env up-core up-analysis up-obs up-all ps logs-debezium verify verify-unit down clean
+.PHONY: env up-core up-analysis up-obs up-scd up-all ps logs-debezium verify verify-unit down clean
 
 env:
 	@test -f .env || cp .env.example .env
@@ -14,6 +14,9 @@ up-analysis: env
 
 up-obs: env
 	$(COMPOSE) --profile core --profile observability up -d --build
+
+up-scd: env
+	$(COMPOSE) --profile core --profile scd up -d --build
 
 up-all: env
 	$(COMPOSE) $(PROFILES_ALL) up -d --build
