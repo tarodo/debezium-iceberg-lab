@@ -126,6 +126,18 @@ in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 4. **Generator paused**: `docker compose stop datagen` → row-count diff
    converges to 0, freshness grows (snapshots stop being created).
 
+## Further reading
+
+- [docs/notes/engineering-findings.md](docs/notes/engineering-findings.md) —
+  hard-won, live-verified facts from building this lab: Debezium bookmark
+  mechanics, memiiso sink internals, an Iceberg engine compatibility matrix
+  (PyIceberg/DuckDB/Trino), snapshot churn, Lakekeeper ops notes, SCD design
+  lessons, and local-environment gotchas.
+- [docs/notes/2026-07-22-upsert-duplicates.md](docs/notes/2026-07-22-upsert-duplicates.md) —
+  full write-up of a real duplicate-PK incident in upsert mode.
+- [docs/adr/0001-scd-merge-engine.md](docs/adr/0001-scd-merge-engine.md) —
+  why the SCD layer is a generic runner on Trino rather than dbt/SQLMesh/Spark.
+
 ## Known limitations
 
 - PyIceberg (<=0.11) cannot read tables with delete files: phase 2 scd1/scd2 targets
