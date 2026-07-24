@@ -51,22 +51,32 @@ def cutoff_for(table) -> datetime:
 
 def main():
     catalog = make_catalog()
-    namespace = os.environ.get("DQ_ICEBERG_NAMESPACE", "cdc")
-    for ident in sorted(catalog.list_tables(namespace)):
-        name = ".".join(ident)
+    namespaces = [
+        ns.strip()
+        for ns in os.environ.get("MAINT_NAMESPACES", "staging,scd1,scd2,ops").split(",")
+        if ns.strip()
+    ]
+    for namespace in namespaces:
         try:
-            tbl = catalog.load_table(ident)
-            missing = {k: v for k, v in METADATA_PROPS.items() if tbl.properties.get(k) != v}
-            if missing:
-                with tbl.transaction() as tx:
-                    tx.set_properties(**missing)
+            idents = sorted(catalog.list_tables(namespace))
+        except Exception as exc:  # namespace may not exist (e.g. not yet created)
+            print(f"{namespace}: skipped ({exc})")
+            continue
+        for ident in idents:
+            name = ".".join(ident)
+            try:
                 tbl = catalog.load_table(ident)
-            before = len(tbl.metadata.snapshots)
-            tbl.maintenance.expire_snapshots().older_than(cutoff_for(tbl)).commit()
-            after = len(catalog.load_table(ident).metadata.snapshots)
-            print(f"{name}: snapshots {before} -> {after}")
-        except Exception as exc:  # sink commits concurrently: a conflict isn't fatal
-            print(f"{name}: skipped ({exc})")
+                missing = {k: v for k, v in METADATA_PROPS.items() if tbl.properties.get(k) != v}
+                if missing:
+                    with tbl.transaction() as tx:
+                        tx.set_properties(**missing)
+                    tbl = catalog.load_table(ident)
+                before = len(tbl.metadata.snapshots)
+                tbl.maintenance.expire_snapshots().older_than(cutoff_for(tbl)).commit()
+                after = len(catalog.load_table(ident).metadata.snapshots)
+                print(f"{name}: snapshots {before} -> {after}")
+            except Exception as exc:  # sink commits concurrently: a conflict isn't fatal
+                print(f"{name}: skipped ({exc})")
 
 
 if __name__ == "__main__":

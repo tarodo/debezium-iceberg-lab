@@ -3,5 +3,6 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY *.py ./
+COPY templates/ ./templates/
 ENV PYTHONPATH=/app PYTHONUNBUFFERED=1
 CMD ["python", "runner.py"]

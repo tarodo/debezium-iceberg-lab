@@ -1,0 +1,61 @@
+-- dedup assumption: (pk, __lsn) is content-unique — postgres LSN is per-event;
+-- collisions are exact at-least-once redeliveries, so any pick is equivalent.
+MERGE INTO {{ target }} t
+USING (
+    WITH events AS (
+        SELECT {{ biz_cols | join(', ') }},
+               CASE WHEN __op = 'd' OR CAST(__deleted AS VARCHAR) = 'true'
+                    THEN 1 ELSE 0 END AS deleted_flg,
+               __lsn, __source_ts_ms,
+               ROW_NUMBER() OVER (PARTITION BY {{ pk | join(', ') }}, __lsn ORDER BY __lsn) AS dup_rn
+        FROM {{ staging }}
+        WHERE __lsn > {{ watermark }}
+    ),
+    dedup AS (SELECT * FROM events WHERE dup_rn = 1),
+    versions AS (
+        SELECT *,
+               LEAD(__source_ts_ms) OVER (PARTITION BY {{ pk | join(', ') }} ORDER BY __lsn) AS next_dttm,
+               LEAD(__lsn)          OVER (PARTITION BY {{ pk | join(', ') }} ORDER BY __lsn) AS next_lsn,
+               MIN(__source_ts_ms)  OVER (PARTITION BY {{ pk | join(', ') }}) AS first_dttm,
+               MIN(__lsn)           OVER (PARTITION BY {{ pk | join(', ') }}) AS first_lsn
+        FROM dedup
+    )
+    SELECT 'version' AS row_kind,
+           {{ biz_cols | join(', ') }},
+           deleted_flg,
+           __source_ts_ms AS effective_from_dttm,
+           COALESCE(next_dttm, TIMESTAMP '9999-12-31 00:00:00 UTC') AS effective_to_dttm,
+           __lsn AS effective_from_lsn,
+           CASE WHEN next_lsn IS NULL THEN 1 ELSE 0 END AS is_active_flg
+    FROM versions
+    UNION ALL
+    SELECT 'close' AS row_kind,
+           {{ biz_cols | join(', ') }},
+           0 AS deleted_flg,
+           first_dttm AS effective_from_dttm,
+           first_dttm AS effective_to_dttm,
+           first_lsn AS effective_from_lsn,
+           0 AS is_active_flg
+    FROM versions
+    WHERE __lsn = first_lsn
+) s
+ON ({% for c in pk %}t.{{ c }} = s.{{ c }} AND {% endfor %}(
+        (s.row_kind = 'version' AND t.effective_from_lsn = s.effective_from_lsn)
+     OR (s.row_kind = 'close' AND t.is_active_flg = 1 AND t.effective_from_lsn < s.effective_from_lsn)
+   ))
+WHEN MATCHED AND s.row_kind = 'close' THEN UPDATE SET
+    effective_to_dttm = LEAST(t.effective_to_dttm, s.effective_to_dttm),
+    is_active_flg = 0,
+    processed_dttm = current_timestamp(6),
+    load_id = '{{ load_id }}'
+WHEN MATCHED AND s.row_kind = 'version' THEN UPDATE SET
+    {% for c in nonpk_cols %}{{ c }} = s.{{ c }},
+    {% endfor %}deleted_flg = s.deleted_flg,
+    effective_from_dttm = s.effective_from_dttm,
+    effective_to_dttm = LEAST(t.effective_to_dttm, s.effective_to_dttm),
+    is_active_flg = CASE WHEN LEAST(t.effective_to_dttm, s.effective_to_dttm) = TIMESTAMP '9999-12-31 00:00:00 UTC' THEN 1 ELSE 0 END,
+    processed_dttm = current_timestamp(6),
+    load_id = '{{ load_id }}'
+WHEN NOT MATCHED AND s.row_kind = 'version' THEN INSERT
+    ({{ biz_cols | join(', ') }}, deleted_flg, effective_from_dttm, effective_to_dttm, effective_from_lsn, is_active_flg, processed_dttm, load_id)
+    VALUES ({% for c in biz_cols %}s.{{ c }}, {% endfor %}s.deleted_flg, s.effective_from_dttm, s.effective_to_dttm, s.effective_from_lsn, s.is_active_flg, current_timestamp(6), '{{ load_id }}')

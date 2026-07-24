@@ -20,19 +20,20 @@ ICEBERG_NAMESPACE = "iceberg://lakehouse"
 
 
 class LineageEmitter:
-    def __init__(self):
+    def __init__(self, job_name: str = "dq_check"):
         url = os.environ.get("OPENLINEAGE_URL")
         self.client = (
             OpenLineageClient(config={"transport": {"type": "http", "url": url}})
             if url
             else None
         )
+        self.job_name = job_name
 
     def emit_cycle(self, pg_tables, iceberg_tables, ok: bool) -> None:
         if self.client is None:
             return
         try:
-            job = Job(namespace=JOB_NAMESPACE, name="dq_check")
+            job = Job(namespace=JOB_NAMESPACE, name=self.job_name)
             run = Run(runId=str(generate_new_uuid()))
             now = datetime.now(timezone.utc).isoformat()
             inputs = [InputDataset(namespace=PG_NAMESPACE, name=t) for t in pg_tables]

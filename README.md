@@ -4,23 +4,31 @@ Kafka-less CDC lab: **Postgres → Debezium Server → Iceberg on MinIO**,
 Lakekeeper REST catalog, observability (Prometheus/Grafana), data-quality
 checks and lineage (Marquez). Inspired by the article
 [Building Kafka-Less Data Integration Pipelines with Debezium](https://debezium.io/blog/2026/07/06/kafka-less-migration/).
+Phase 2 adds an SCD1/SCD2 layer: an append-only staging log merged into clean
+Iceberg tables by a generic metadata-driven runner executing on Trino (see
+docs/adr/0001-scd-merge-engine.md).
 
 ## Architecture
 
-    postgres-source --WAL--> debezium (server + iceberg sink) --REST--> lakekeeper
-         ^                        |                                        |
-      datagen                     +--S3--> minio <-- data + all metadata   +--> postgres-meta
-    
-    analysis:      jupyter (PyIceberg / DuckDB)
-    observability: prometheus <- grafana, dq-runner -> marquez (OpenLineage)
+    postgres-source --WAL--> debezium (append) --> staging.* (raw CDC log)
+         ^                                             |
+      datagen                                     scd-runner --SQL--> trino
+                                                       |                |
+                                              scd1.* (mirror)   scd2.* (history)
+
+    catalog: lakekeeper -> postgres-meta     storage: minio (data + metadata)
+    analysis: jupyter (duckdb/pyiceberg)     observability: prometheus/grafana,
+                                             dq-runner, marquez, ops.scd_runs
 
 ## Quick start (layered)
 
     make up-core       # core: postgres, minio, lakekeeper, debezium, datagen
-    make verify        # core smoke tests
+    make verify        # full test suite (needs up-all: scd tests use trino)
     make up-analysis   # + jupyter with notebooks
     make up-obs        # + prometheus, grafana, dq-runner, marquez
-    make up-all        # everything: core + analysis + observability
+    make up-scd        # + trino, scd-runner (SCD1/SCD2 layer)
+    make scd-run       # one-shot merge cycle
+    make up-all        # everything: core + analysis + observability + scd
     make down          # stop everything
     make clean         # stop and remove data (volumes)
 
@@ -37,6 +45,8 @@ checks and lineage (Marquez). Inspired by the article
 | Marquez UI (lineage) | http://localhost:3001 | — |
 | DQ metrics | http://localhost:8000/metrics | — |
 | Source (psql) | localhost:5433 | postgres / postgres |
+| Trino UI | http://localhost:8081/ui | user: any |
+| SCD runner metrics | http://localhost:8001/metrics | — |
 
 ## Metadata map
 
@@ -45,7 +55,7 @@ checks and lineage (Marquez). Inspired by the article
 | Table data | s3://warehouse/lakehouse/.../data/*.parquet | MinIO console, DuckDB |
 | Iceberg metadata (metadata.json → manifest-list → manifests) | s3://warehouse/lakehouse/.../metadata/ | notebook 01 |
 | Catalog pointer | Lakekeeper's Postgres (postgres-meta) | Lakekeeper UI |
-| Debezium offsets | Iceberg table cdc.debezium_offsets (in MinIO) | notebook 01 |
+| Debezium offsets | Iceberg table staging.debezium_offsets (in MinIO) | notebook 01 |
 
 ## Notebooks
 
@@ -61,13 +71,40 @@ lab. To rerun: Run → Run All Cells; headless run:
 
 ## DQ checks (dq-runner, every 30s)
 
-- rowcount reconciliation pg<->iceberg (tolerance DQ_ROWCOUNT_TOLERANCE);
+- rowcount reconciliation pg<->scd1 (deleted_flg=0, tolerance DQ_ROWCOUNT_TOLERANCE);
 - freshness of the latest snapshot (threshold DQ_FRESHNESS_MAX_SECONDS);
-- PK duplicates among live rows (should not occur in upsert mode);
+- PK duplicates among live rows of the scd1 mirror (merge must keep keys unique);
+- SCD2 invariants: exactly one active version per key, no interval overlaps;
+- staging lag: staging MAX(__lsn) vs scd1 watermark;
 - null-rate `customers.email`.
 
 Metrics `dq_*` → Prometheus → panel in Grafana. Each cycle sends
 OpenLineage events to Marquez (namespace `cdc-stand`, job `dq_check`).
+
+## SCD layer (Phase 2)
+
+The staging namespace is an append-only CDC log (every event, identified by
+PK + `__lsn`). The `scd-runner` discovers staging tables from the catalog
+(PK = Iceberg identifier fields, overrides in `conf/scd_overrides.yaml`),
+renders two idempotent SQL templates and executes them on Trino:
+
+- `scd1.<table>` — current-state mirror (soft deletes via `deleted_flg`,
+  replay guard on `src_lsn`);
+- `scd2.<table>` — full history (`effective_from/to_dttm`, one
+  `is_active_flg=1` per key, delete events are versions too).
+
+Watermarks live as the `scd.watermark_lsn` table property on each target
+(cache; the truth is `MAX(lsn)` in the data — recomputed on mismatch; `-1`
+forces reprocessing). Run log: `ops.scd_runs` Iceberg table. Engine decision
+record: `docs/adr/0001-scd-merge-engine.md`.
+
+Operational notes: the scd profile runs a looping runner — use make scd-run
+only when the service is not running (two concurrent merges on one target can
+transiently conflict; idempotency self-heals). A NULL-PK event blocks its
+table at the null_keys gate by design; recover by fixing/deleting the staging
+row or adding a pk override/skip in conf/scd_overrides.yaml. Note: make
+up-obs without the scd profile leaves dq-runner's table checks erroring until
+trino/scd targets exist.
 
 ## Table maintenance
 
@@ -89,38 +126,35 @@ in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 4. **Generator paused**: `docker compose stop datagen` → row-count diff
    converges to 0, freshness grows (snapshots stop being created).
 
+## Further reading
+
+- [docs/notes/engineering-findings.md](docs/notes/engineering-findings.md) —
+  hard-won, live-verified facts from building this lab: Debezium bookmark
+  mechanics, memiiso sink internals, an Iceberg engine compatibility matrix
+  (PyIceberg/DuckDB/Trino), snapshot churn, Lakekeeper ops notes, SCD design
+  lessons, and local-environment gotchas.
+- [docs/notes/2026-07-22-upsert-duplicates.md](docs/notes/2026-07-22-upsert-duplicates.md) —
+  full write-up of a real duplicate-PK incident in upsert mode.
+- [docs/adr/0001-scd-merge-engine.md](docs/adr/0001-scd-merge-engine.md) —
+  why the SCD layer is a generic runner on Trino rather than dbt/SQLMesh/Spark.
+
 ## Known limitations
 
-- PyIceberg (<=0.11) cannot read upsert-table data (equality deletes) — data is read
-  with DuckDB instead (`dq/iceberg_reader.py`, notebooks); PyIceberg is used only for
-  metadata, the inspect API, and the offset table.
+- PyIceberg (<=0.11) cannot read tables with delete files: phase 2 scd1/scd2 targets
+  are written by Trino (position deletes) — use DuckDB/Trino for data reads; the
+  append-only staging tables have no delete files and are PyIceberg-readable.
 - The memiiso image is amd64-only: on Apple Silicon it runs via emulation (slow startup).
 - Host port for the Marquez API is 5002 (5000 is taken by AirPlay Receiver on macOS).
 - The `1.1.0.Final`/`latest` tags of the memiiso image are broken on ghcr.io — don't
   change the `1.0.0.Final` pin without verifying `docker pull`.
 - OpenLineage from Debezium itself is unavailable in the memiiso build (missing core
-  jars) — lineage comes from dq-runner instead.
+  jars) — lineage comes from the dq-runner and scd-runner jobs instead.
 - The freshness check is only meaningful while the datagen is running.
 - Grafana alert rules from the spec are not implemented — panels provide the base,
   alerts are added manually.
 
-### Limitations of the sink's upsert implementation (accepted as a known trade-off)
+### Phase 1 upsert limitations (historical)
 
-A write-up of a real PK-duplicate incident is in
-[docs/notes/2026-07-22-upsert-duplicates.md](docs/notes/2026-07-22-upsert-duplicates.md).
-
-- **In-batch deduplication is limited.** The winner for a key is chosen by
-  `upsert-dedup-column` (default `__source_ts_ns`) with a tie-break on `__op`
-  priority — the algorithm is hardcoded in the sink. For Postgres, `ts_ns` is the
-  commit time of the **transaction**: two UPDATEs of the same key within one
-  transaction are indistinguishable, and the winner is non-deterministic (the
-  result can end up being the second-to-last version). A possible mitigation if
-  this becomes critical: `add.fields=...,lsn` + `upsert-dedup-column=__lsn` (LSN
-  is strictly monotonic).
-- **Cross-batch INSERT retries are not deduplicated.** At-least-once semantics
-  without a broker: a `c` event re-delivered after a failure lands as a second
-  live copy of the row, because batches made up of pure INSERTs are written as
-  append with no equality-delete files. Controlled by the `duplicates` DQ check;
-  remedied by any subsequent upsert of that key or an offline dedup-rewrite
-  (Trino/Spark). A regular bin-pack compaction does NOT remove per-key
-  duplicates — it operates on the physical layer, not on merge logic.
+- Phase 1 upsert-mode limitations (see docs/notes/2026-07-22-upsert-duplicates.md)
+  no longer apply to this branch: staging is append-only; dedup is deterministic
+  in the scd layer.
