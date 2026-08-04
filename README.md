@@ -98,8 +98,12 @@ in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 1. **Replication lag**: `docker compose stop debezium` → in Grafana
    `dq_freshness_seconds` climbs, `dq_check_ok{check="freshness"}` goes dark;
    `docker compose start debezium` — catches up.
-2. **Catalog unavailable**: `docker compose stop lakekeeper` → debezium
-   retries commits (see `make logs-debezium`); resumes after `start`.
+2. **Catalog unavailable**: `docker compose stop lakekeeper` → debezium does not
+   retry, it fails and enters a restart loop (`make logs-debezium`:
+   `RESTException` → `Failed to start quarkus` every ~5s); what recovers the
+   stand is `restart: unless-stopped`, ~1-2 minutes after `start`. Executed
+   walkthrough with logs and metrics:
+   [docs/notes/2026-08-04-catalog-outage.md](docs/notes/2026-08-04-catalog-outage.md).
 3. **Schema evolution**: notebook 03, ALTER TABLE section.
 4. **Generator paused**: `docker compose stop datagen` → row-count diff
    converges to 0, freshness grows (snapshots stop being created).
