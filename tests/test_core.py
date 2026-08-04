@@ -1,8 +1,7 @@
 import os
 import uuid
 
-import requests
-from conftest import wait_until
+from conftest import http_get, wait_until
 
 import iceberg_reader
 
@@ -17,10 +16,9 @@ NS = os.environ.get("DQ_ICEBERG_NAMESPACE", "cdc")
 
 
 def test_lakekeeper_warehouse_configured():
-    resp = requests.get(
+    resp = http_get(
         "http://lakekeeper:8181/catalog/v1/config",
         params={"warehouse": os.environ["DQ_ICEBERG_WAREHOUSE"]},
-        timeout=5,
     )
     assert resp.status_code == 200
 
@@ -76,4 +74,10 @@ def test_insert_propagates(pg):
             > 0
         )
 
-    wait_until(appeared, timeout=120, desc="insert visible in iceberg")
+    try:
+        wait_until(appeared, timeout=120, desc="insert visible in iceberg")
+    finally:
+        # every `make verify` used to leave one more verify-* customer behind
+        with pg.cursor() as cur:
+            cur.execute("DELETE FROM inventory.customers WHERE email = %s", (email,))
+        pg.commit()

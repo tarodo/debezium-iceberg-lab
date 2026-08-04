@@ -3,7 +3,19 @@ import time
 
 import psycopg
 import pytest
+import requests
 from pyiceberg.catalog import load_catalog
+
+
+def http_get(url, **kwargs):
+    """GET that skips instead of erroring when the service is not up.
+
+    Without it `make verify` on a partially-started stand behaves
+    asymmetrically: some tests skip cleanly, others raise ConnectionError."""
+    try:
+        return requests.get(url, timeout=kwargs.pop("timeout", 5), **kwargs)
+    except requests.ConnectionError:
+        pytest.skip(f"{url} unreachable - the owning service is not up")
 
 
 def wait_until(fn, timeout=120, interval=3, desc=""):

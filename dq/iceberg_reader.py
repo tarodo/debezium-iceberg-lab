@@ -9,15 +9,25 @@ import pyarrow as pa
 _INSTALLED = False
 
 
+HTTP_TIMEOUT_MS = int(os.environ.get("DQ_HTTP_TIMEOUT_MS", "15000"))
+
+
 def _fresh_connection() -> duckdb.DuckDBPyConnection:
     """New connection per read: an attached catalog caches table metadata,
     and polling callers must see fresh snapshots."""
     global _INSTALLED
     con = duckdb.connect()
-    if not _INSTALLED:
-        con.execute("INSTALL iceberg; INSTALL httpfs;")
+    try:
+        con.execute("LOAD iceberg; LOAD httpfs;")  # pre-installed in the image
+    except duckdb.Error:
+        if _INSTALLED:
+            raise
+        con.execute("INSTALL iceberg; INSTALL httpfs;")  # fallback: needs the internet
         _INSTALLED = True
-    con.execute("LOAD iceberg; LOAD httpfs;")
+        con.execute("LOAD iceberg; LOAD httpfs;")
+    # without these a hung (not refused) MinIO or Lakekeeper stalls the DQ loop
+    # forever while the metrics endpoint keeps serving the last good values
+    con.execute(f"SET http_timeout={HTTP_TIMEOUT_MS}; SET http_retries=2;")
     endpoint = os.environ["DQ_S3_ENDPOINT"].split("://", 1)[-1]
     con.execute(
         f"""
@@ -52,12 +62,19 @@ def _one_value(sql: str):
         con.close()
 
 
-def scan_table(ident: str) -> pa.Table:
-    """Full table read (e.g. 'cdc.dbz_inventory_customers') as pyarrow.
-    duckdb 1.5: execute().arrow() returns a RecordBatchReader — read_all() materializes it into a Table before the connection closes."""
+def scan_table(ident: str, columns=None) -> pa.Table:
+    """Table read (e.g. 'cdc.dbz_inventory_customers') as pyarrow.
+
+    `columns` keeps the scan narrow: with upsert-keep-deletes=true the table
+    grows without bound, and the DQ loop only ever needs the key, the
+    soft-delete flag and whatever column the null check watches.
+
+    duckdb 1.5: execute().arrow() returns a RecordBatchReader — read_all()
+    materializes it into a Table before the connection closes."""
+    projection = "*" if not columns else ", ".join(f'"{c}"' for c in columns)
     con = _fresh_connection()
     try:
-        return con.execute(f"SELECT * FROM lake.{ident}").arrow().read_all()
+        return con.execute(f"SELECT {projection} FROM lake.{ident}").arrow().read_all()
     finally:
         con.close()
 
