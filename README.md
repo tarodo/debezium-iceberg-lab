@@ -31,7 +31,7 @@ checks and lineage (Marquez). Inspired by the article
 | MinIO console (data and metadata files) | http://localhost:9001 | minio / minio12345 |
 | Lakekeeper UI (catalog, warehouse) | http://localhost:8181/ui/ | no auth |
 | Debezium health/JVM metrics | http://localhost:8080/q/health | — |
-| Jupyter (notebooks 01-04) | http://localhost:8888 | token `lake` |
+| Jupyter (notebooks 01-05) | http://localhost:8888 | token `lake` |
 | Prometheus | http://localhost:9090 | — |
 | Grafana (dashboard "CDC Stand") | http://localhost:3000 | admin / admin |
 | Marquez UI (lineage) | http://localhost:3001 | — |
@@ -61,7 +61,11 @@ lab. To rerun: Run → Run All Cells; headless run:
 - `04_tx_dedup.ipynb` — in-batch deduplication: what the sink does with two
   changes of one key made inside a single transaction (writes to the source;
   needs `docker compose stop datagen` and a config switch halfway through,
-  a full run takes ~12 minutes).
+  a full run takes ~12 minutes);
+- `05_delete_insert.ipynb` — the one case where that goes wrong, on a single
+  key: delete-then-reinsert in one transaction, what the DQ checks make of it,
+  and the remediation (needs `docker compose stop datagen` and `make up-obs`,
+  a full run takes ~8 minutes).
 
 ## DQ checks (dq-runner, every 30s)
 
@@ -129,12 +133,18 @@ the in-batch dedup measurements below are in
   transaction are safe — the later one wins, 50 of 50 runs, deterministically.
   A `DELETE` followed by a re-`INSERT` of the same key in one transaction is
   not: the delete outranks the insert, and in 50 of 50 runs the row stayed
-  soft-deleted in Iceberg while alive in Postgres. Splitting those two
+  soft-deleted in Iceberg while alive in Postgres. **The stand cannot see that
+  happen** ([notebook 05](notebooks/05_delete_insert.ipynb)):
+  `dq_duplicate_pk_rows` stays 0 and a `dq_rowcount_diff` of 1 sits far inside
+  `DQ_ROWCOUNT_TOLERANCE` (25), so every check stays green. Splitting those two
   statements into separate transactions keeps the row live but leaves a
   duplicate PK (see the next bullet — a winning `c` event carries no
-  equality-delete file). Tested fix for the transaction case:
-  `add.fields=...,lsn` + `upsert-dedup-column=__lsn` — LSN is strictly monotonic
-  inside a transaction, and with it all 50 keys stayed live.
+  equality-delete file), and that one the `duplicates` check does catch.
+  Remediation for a known key is one touch: `UPDATE ... SET email = email`
+  carries a later `ts_ns` and wins before priority is consulted. Tested fix for
+  the transaction case: `add.fields=...,lsn` + `upsert-dedup-column=__lsn` — LSN
+  is strictly monotonic inside a transaction, and with it all 50 keys stayed
+  live.
 - **A key whose winning event is an INSERT gets no equality-delete file.** The
   sink writes such a key as a plain append ("an insert has nothing to delete"),
   so any earlier version of that row stays live. Two ways to hit it: a `c` event
