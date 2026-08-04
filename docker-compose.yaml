@@ -193,6 +193,10 @@ services:
       DQ_S3_REGION: local-01
       DQ_TABLES: inventory.customers,inventory.products,inventory.products_on_hand,inventory.orders
       DQ_ROWCOUNT_TOLERANCE: ${DQ_ROWCOUNT_TOLERANCE:-25}
+      # `make maintain` runs maintenance.py in this service — without these the
+      # documented MAINT_* knobs never reach the code
+      MAINT_MAX_AGE_HOURS: ${MAINT_MAX_AGE_HOURS:-2}
+      MAINT_RETAIN_LAST: ${MAINT_RETAIN_LAST:-20}
 
   dq-runner:
     build: ./dq
@@ -211,7 +215,7 @@ services:
       DQ_INTERVAL_SECONDS: ${DQ_INTERVAL_SECONDS:-30}
       DQ_ROWCOUNT_TOLERANCE: ${DQ_ROWCOUNT_TOLERANCE:-25}
       DQ_FRESHNESS_MAX_SECONDS: ${DQ_FRESHNESS_MAX_SECONDS:-120}
-      DQ_NULL_CHECKS: inventory.customers:email
+      DQ_NULL_CHECKS: ${DQ_NULL_CHECKS:-inventory.customers:email}
       OPENLINEAGE_URL: http://marquez:5000
     ports:
       - "8000:8000"
@@ -252,6 +256,13 @@ services:
       SEARCH_ENABLED: "false"
     ports:
       - "5002:5000"
+    healthcheck:
+      # dropwizard admin port; the web UI must not start before migrations finish
+      test: ["CMD", "curl", "-f", "http://localhost:5001/healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
     depends_on:
       postgres-meta:
         condition: service_healthy
@@ -267,7 +278,8 @@ services:
     ports:
       - "3001:3001"
     depends_on:
-      - marquez
+      marquez:
+        condition: service_healthy
     restart: unless-stopped
 
   jupyter:
