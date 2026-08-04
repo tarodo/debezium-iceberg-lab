@@ -5,6 +5,7 @@ import traceback
 
 import psycopg
 from prometheus_client import Counter, Gauge, start_http_server
+from psycopg import sql
 from pyiceberg.catalog import load_catalog
 
 import checks
@@ -18,17 +19,32 @@ TOPIC_PREFIX = os.environ.get("DQ_TOPIC_PREFIX", "dbz")
 INTERVAL = float(os.environ.get("DQ_INTERVAL_SECONDS", "30"))
 TOLERANCE = int(os.environ.get("DQ_ROWCOUNT_TOLERANCE", "25"))
 FRESHNESS_MAX = float(os.environ.get("DQ_FRESHNESS_MAX_SECONDS", "120"))
+CONNECT_TIMEOUT = int(os.environ.get("DQ_PG_CONNECT_TIMEOUT", "10"))
 NULL_CHECKS = dict(
     item.split(":") for item in os.environ.get("DQ_NULL_CHECKS", "").split(",") if item
 )
-PK_OVERRIDES = {"inventory.products_on_hand": "product_id"}
+# tables whose primary key is not `id`; overridable so a new table in DQ_TABLES
+# doesn't silently break the duplicates and keys checks
+PK_OVERRIDES = dict(
+    item.split(":")
+    for item in os.environ.get(
+        "DQ_PK_OVERRIDES", "inventory.products_on_hand:product_id"
+    ).split(",")
+    if item
+)
+CHECK_NAMES = ("rowcount", "freshness", "duplicates", "keys", "nulls")
+NO_SNAPSHOT = -1.0  # freshness sentinel: +Inf would pin every max() panel forever
 
 G_OK = Gauge("dq_check_ok", "1 if check passed", ["table", "check"])
 G_SRC = Gauge("dq_rowcount_source", "rows in source table", ["table"])
 G_DST = Gauge("dq_rowcount_iceberg", "live rows in iceberg table", ["table"])
 G_DIFF = Gauge("dq_rowcount_diff", "abs(source - iceberg live)", ["table"])
-G_FRESH = Gauge("dq_freshness_seconds", "age of last iceberg snapshot", ["table"])
+G_FRESH = Gauge(
+    "dq_freshness_seconds", f"age of last iceberg snapshot ({NO_SNAPSHOT} = none yet)", ["table"]
+)
 G_DUP = Gauge("dq_duplicate_pk_rows", "extra rows sharing a pk", ["table"])
+G_MISSING = Gauge("dq_missing_keys", "keys live in source but absent from iceberg", ["table"])
+G_EXTRA = Gauge("dq_extra_keys", "keys live in iceberg but absent from source", ["table"])
 G_NULL = Gauge("dq_null_rate", "fraction of NULLs in column", ["table", "column"])
 C_CYCLES = Counter("dq_cycles_total", "completed dq cycles")
 C_ERRORS = Counter("dq_cycle_errors_total", "errors during dq cycles")
@@ -55,12 +71,25 @@ def make_catalog():
 
 def check_table(catalog, pg_conn, pg_table: str) -> bool:
     ok_all = True
+    pk = PK_OVERRIDES.get(pg_table, "id")
+    column = NULL_CHECKS.get(pg_table)
+    schema, table = pg_table.split(".", 1)
     with pg_conn.cursor() as cur:
-        cur.execute(f"SELECT count(*) FROM {pg_table}")
-        src = cur.fetchone()[0]
+        cur.execute(
+            sql.SQL("SELECT {pk} FROM {tbl}").format(
+                pk=sql.Identifier(pk), tbl=sql.Identifier(schema, table)
+            )
+        )
+        source_keys = [row[0] for row in cur.fetchall()]
     pg_conn.commit()
+    src = len(source_keys)
 
-    live = checks.live_rows(iceberg_reader.scan_table(iceberg_ident(pg_table)))
+    # narrow scan: the table keeps every soft-deleted version, and the checks
+    # below only need the key, the delete flag and the null-checked column
+    wanted = ["__deleted", pk] + ([column] if column else [])
+    live = checks.live_rows(
+        iceberg_reader.scan_table(iceberg_ident(pg_table), columns=dict.fromkeys(wanted))
+    )
 
     res = checks.rowcount_check(src, live.num_rows, TOLERANCE)
     G_SRC.labels(pg_table).set(res.source)
@@ -73,19 +102,24 @@ def check_table(catalog, pg_conn, pg_table: str) -> bool:
     fresh = (
         checks.freshness_seconds(snap.timestamp_ms, time.time() * 1000)
         if snap
-        else float("inf")
+        else NO_SNAPSHOT
     )
     G_FRESH.labels(pg_table).set(fresh)
-    fresh_ok = fresh <= FRESHNESS_MAX
+    fresh_ok = 0 <= fresh <= FRESHNESS_MAX
     G_OK.labels(pg_table, "freshness").set(int(fresh_ok))
     ok_all = ok_all and fresh_ok
 
-    dup = checks.duplicate_pk_rows(live, pk=PK_OVERRIDES.get(pg_table, "id"))
+    dup = checks.duplicate_pk_rows(live, pk=pk)
     G_DUP.labels(pg_table).set(dup)
     G_OK.labels(pg_table, "duplicates").set(int(dup == 0))
     ok_all = ok_all and dup == 0
 
-    column = NULL_CHECKS.get(pg_table)
+    keys = checks.key_diff(source_keys, live, pk=pk)
+    G_MISSING.labels(pg_table).set(keys.missing)
+    G_EXTRA.labels(pg_table).set(keys.extra)
+    G_OK.labels(pg_table, "keys").set(int(keys.ok))
+    ok_all = ok_all and keys.ok
+
     if column:
         rate = checks.null_rate(live, column)
         G_NULL.labels(pg_table, column).set(rate)
@@ -96,19 +130,25 @@ def check_table(catalog, pg_conn, pg_table: str) -> bool:
 
 def main():
     start_http_server(8000)
+    # never raises: a bad OPENLINEAGE_URL disables lineage instead of killing the
+    # process before a single metric is served (see LineageEmitter.__init__)
     lineage = LineageEmitter()
     while True:
         cycle_ok = True
         try:
             catalog = make_catalog()
-            with psycopg.connect(PG_DSN) as pg_conn:
+            with psycopg.connect(PG_DSN, connect_timeout=CONNECT_TIMEOUT) as pg_conn:
                 for pg_table in TABLES:
                     try:
                         cycle_ok = check_table(catalog, pg_conn, pg_table) and cycle_ok
                     except Exception:
                         C_ERRORS.inc()
                         cycle_ok = False
-                        G_OK.labels(pg_table, "rowcount").set(0)
+                        # every check for this table is now unknown, not just the
+                        # one that raised — leaving the others green is how a
+                        # fully unreadable table showed up as "1 failed check"
+                        for name in CHECK_NAMES:
+                            G_OK.labels(pg_table, name).set(0)
                         traceback.print_exc()
         except Exception:
             C_ERRORS.inc()

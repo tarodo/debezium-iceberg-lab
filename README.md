@@ -30,7 +30,8 @@ checks and lineage (Marquez). Inspired by the article
 |---|---|---|
 | MinIO console (data and metadata files) | http://localhost:9001 | minio / minio12345 |
 | Lakekeeper UI (catalog, warehouse) | http://localhost:8181/ui/ | no auth |
-| Debezium health/JVM metrics | http://localhost:8080/q/health | — |
+| Debezium health | http://localhost:8080/q/health | — |
+| Debezium JVM/connector metrics (scraped by Prometheus) | http://localhost:8080/q/metrics | — |
 | Jupyter (notebooks 01-05) | http://localhost:8888 | token `lake` |
 | Prometheus | http://localhost:9090 | — |
 | Grafana (dashboard "CDC Stand") | http://localhost:3000 | admin / admin |
@@ -72,6 +73,12 @@ lab. To rerun: Run → Run All Cells; headless run:
 - rowcount reconciliation pg<->iceberg (tolerance DQ_ROWCOUNT_TOLERANCE);
 - freshness of the latest snapshot (threshold DQ_FRESHNESS_MAX_SECONDS);
 - PK duplicates among live rows (should not occur in upsert mode);
+- key-level reconciliation: PKs live in the source but absent from the lake
+  (`dq_missing_keys`). Counts alone cannot see a single lost row — it hides
+  inside the rowcount tolerance, which is exactly what
+  [notebook 05](notebooks/05_delete_insert.ipynb) demonstrates. Keys newer than
+  the highest key the lake has seen are excluded, so ordinary batching lag does
+  not trip the check;
 - null-rate `customers.email`.
 
 Metrics `dq_*` → Prometheus → panel in Grafana. Each cycle sends

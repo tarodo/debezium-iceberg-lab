@@ -1,13 +1,5 @@
-import pytest
-import requests
+from conftest import http_get as _get
 from conftest import wait_until
-
-
-def _get(url, **kwargs):
-    try:
-        return requests.get(url, timeout=5, **kwargs)
-    except requests.ConnectionError:
-        pytest.skip(f"{url} unreachable - observability profile is not up")
 
 
 def test_prometheus_targets_up():
@@ -27,8 +19,28 @@ def test_prometheus_targets_up():
 
 
 def test_dq_metrics_exposed():
-    resp = _get("http://dq-runner:8000/metrics")
-    assert "dq_rowcount_diff" in resp.text
+    # asserting on the bare metric name passes before the first successful
+    # cycle: prometheus_client prints # HELP/# TYPE with zero samples. Require
+    # an actual labelled sample instead.
+    def sample_present():
+        resp = _get("http://dq-runner:8000/metrics")
+        return any(
+            line.startswith("dq_rowcount_diff{") for line in resp.text.splitlines()
+        )
+
+    wait_until(sample_present, timeout=90, desc="dq-runner reports a rowcount sample")
+
+
+def test_dq_key_check_reported():
+    """The keys check is the only one that sees a row missing from the lake."""
+
+    def sample_present():
+        resp = _get("http://dq-runner:8000/metrics")
+        return any(
+            line.startswith('dq_check_ok{check="keys"') for line in resp.text.splitlines()
+        )
+
+    wait_until(sample_present, timeout=90, desc="dq-runner reports the keys check")
 
 
 def test_grafana_dashboard_provisioned():

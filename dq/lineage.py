@@ -22,11 +22,18 @@ ICEBERG_NAMESPACE = "iceberg://lakehouse"
 class LineageEmitter:
     def __init__(self):
         url = os.environ.get("OPENLINEAGE_URL")
-        self.client = (
-            OpenLineageClient(config={"transport": {"type": "http", "url": url}})
-            if url
-            else None
-        )
+        self.client = None
+        if not url:
+            return
+        try:
+            self.client = OpenLineageClient(
+                config={"transport": {"type": "http", "url": url}}
+            )
+        except Exception as exc:  # noqa: BLE001 - a bad URL must not kill the dq loop
+            # OpenLineageClient raises ValueError on a malformed URL; with
+            # restart: unless-stopped an uncaught one becomes a crash loop that
+            # serves no metrics at all
+            print(f"lineage disabled ({exc})", flush=True)
 
     def emit_cycle(self, pg_tables, iceberg_tables, ok: bool) -> None:
         if self.client is None:
