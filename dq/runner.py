@@ -32,7 +32,7 @@ PK_OVERRIDES = dict(
     ).split(",")
     if item
 )
-CHECK_NAMES = ("rowcount", "freshness", "duplicates", "keys", "nulls")
+CHECK_NAMES = ("rowcount", "freshness", "duplicates", "keys")
 NO_SNAPSHOT = -1.0  # freshness sentinel: +Inf would pin every max() panel forever
 
 G_OK = Gauge("dq_check_ok", "1 if check passed", ["table", "check"])
@@ -52,6 +52,12 @@ C_ERRORS = Counter("dq_cycle_errors_total", "errors during dq cycles")
 
 def iceberg_ident(pg_table: str) -> str:
     return f"{NAMESPACE}.{TOPIC_PREFIX}_{pg_table.replace('.', '_')}"
+
+
+def checks_for(pg_table: str):
+    """Checks this table actually runs — resetting a check it never runs would
+    leave a gauge stuck at 0 with nothing to set it back."""
+    return CHECK_NAMES + (("nulls",) if NULL_CHECKS.get(pg_table) else ())
 
 
 def make_catalog():
@@ -147,12 +153,19 @@ def main():
                         # every check for this table is now unknown, not just the
                         # one that raised — leaving the others green is how a
                         # fully unreadable table showed up as "1 failed check"
-                        for name in CHECK_NAMES:
+                        for name in checks_for(pg_table):
                             G_OK.labels(pg_table, name).set(0)
                         traceback.print_exc()
         except Exception:
             C_ERRORS.inc()
             cycle_ok = False
+            # the catalog or Postgres itself is unreachable, so nothing was
+            # checked this cycle: without this every dq_check_ok keeps its last
+            # green value and the stand reports perfect health with the catalog
+            # down (observed while stopping lakekeeper)
+            for pg_table in TABLES:
+                for name in checks_for(pg_table):
+                    G_OK.labels(pg_table, name).set(0)
             traceback.print_exc()
         C_CYCLES.inc()
         lineage.emit_cycle(
