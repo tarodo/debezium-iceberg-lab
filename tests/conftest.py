@@ -1,17 +1,19 @@
 import os
 import time
 
-import psycopg
 import pytest
-import requests
-from pyiceberg.catalog import load_catalog
 
 
 def http_get(url, **kwargs):
     """GET that skips instead of erroring when the service is not up.
 
     Without it `make verify` on a partially-started stand behaves
-    asymmetrically: some tests skip cleanly, others raise ConnectionError."""
+    asymmetrically: some tests skip cleanly, others raise ConnectionError.
+
+    requests is imported here, not at module scope, so the unit tests collect
+    on a host that only has the pure-python dependencies installed."""
+    import requests
+
     try:
         return requests.get(url, timeout=kwargs.pop("timeout", 5), **kwargs)
     except requests.ConnectionError:
@@ -33,6 +35,8 @@ def wait_until(fn, timeout=120, interval=3, desc=""):
 
 @pytest.fixture(scope="session")
 def catalog():
+    from pyiceberg.catalog import load_catalog
+
     return load_catalog(
         "lakekeeper",
         **{
@@ -49,6 +53,8 @@ def catalog():
 
 @pytest.fixture(scope="session")
 def pg():
+    import psycopg
+
     conn = psycopg.connect(os.environ["DQ_PG_DSN"])
     yield conn
     conn.close()

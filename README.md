@@ -17,7 +17,8 @@ checks and lineage (Marquez). Inspired by the article
 ## Quick start (layered)
 
     make up-core       # core: postgres, minio, lakekeeper, debezium, datagen
-    make verify        # core smoke tests
+    make verify        # core smoke tests (in-container, needs the stand up)
+    make verify-unit   # pure check functions only, no stand needed
     make up-analysis   # + jupyter with notebooks
     make up-obs        # + prometheus, grafana, dq-runner, marquez
     make up-all        # everything: core + analysis + observability
@@ -83,6 +84,14 @@ lab. To rerun: Run → Run All Cells; headless run:
 
 Metrics `dq_*` → Prometheus → panel in Grafana. Each cycle sends
 OpenLineage events to Marquez (namespace `cdc-stand`, job `dq_check`).
+
+The unit tests also run from the host — `pytest.ini` puts `dq/` on the path:
+
+    python -m venv .venv && .venv/bin/pip install pytest pyarrow duckdb
+    .venv/bin/python -m pytest tests/test_checks_unit.py
+
+The integration tests need the full dependency set (`dq/requirements.txt`) plus
+a running stand, which is what `make verify` gives you.
 
 ## Table maintenance
 
