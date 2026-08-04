@@ -31,7 +31,7 @@ checks and lineage (Marquez). Inspired by the article
 | MinIO console (data and metadata files) | http://localhost:9001 | minio / minio12345 |
 | Lakekeeper UI (catalog, warehouse) | http://localhost:8181/ui/ | no auth |
 | Debezium health/JVM metrics | http://localhost:8080/q/health | — |
-| Jupyter (notebooks 01-03) | http://localhost:8888 | token `lake` |
+| Jupyter (notebooks 01-04) | http://localhost:8888 | token `lake` |
 | Prometheus | http://localhost:9090 | — |
 | Grafana (dashboard "CDC Stand") | http://localhost:3000 | admin / admin |
 | Marquez UI (lineage) | http://localhost:3001 | — |
@@ -57,7 +57,11 @@ lab. To rerun: Run → Run All Cells; headless run:
 - `01_explore_metadata.ipynb` — a walk through the full Iceberg metadata chain;
 - `02_query_duckdb.ipynb` — DuckDB over the REST catalog, reconciliation with the source, time travel;
 - `03_cdc_semantics.ipynb` — insert/update/delete, soft-delete, schema evolution
-  (writes to the source; with 30s batching a full run takes ~3-5 minutes).
+  (writes to the source; with 30s batching a full run takes ~3-5 minutes);
+- `04_tx_dedup.ipynb` — in-batch deduplication: what the sink does with two
+  changes of one key made inside a single transaction (writes to the source;
+  needs `docker compose stop datagen` and a config switch halfway through,
+  a full run takes ~12 minutes).
 
 ## DQ checks (dq-runner, every 30s)
 
@@ -88,6 +92,9 @@ in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 3. **Schema evolution**: notebook 03, ALTER TABLE section.
 4. **Generator paused**: `docker compose stop datagen` → row-count diff
    converges to 0, freshness grows (snapshots stop being created).
+5. **A row that disappears from the lakehouse**: `DELETE` and re-`INSERT` of one
+   key inside a single transaction — the row stays live in Postgres and turns up
+   soft-deleted in Iceberg (notebook 04, E1b).
 
 ## Known limitations
 
@@ -107,20 +114,35 @@ in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 ### Limitations of the sink's upsert implementation (accepted as a known trade-off)
 
 A write-up of a real PK-duplicate incident is in
-[docs/notes/2026-07-22-upsert-duplicates.md](docs/notes/2026-07-22-upsert-duplicates.md).
+[docs/notes/2026-07-22-upsert-duplicates.md](docs/notes/2026-07-22-upsert-duplicates.md);
+the in-batch dedup measurements below are in
+[docs/notes/2026-08-04-tx-dedup.md](docs/notes/2026-08-04-tx-dedup.md).
 
-- **In-batch deduplication is limited.** The winner for a key is chosen by
-  `upsert-dedup-column` (default `__source_ts_ns`) with a tie-break on `__op`
-  priority — the algorithm is hardcoded in the sink. For Postgres, `ts_ns` is the
-  commit time of the **transaction**: two UPDATEs of the same key within one
-  transaction are indistinguishable, and the winner is non-deterministic (the
-  result can end up being the second-to-last version). A possible mitigation if
-  this becomes critical: `add.fields=...,lsn` + `upsert-dedup-column=__lsn` (LSN
-  is strictly monotonic).
-- **Cross-batch INSERT retries are not deduplicated.** At-least-once semantics
-  without a broker: a `c` event re-delivered after a failure lands as a second
-  live copy of the row, because batches made up of pure INSERTs are written as
-  append with no equality-delete files. Controlled by the `duplicates` DQ check;
+- **In-batch deduplication breaks ties by operation, not by arrival order.**
+  Within a batch the winner for a key is chosen by `upsert-dedup-column`
+  (default `__source_ts_ns`) with a tie-break on `__op` priority
+  (`INSERT < READ < UPDATE < DELETE`, the higher one wins) — the algorithm is
+  hardcoded in the sink. For Postgres, `ts_ns` is the commit time of the
+  **transaction**, so every change made inside one transaction carries the same
+  sort key and only the tie-break separates them. Measured in
+  [notebook 04](notebooks/04_tx_dedup.ipynb): two UPDATEs of one key in one
+  transaction are safe — the later one wins, 50 of 50 runs, deterministically.
+  A `DELETE` followed by a re-`INSERT` of the same key in one transaction is
+  not: the delete outranks the insert, and in 50 of 50 runs the row stayed
+  soft-deleted in Iceberg while alive in Postgres. Splitting those two
+  statements into separate transactions keeps the row live but leaves a
+  duplicate PK (see the next bullet — a winning `c` event carries no
+  equality-delete file). Tested fix for the transaction case:
+  `add.fields=...,lsn` + `upsert-dedup-column=__lsn` — LSN is strictly monotonic
+  inside a transaction, and with it all 50 keys stayed live.
+- **A key whose winning event is an INSERT gets no equality-delete file.** The
+  sink writes such a key as a plain append ("an insert has nothing to delete"),
+  so any earlier version of that row stays live. Two ways to hit it: a `c` event
+  re-delivered after a failure (at-least-once without a broker — the incident
+  above), or an ordinary delete-then-reinsert split across two transactions
+  (notebook 04, E2b: `added-records: 100` against `added-equality-deletes: 50`
+  in one batch — the missing half is exactly the keys whose winner was a `c`).
+  Controlled by the `duplicates` DQ check;
   remedied by any subsequent upsert of that key or an offline dedup-rewrite
   (Trino/Spark). A regular bin-pack compaction does NOT remove per-key
   duplicates — it operates on the physical layer, not on merge logic.
