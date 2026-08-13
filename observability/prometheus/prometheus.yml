@@ -12,5 +12,18 @@ scrape_configs:
   - job_name: dq-runner
     static_configs:
       - targets: ["dq-runner:8000"]
+  # lab 2 targets. The two chains are mutually exclusive, so whichever one is
+  # not running shows up as a down target here — that is expected, not a fault.
+  - job_name: debezium-fluss
+    metrics_path: /q/metrics
+    static_configs:
+      - targets: ["debezium-fluss:8080"]
+  - job_name: fluss
+    static_configs:
+      - targets: ["fluss-coordinator:9250", "fluss-tablet:9250"]
+  # the tiering job runs here, so its commit metrics are Flink job metrics
+  - job_name: flink
+    static_configs:
+      - targets: ["flink-jobmanager:9251", "flink-taskmanager:9251"]
   # lakekeeper:9000 was scraped too, but nothing on the dashboard or in the
   # tests ever read those series — dropped rather than left as decoration

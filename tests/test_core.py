@@ -1,6 +1,7 @@
 import os
 import uuid
 
+import pytest
 from conftest import http_get, wait_until
 
 import iceberg_reader
@@ -13,6 +14,10 @@ EXPECTED = {
 }
 TOL = int(os.environ.get("DQ_ROWCOUNT_TOLERANCE", "25"))
 NS = os.environ.get("DQ_ICEBERG_NAMESPACE", "cdc")
+# which sink chain is up: `core` (memiiso) or `fluss`. The table names and the
+# reconciliation are identical either way; only where Debezium keeps its offsets
+# differs, and that is a property of the sink, not of the data.
+CHAIN = os.environ.get("DQ_CHAIN", "core")
 
 
 def test_lakekeeper_warehouse_configured():
@@ -31,6 +36,11 @@ def test_iceberg_tables_created(catalog):
     )
 
 
+@pytest.mark.skipif(
+    CHAIN != "core",
+    reason="IcebergOffsetBackingStore is a memiiso class; the upstream server "
+    "image used by the fluss chain keeps offsets in a file instead",
+)
 def test_offsets_stored_in_iceberg(catalog):
     wait_until(
         lambda: any("offset" in t[-1] for t in catalog.list_tables(NS)),

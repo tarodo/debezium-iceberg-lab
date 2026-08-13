@@ -1,0 +1,55 @@
+# Flink for the tiering job.
+#
+# apache/fluss-quickstart-flink carries the Fluss Flink connector and the
+# tiering jar (/opt/flink/opt/fluss-flink-tiering-*.jar), but nothing that can
+# write Iceberg: fluss-lake-iceberg is absent, and the tiering jar bundles zero
+# org/apache/iceberg classes. Three jars close that gap:
+#   fluss-lake-iceberg   - the lake implementation (bundles Iceberg 1.10.1)
+#   iceberg-aws          - S3FileIO, missing from the above
+#   iceberg-aws-bundle   - the shaded AWS SDK v2 that S3FileIO needs
+#   flink-metrics-prometheus - so commit duration is a metric, not a log grep
+ARG FLUSS_VERSION=0.9.1-incubating
+FROM apache/fluss-quickstart-flink:1.20-${FLUSS_VERSION}
+
+ARG FLUSS_VERSION=0.9.1-incubating
+ARG ICEBERG_VERSION=1.10.1
+ARG FLINK_VERSION=1.20.0
+ARG HADOOP_UBER_VERSION=2.8.3-10.0
+# the version Iceberg 1.10.1 declares as its avro dependency
+ARG AVRO_VERSION=1.12.0
+# the version iceberg-aws 1.10.1 declares
+ARG FAILSAFE_VERSION=3.3.2
+
+USER root
+ADD https://repo1.maven.org/maven2/org/apache/fluss/fluss-lake-iceberg/${FLUSS_VERSION}/fluss-lake-iceberg-${FLUSS_VERSION}.jar \
+    /opt/flink/lib/
+ADD https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws/${ICEBERG_VERSION}/iceberg-aws-${ICEBERG_VERSION}.jar \
+    /opt/flink/lib/
+ADD https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/${ICEBERG_VERSION}/iceberg-aws-bundle-${ICEBERG_VERSION}.jar \
+    /opt/flink/lib/
+# iceberg-aws declares dev.failsafe:failsafe at runtime scope and neither bundle
+# carries it. The first tiering commit succeeds without it; the second one dies
+# with NoClassDefFoundError: dev/failsafe/FailsafeException, which reads exactly
+# like "Fluss tiers once and then stops".
+ADD https://repo1.maven.org/maven2/dev/failsafe/failsafe/${FAILSAFE_VERSION}/failsafe-${FAILSAFE_VERSION}.jar \
+    /opt/flink/lib/
+ADD https://repo1.maven.org/maven2/org/apache/flink/flink-metrics-prometheus/${FLINK_VERSION}/flink-metrics-prometheus-${FLINK_VERSION}.jar \
+    /opt/flink/lib/
+# the tiering job's source fetcher reaches for org.apache.hadoop.hdfs.HdfsConfiguration
+# and dies with NoClassDefFoundError without it. This is the same uber jar Fluss
+# itself ships inside plugins/paimon.
+ADD https://repo1.maven.org/maven2/org/apache/flink/flink-shaded-hadoop-2-uber/${HADOOP_UBER_VERSION}/flink-shaded-hadoop-2-uber-${HADOOP_UBER_VERSION}.jar \
+    /opt/flink/lib/
+# ...and that uber jar carries Avro 1.7, which shadows the Avro 1.12 inside
+# fluss-lake-iceberg (Flink builds its classpath from a sorted lib/ glob, and
+# "flink-shaded" sorts before "fluss-lake"). Iceberg 1.10.1 calls
+# LogicalTypes.timestampNanos(), added in Avro 1.12, so the job dies with
+# NoSuchMethodError. A jar starting with "a" sorts ahead of both and wins.
+ADD https://repo1.maven.org/maven2/org/apache/avro/avro/${AVRO_VERSION}/avro-${AVRO_VERSION}.jar \
+    /opt/flink/lib/
+RUN chmod 644 /opt/flink/lib/*.jar
+# The tiering job unpacks Fluss KV snapshots into a scratch directory next to
+# remote.data.dir (/tmp/fluss/kv-snapshots-<uuid>). Docker creates /tmp/fluss as
+# root:root 0755 when the remote-data volume is mounted under it, while Flink
+# runs as `flink` — so without this the job dies on "Failed to create directory".
+RUN mkdir -p /tmp/fluss && chmod 1777 /tmp/fluss

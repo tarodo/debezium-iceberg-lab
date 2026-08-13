@@ -5,24 +5,52 @@ Lakekeeper REST catalog, observability (Prometheus/Grafana), data-quality
 checks and lineage (Marquez). Inspired by the article
 [Building Kafka-Less Data Integration Pipelines with Debezium](https://debezium.io/blog/2026/07/06/kafka-less-migration/).
 
-## Architecture
+## Two chains, one source
 
-    postgres-source --WAL--> debezium (server + iceberg sink) --REST--> lakekeeper
+The stand carries two sinks behind the same source, catalog and object store.
+They are **mutually exclusive** — running both at once invalidates every
+comparison, because they share the replication slot's downstream story.
+
+    lab 1 (legacy):  postgres -> debezium server -> [memiiso iceberg sink] -> iceberg
+    lab 2 (fluss):   postgres -> debezium server -> [fluss sink] -> fluss -> tiering -> iceberg
+
+    postgres-source --WAL--> debezium (server + sink) --REST--> lakekeeper
          ^                        |                                        |
       datagen                     +--S3--> minio <-- data + all metadata   +--> postgres-meta
-    
+
     analysis:      jupyter (PyIceberg / DuckDB)
     observability: prometheus <- grafana, dq-runner -> marquez (OpenLineage)
 
+Lab 1 writes `cdc.dbz_inventory_*`; lab 2 writes `fluss.dbz_inventory_*` in the
+same warehouse, so both tables can be inspected side by side.
+
+**Flink is part of lab 2 and is not a query engine here.** The Fluss → Iceberg
+tiering service ships only as a Flink job (`fluss-flink-tiering`, Fluss 0.9.1);
+there is no standalone runner. It is infrastructure for tiering, recorded as an
+explicit deviation from the phase-1 brief.
+
 ## Quick start (layered)
 
-    make up-core       # core: postgres, minio, lakekeeper, debezium, datagen
-    make verify        # core smoke tests (in-container, needs the stand up)
+Lab 1 — `up-core`/`up-all` keep their old meaning so the walkthroughs in
+`docs/notes/` reproduce verbatim:
+
+    make up-core       # postgres, minio, lakekeeper, debezium (memiiso), datagen
+    make verify        # smoke tests (in-container, needs the stand up)
     make verify-unit   # pure check functions only, no stand needed
     make up-analysis   # + jupyter with notebooks
     make up-obs        # + prometheus, grafana, dq-runner, marquez
     make up-all        # everything: core + analysis + observability
-    make down          # stop everything
+
+Lab 2:
+
+    make up-fluss      # zookeeper, fluss cluster, flink + tiering, debezium (fluss sink)
+    make verify-fluss  # the same smoke tests against namespace `fluss`
+    make up-fluss-obs  # + observability, dq-runner pointed at `fluss`
+    make up-fluss-all  # everything
+
+Either chain:
+
+    make down          # stop everything, both chains
     make clean         # stop and remove data (volumes)
 
 ## Where to look
@@ -119,6 +147,31 @@ in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 5. **A row that disappears from the lakehouse**: `DELETE` and re-`INSERT` of one
    key inside a single transaction — the row stays live in Postgres and turns up
    soft-deleted in Iceberg (notebook 04, E1b).
+
+## Known limitations — the Fluss chain (lab 2)
+
+Measured, with the executed output, in
+[docs/notes/2026-08-13-fluss-phase-1.md](docs/notes/2026-08-13-fluss-phase-1.md).
+
+- **Tiering is a Flink job.** Fluss 0.9.1 has no standalone tiering runner, so
+  `make up-fluss` starts a Flink cluster. It is infrastructure for tiering, not
+  a query engine; union read is phase 2 and not implemented.
+- **Six jars and one JVM flag are added on top of the published images**
+  (`fluss/Dockerfile.server`, `fluss/Dockerfile.flink`, `JAVA_OPTS` on
+  `debezium-fluss`). Without them the chain fails in five different places,
+  each with a stack trace and none of it documented upstream. Do not remove
+  them without re-reading that note.
+- **Tables must exist before the sink starts.** `table.auto.create` produces
+  tables with no primary key and no `table.datalake.enabled`, i.e. append-only
+  tables that never tier. `fluss/create-tables.sql` creates them properly.
+- **The tiered Iceberg table is usually unreadable by PyIceberg**, for the same
+  reason as lab 1: Fluss writes equality deletes on update. It becomes readable
+  only on tables where the built-in compaction wins its race against the stream,
+  which at `DATAGEN_INTERVAL_SECONDS=2` was one table out of four.
+- **`remote.data.dir` is a shared docker volume**, not object storage; the Flink
+  containers mount the same volume as the Fluss servers.
+- **Debezium offsets are a file on a volume**, not an Iceberg table — the
+  memiiso offset store does not exist in the upstream server image.
 
 ## Known limitations
 

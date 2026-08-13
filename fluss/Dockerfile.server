@@ -1,0 +1,27 @@
+# Fluss server + the one jar its Iceberg plugin is missing.
+#
+# apache/fluss:0.9.1-incubating ships plugins/iceberg/fluss-lake-iceberg, a fat
+# jar carrying Iceberg 1.10.1 (RESTCatalog included) but *not* the
+# org.apache.iceberg.aws package — so S3FileIO does not exist in it. Lakekeeper
+# hands out s3:// locations, which means without this layer the datalake config
+# resolves to no FileIO at all.
+ARG FLUSS_VERSION=0.9.1-incubating
+FROM apache/fluss:${FLUSS_VERSION}
+
+# must match the Iceberg version inside fluss-lake-iceberg (read from its
+# iceberg-build.properties: 1.10.1)
+ARG ICEBERG_VERSION=1.10.1
+ARG FAILSAFE_VERSION=3.3.2
+
+# two artifacts, not one: iceberg-aws-bundle carries only the shaded AWS SDK,
+# while S3FileIO itself lives in iceberg-aws. With the bundle alone the
+# coordinator dies on ClassNotFoundException: org.apache.iceberg.aws.s3.S3FileIO
+USER root
+ADD https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws/${ICEBERG_VERSION}/iceberg-aws-${ICEBERG_VERSION}.jar \
+    /opt/fluss/plugins/iceberg/
+ADD https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/${ICEBERG_VERSION}/iceberg-aws-bundle-${ICEBERG_VERSION}.jar \
+    /opt/fluss/plugins/iceberg/
+# iceberg-aws needs dev.failsafe at runtime and neither bundle ships it
+ADD https://repo1.maven.org/maven2/dev/failsafe/failsafe/${FAILSAFE_VERSION}/failsafe-${FAILSAFE_VERSION}.jar \
+    /opt/fluss/plugins/iceberg/
+RUN chmod 644 /opt/fluss/plugins/iceberg/*.jar

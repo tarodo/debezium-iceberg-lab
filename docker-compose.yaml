@@ -4,6 +4,9 @@ volumes:
   minio-data:
   meta-pg-data:
   source-pg-data:
+  fluss-remote-data:
+  fluss-tablet-data:
+  dbz-fluss-data:
 
 services:
   postgres-meta:
@@ -23,7 +26,7 @@ services:
 
   minio:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, fluss]
     command: ["server", "--console-address", ":9001", "/data"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
@@ -42,7 +45,7 @@ services:
 
   minio-init:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, fluss]
     depends_on:
       minio:
         condition: service_healthy
@@ -58,7 +61,7 @@ services:
 
   lakekeeper-migrate:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, fluss]
     restart: "no"
     command: ["migrate"]
     environment:
@@ -71,7 +74,7 @@ services:
 
   lakekeeper:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, fluss]
     command: ["serve"]
     environment:
       LAKEKEEPER__PG_ENCRYPTION_KEY: insecure-dev-only-key
@@ -94,7 +97,7 @@ services:
 
   lakekeeper-bootstrap:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, fluss]
     restart: "no"
     depends_on:
       lakekeeper:
@@ -111,7 +114,7 @@ services:
 
   lakekeeper-init-warehouse:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, fluss]
     restart: "no"
     depends_on:
       lakekeeper-bootstrap:
@@ -130,7 +133,7 @@ services:
 
   postgres-source:
     image: quay.io/debezium/example-postgres:3.6
-    profiles: [core]
+    profiles: [core, fluss]
     environment:
       POSTGRES_USER: ${SOURCE_PG_USER:-postgres}
       POSTGRES_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
@@ -148,7 +151,7 @@ services:
 
   datagen:
     build: ./datagen
-    profiles: [core]
+    profiles: [core, fluss]
     environment:
       DATAGEN_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DATAGEN_INTERVAL_SECONDS: ${DATAGEN_INTERVAL_SECONDS:-2}
@@ -157,6 +160,10 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # ---- legacy chain (lab 1): debezium server + memiiso iceberg sink ----
+  # amd64-only image, so it runs under emulation on Apple Silicon; there is no
+  # arm64 variant to switch to, which is why every timing number taken here
+  # carries that caveat (see docs/notes/2026-08-13-fluss-phase-1.md)
   debezium:
     image: ghcr.io/memiiso/debezium-server-iceberg:1.0.0.Final
     platform: linux/amd64
@@ -175,6 +182,224 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # ---- fluss chain (lab 2): debezium server + fluss sink -> tiering -> iceberg ----
+  # Fluss keeps its cluster metadata in ZooKeeper (still required in 0.9.1).
+  zookeeper:
+    image: zookeeper:3.9.2
+    profiles: [fluss]
+    environment:
+      ZOO_4LW_COMMANDS_WHITELIST: srvr,ruok
+    healthcheck:
+      test: ["CMD-SHELL", "echo ruok | nc -w 2 localhost 2181 | grep imok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  fluss-coordinator:
+    build:
+      context: ./fluss
+      dockerfile: Dockerfile.server
+    image: debezium-stream/fluss-server:0.9.1-incubating
+    profiles: [fluss]
+    command: coordinatorServer
+    environment:
+      # the datalake.* block is what makes tiering possible at all; the
+      # datalake.iceberg.* prefix is stripped and the rest is handed to the
+      # Iceberg catalog as its own properties, which is why the REST catalog
+      # (lakekeeper) needs no adapter here
+      FLUSS_PROPERTIES: |
+        zookeeper.address: zookeeper:2181
+        bind.listeners: FLUSS://fluss-coordinator:9123
+        remote.data.dir: /tmp/fluss/remote-data
+        datalake.format: iceberg
+        datalake.iceberg.type: rest
+        datalake.iceberg.uri: http://lakekeeper:8181/catalog
+        datalake.iceberg.warehouse: ${FLUSS_ICEBERG_WAREHOUSE:-lakehouse}
+        datalake.iceberg.io-impl: org.apache.iceberg.aws.s3.S3FileIO
+        datalake.iceberg.s3.endpoint: http://minio:9000
+        datalake.iceberg.s3.path-style-access: true
+        datalake.iceberg.s3.access-key-id: ${MINIO_ROOT_USER:-minio}
+        datalake.iceberg.s3.secret-access-key: ${MINIO_ROOT_PASSWORD:-minio12345}
+        datalake.iceberg.client.region: local-01
+        metrics.reporters: prometheus
+        metrics.reporter.prometheus.port: 9250
+    volumes:
+      - fluss-remote-data:/tmp/fluss/remote-data
+    ports:
+      - "9123:9123"
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+      lakekeeper-init-warehouse:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  fluss-tablet:
+    build:
+      context: ./fluss
+      dockerfile: Dockerfile.server
+    image: debezium-stream/fluss-server:0.9.1-incubating
+    profiles: [fluss]
+    command: tabletServer
+    environment:
+      FLUSS_PROPERTIES: |
+        zookeeper.address: zookeeper:2181
+        bind.listeners: FLUSS://fluss-tablet:9123
+        tablet-server.id: 0
+        data.dir: /tmp/fluss/data
+        remote.data.dir: /tmp/fluss/remote-data
+        datalake.format: iceberg
+        datalake.iceberg.type: rest
+        datalake.iceberg.uri: http://lakekeeper:8181/catalog
+        datalake.iceberg.warehouse: ${FLUSS_ICEBERG_WAREHOUSE:-lakehouse}
+        datalake.iceberg.io-impl: org.apache.iceberg.aws.s3.S3FileIO
+        datalake.iceberg.s3.endpoint: http://minio:9000
+        datalake.iceberg.s3.path-style-access: true
+        datalake.iceberg.s3.access-key-id: ${MINIO_ROOT_USER:-minio}
+        datalake.iceberg.s3.secret-access-key: ${MINIO_ROOT_PASSWORD:-minio12345}
+        datalake.iceberg.client.region: local-01
+        metrics.reporters: prometheus
+        metrics.reporter.prometheus.port: 9250
+    volumes:
+      - fluss-tablet-data:/tmp/fluss/data
+      - fluss-remote-data:/tmp/fluss/remote-data
+    depends_on:
+      fluss-coordinator:
+        condition: service_started
+    restart: unless-stopped
+
+  # Flink exists here for one reason: the Iceberg tiering service ships as a
+  # Flink job (fluss-flink-tiering-*.jar) and Fluss has no standalone tiering
+  # runner in 0.9.1. This is the documented deviation from "phase 1 needs no
+  # Flink" — it is infrastructure for tiering, not a query engine.
+  flink-jobmanager:
+    build:
+      context: ./fluss
+      dockerfile: Dockerfile.flink
+    image: debezium-stream/fluss-flink:1.20-0.9.1-incubating
+    profiles: [fluss]
+    command: jobmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        rest.address: flink-jobmanager
+        rest.bind-address: 0.0.0.0
+        taskmanager.numberOfTaskSlots: 4
+        metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+        metrics.reporter.prom.port: 9251
+    volumes:
+      # the tiering job reads Fluss's remote KV snapshots straight off
+      # remote.data.dir, so Flink needs the same storage the Fluss servers use.
+      # In a real deployment that is object storage; here it is a shared docker
+      # volume, which is a deviation of deployment shape, not of behaviour.
+      - fluss-remote-data:/tmp/fluss/remote-data
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/overview >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    restart: unless-stopped
+
+  flink-taskmanager:
+    build:
+      context: ./fluss
+      dockerfile: Dockerfile.flink
+    image: debezium-stream/fluss-flink:1.20-0.9.1-incubating
+    profiles: [fluss]
+    command: taskmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        taskmanager.numberOfTaskSlots: 4
+        taskmanager.memory.process.size: 2g
+        metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+        metrics.reporter.prom.port: 9251
+    volumes:
+      - fluss-remote-data:/tmp/fluss/remote-data
+    depends_on:
+      flink-jobmanager:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # One-shot: creates the Fluss tables the sink writes into. They must exist
+  # before Debezium starts, because `table.datalake.enabled` is a table property
+  # and the sink has no way to set one — an auto-created table would never tier.
+  fluss-tables:
+    build:
+      context: ./fluss
+      dockerfile: Dockerfile.flink
+    image: debezium-stream/fluss-flink:1.20-0.9.1-incubating
+    profiles: [fluss]
+    restart: "no"
+    entrypoint: ["/bin/bash", "/opt/fluss-sql/create-tables.sh"]
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        rest.address: flink-jobmanager
+      FLUSS_BOOTSTRAP_SERVERS: fluss-coordinator:9123
+      FLUSS_DATABASE: ${FLUSS_DATABASE:-fluss}
+      FLUSS_DATALAKE_FRESHNESS: ${FLUSS_DATALAKE_FRESHNESS:-30s}
+      FLUSS_AUTO_COMPACTION: ${FLUSS_AUTO_COMPACTION:-true}
+    volumes:
+      - ./fluss:/opt/fluss-sql:ro
+    depends_on:
+      flink-jobmanager:
+        condition: service_healthy
+      fluss-tablet:
+        condition: service_started
+
+  fluss-tiering:
+    build:
+      context: ./fluss
+      dockerfile: Dockerfile.flink
+    image: debezium-stream/fluss-flink:1.20-0.9.1-incubating
+    profiles: [fluss]
+    entrypoint: ["/bin/bash", "/opt/fluss-sql/submit-tiering.sh"]
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        rest.address: flink-jobmanager
+      FLINK_JOBMANAGER: flink-jobmanager:8081
+      FLUSS_BOOTSTRAP_SERVERS: fluss-coordinator:9123
+      ICEBERG_URI: http://lakekeeper:8181/catalog
+      ICEBERG_WAREHOUSE: ${FLUSS_ICEBERG_WAREHOUSE:-lakehouse}
+      S3_ENDPOINT: http://minio:9000
+      S3_KEY: ${MINIO_ROOT_USER:-minio}
+      S3_SECRET: ${MINIO_ROOT_PASSWORD:-minio12345}
+      S3_REGION: local-01
+    volumes:
+      - ./fluss:/opt/fluss-sql:ro
+    depends_on:
+      fluss-tables:
+        condition: service_completed_successfully
+    restart: on-failure
+
+  debezium-fluss:
+    image: quay.io/debezium/server:3.6.1.Final
+    profiles: [fluss]
+    environment:
+      # fluss-client writes through shaded Arrow, which reflects into
+      # java.nio.Buffer.address. run.sh only adds --add-opens when Chronicle
+      # Queue is enabled, and java.nio is not in that list at all, so on the
+      # image's JDK 21 the sink dies with InaccessibleObjectException on the
+      # first batch. Not documented anywhere; found by running it.
+      JAVA_OPTS: --add-opens=java.base/java.nio=ALL-UNNAMED
+    volumes:
+      - ./debezium/application-fluss.properties:/debezium/config/application.properties:ro
+      - dbz-fluss-data:/debezium/data
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres-source:
+        condition: service_healthy
+      fluss-tables:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   verify:
     build: ./dq
     profiles: [verify]
@@ -185,7 +410,8 @@ services:
       DQ_PG_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DQ_ICEBERG_URI: http://lakekeeper:8181/catalog
       DQ_ICEBERG_WAREHOUSE: lakehouse
-      DQ_ICEBERG_NAMESPACE: cdc
+      # cdc = legacy chain, fluss = tiered tables written by the tiering job
+      DQ_ICEBERG_NAMESPACE: ${DQ_ICEBERG_NAMESPACE:-cdc}
       DQ_TOPIC_PREFIX: dbz
       DQ_S3_ENDPOINT: http://minio:9000
       DQ_S3_KEY: ${MINIO_ROOT_USER:-minio}
@@ -193,6 +419,9 @@ services:
       DQ_S3_REGION: local-01
       DQ_TABLES: inventory.customers,inventory.products,inventory.products_on_hand,inventory.orders
       DQ_ROWCOUNT_TOLERANCE: ${DQ_ROWCOUNT_TOLERANCE:-25}
+      # core = memiiso chain, fluss = fluss chain; only the offset-storage test
+      # differs between them
+      DQ_CHAIN: ${DQ_CHAIN:-core}
       # `make maintain` runs maintenance.py in this service — without these the
       # documented MAINT_* knobs never reach the code
       MAINT_MAX_AGE_HOURS: ${MAINT_MAX_AGE_HOURS:-2}
@@ -205,7 +434,8 @@ services:
       DQ_PG_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DQ_ICEBERG_URI: http://lakekeeper:8181/catalog
       DQ_ICEBERG_WAREHOUSE: lakehouse
-      DQ_ICEBERG_NAMESPACE: cdc
+      # cdc = legacy chain, fluss = tiered tables written by the tiering job
+      DQ_ICEBERG_NAMESPACE: ${DQ_ICEBERG_NAMESPACE:-cdc}
       DQ_TOPIC_PREFIX: dbz
       DQ_S3_ENDPOINT: http://minio:9000
       DQ_S3_KEY: ${MINIO_ROOT_USER:-minio}
