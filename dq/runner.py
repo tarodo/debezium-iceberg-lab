@@ -10,6 +10,7 @@ from pyiceberg.catalog import load_catalog
 
 import checks
 import iceberg_reader
+import source_metrics
 from lineage import LineageEmitter
 
 PG_DSN = os.environ["DQ_PG_DSN"]
@@ -141,6 +142,9 @@ def main():
     lineage = LineageEmitter()
     while True:
         cycle_ok = True
+        # before the lake, and independently of it: an unreachable catalog must
+        # not take the source metrics down with it
+        source_metrics.collect_safe(PG_DSN, CONNECT_TIMEOUT)
         try:
             catalog = make_catalog()
             with psycopg.connect(PG_DSN, connect_timeout=CONNECT_TIMEOUT) as pg_conn:
