@@ -1,6 +1,7 @@
 name: debezium-stream
 
 volumes:
+  rw-data:
   minio-data:
   meta-pg-data:
   source-pg-data:
@@ -23,7 +24,7 @@ services:
 
   minio:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, risingwave]
     command: ["server", "--console-address", ":9001", "/data"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
@@ -42,7 +43,7 @@ services:
 
   minio-init:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, risingwave]
     depends_on:
       minio:
         condition: service_healthy
@@ -58,7 +59,7 @@ services:
 
   lakekeeper-migrate:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, risingwave]
     restart: "no"
     command: ["migrate"]
     environment:
@@ -71,7 +72,7 @@ services:
 
   lakekeeper:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, risingwave]
     command: ["serve"]
     environment:
       LAKEKEEPER__PG_ENCRYPTION_KEY: insecure-dev-only-key
@@ -94,7 +95,7 @@ services:
 
   lakekeeper-bootstrap:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, risingwave]
     restart: "no"
     depends_on:
       lakekeeper:
@@ -111,7 +112,7 @@ services:
 
   lakekeeper-init-warehouse:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, risingwave]
     restart: "no"
     depends_on:
       lakekeeper-bootstrap:
@@ -130,7 +131,7 @@ services:
 
   postgres-source:
     image: quay.io/debezium/example-postgres:3.6
-    profiles: [core]
+    profiles: [core, risingwave]
     environment:
       POSTGRES_USER: ${SOURCE_PG_USER:-postgres}
       POSTGRES_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
@@ -148,7 +149,7 @@ services:
 
   datagen:
     build: ./datagen
-    profiles: [core]
+    profiles: [core, risingwave]
     environment:
       DATAGEN_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DATAGEN_INTERVAL_SECONDS: ${DATAGEN_INTERVAL_SECONDS:-2}
@@ -168,6 +169,35 @@ services:
       - ./debezium/application.properties:/debezium/config/application.properties:ro
     ports:
       - "8080:8080"
+    depends_on:
+      postgres-source:
+        condition: service_healthy
+      lakekeeper-init-warehouse:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # ---- lab: RisingWave, a streaming database rather than a transport ----
+  # single_node runs the whole cluster in one container: meta, compute, frontend
+  # and compactor. It speaks the Postgres wire protocol on 4566, which is the
+  # point Niyazi Garagashli's question was about -- query and serve without
+  # bolting a compute engine on top.
+  risingwave:
+    image: risingwavelabs/risingwave:v3.0.2
+    profiles: [risingwave]
+    command: single_node
+    environment:
+      RUST_LOG: info
+    volumes:
+      - rw-data:/root/.risingwave
+    ports:
+      - "4566:4566"
+      - "5691:5691"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/4566'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
     depends_on:
       postgres-source:
         condition: service_healthy
