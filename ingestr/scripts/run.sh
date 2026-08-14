@@ -41,6 +41,13 @@ FLUSH="${INGESTR_FLUSH_INTERVAL:-30s}"
 TABLES="${INGESTR_TABLES:-customers:id products:id orders:id products_on_hand:product_id}"
 NS="${INGESTR_NAMESPACE:-ingestr}"
 
+# --incremental-key changes what a run reads. Without it every run reads the
+# whole source table and the merge masks the previous copy with equality
+# deletes, so the destination grows as rows x runs regardless of how much
+# actually changed. With it, only rows past the last watermark are read -- at
+# the cost of never seeing an update to an older row.
+INC_KEY="${INGESTR_INCREMENTAL_KEY:-}"
+
 run_one() {  # $1 = table, $2 = primary key
   ingestr ingest \
     --source-uri "$SRC" \
@@ -48,6 +55,7 @@ run_one() {  # $1 = table, $2 = primary key
     --source-table "inventory.$1" \
     --dest-table "${NS}.$1" \
     --primary-key "$2" \
+    ${INC_KEY:+--incremental-key "$INC_KEY"} \
     --incremental-strategy "${INGESTR_STRATEGY:-merge}" \
     --pipelines-dir /app/state \
     --progress log \

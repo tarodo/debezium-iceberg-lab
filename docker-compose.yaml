@@ -192,6 +192,10 @@ services:
       INGESTR_SOURCE_TABLE: ${INGESTR_SOURCE_TABLE:-inventory.customers}
       INGESTR_DEST_TABLE: ${INGESTR_DEST_TABLE:-ingestr.customers}
       INGESTR_PRIMARY_KEY: ${INGESTR_PRIMARY_KEY:-id}
+      # both must be declared here or they never reach the container:
+      # compose only passes variables the service names
+      INGESTR_NAMESPACE: ${INGESTR_NAMESPACE:-ingestr}
+      INGESTR_INCREMENTAL_KEY: ${INGESTR_INCREMENTAL_KEY:-}
       INGESTR_SLOT: ${INGESTR_SLOT:-ingestr_slot}
       INGESTR_PUB: ${INGESTR_PUB:-ingestr_pub}
       INGESTR_METRICS_ADDR: ${INGESTR_METRICS_ADDR:-0.0.0.0:6060}
