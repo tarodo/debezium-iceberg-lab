@@ -1,7 +1,8 @@
 COMPOSE = docker compose
-PROFILES_ALL = --profile core --profile analysis --profile observability
+PROFILES_ALL = --profile core --profile ingestr --profile analysis --profile observability
 
-.PHONY: env up-core up-analysis up-obs up-all ps logs-debezium verify maintain verify-unit down clean
+.PHONY: env up-core up-analysis up-obs up-all up-ingestr logs-ingestr \
+        ps logs-debezium verify maintain verify-unit down clean
 
 env:
 	@test -f .env || cp .env.example .env
@@ -23,6 +24,13 @@ ps:
 
 logs-debezium:
 	$(COMPOSE) logs -f debezium
+
+# ---- ingestr lab ----
+up-ingestr: env
+	$(COMPOSE) --profile ingestr up -d --build
+
+logs-ingestr:
+	$(COMPOSE) logs -f ingestr-runner
 
 verify: env
 	$(COMPOSE) run --build --rm verify

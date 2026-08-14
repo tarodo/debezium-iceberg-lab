@@ -1,6 +1,7 @@
 name: debezium-stream
 
 volumes:
+  ingestr-state:
   minio-data:
   meta-pg-data:
   source-pg-data:
@@ -23,7 +24,7 @@ services:
 
   minio:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, ingestr]
     command: ["server", "--console-address", ":9001", "/data"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
@@ -42,7 +43,7 @@ services:
 
   minio-init:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, ingestr]
     depends_on:
       minio:
         condition: service_healthy
@@ -58,7 +59,7 @@ services:
 
   lakekeeper-migrate:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, ingestr]
     restart: "no"
     command: ["migrate"]
     environment:
@@ -71,7 +72,7 @@ services:
 
   lakekeeper:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, ingestr]
     command: ["serve"]
     environment:
       LAKEKEEPER__PG_ENCRYPTION_KEY: insecure-dev-only-key
@@ -94,7 +95,7 @@ services:
 
   lakekeeper-bootstrap:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, ingestr]
     restart: "no"
     depends_on:
       lakekeeper:
@@ -111,7 +112,7 @@ services:
 
   lakekeeper-init-warehouse:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, ingestr]
     restart: "no"
     depends_on:
       lakekeeper-bootstrap:
@@ -130,7 +131,7 @@ services:
 
   postgres-source:
     image: quay.io/debezium/example-postgres:3.6
-    profiles: [core]
+    profiles: [core, ingestr]
     environment:
       POSTGRES_USER: ${SOURCE_PG_USER:-postgres}
       POSTGRES_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
@@ -148,7 +149,7 @@ services:
 
   datagen:
     build: ./datagen
-    profiles: [core]
+    profiles: [core, ingestr]
     environment:
       DATAGEN_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DATAGEN_INTERVAL_SECONDS: ${DATAGEN_INTERVAL_SECONDS:-2}
@@ -168,6 +169,41 @@ services:
       - ./debezium/application.properties:/debezium/config/application.properties:ro
     ports:
       - "8080:8080"
+    depends_on:
+      postgres-source:
+        condition: service_healthy
+      lakekeeper-init-warehouse:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # ---- lab: ingestr, a compiled CLI behind a pip shim ----
+  # Not a Python library: `pip install ingestr` fetches a platform binary from
+  # GitHub on first run. Baked into the image at build time so a run is offline.
+  ingestr-runner:
+    build: ./ingestr
+    profiles: [ingestr]
+    environment:
+      INGESTR_MODE: ${INGESTR_MODE:-stream}
+      INGESTR_FLUSH_INTERVAL: ${INGESTR_FLUSH_INTERVAL:-30s}
+      INGESTR_STRATEGY: ${INGESTR_STRATEGY:-merge}
+      INGESTR_SOURCE_TABLE: ${INGESTR_SOURCE_TABLE:-inventory.customers}
+      INGESTR_DEST_TABLE: ${INGESTR_DEST_TABLE:-ingestr.customers}
+      INGESTR_PRIMARY_KEY: ${INGESTR_PRIMARY_KEY:-id}
+      INGESTR_SLOT: ${INGESTR_SLOT:-ingestr_slot}
+      INGESTR_PUB: ${INGESTR_PUB:-ingestr_pub}
+      INGESTR_METRICS_ADDR: ${INGESTR_METRICS_ADDR:-0.0.0.0:6060}
+      SOURCE_PG_USER: ${SOURCE_PG_USER:-postgres}
+      SOURCE_PG_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
+      ICEBERG_WAREHOUSE: lakehouse
+      S3_ENDPOINT: http://minio:9000
+      S3_KEY: ${MINIO_ROOT_USER:-minio}
+      S3_SECRET: ${MINIO_ROOT_PASSWORD:-minio12345}
+      S3_REGION: local-01
+    volumes:
+      - ./ingestr/scripts:/app/scripts:ro
+      - ingestr-state:/app/state
+    ports:
+      - "6060:6060"
     depends_on:
       postgres-source:
         condition: service_healthy
