@@ -1,18 +1,27 @@
 import os
 import uuid
 
+import pytest
 from conftest import http_get, wait_until
 
 import iceberg_reader
 
-EXPECTED = {
-    "dbz_inventory_customers",
-    "dbz_inventory_products",
-    "dbz_inventory_orders",
-    "dbz_inventory_products_on_hand",
-}
 TOL = int(os.environ.get("DQ_ROWCOUNT_TOLERANCE", "25"))
 NS = os.environ.get("DQ_ICEBERG_NAMESPACE", "cdc")
+PREFIX = os.environ.get("DQ_TOPIC_PREFIX", "dbz")
+# same template the DQ runner uses, so a transport that names its tables
+# differently needs an env var here too and not an edit
+IDENT_TEMPLATE = os.environ.get("DQ_IDENT_TEMPLATE", "{ns}.{prefix}_{schema}_{table}")
+SOURCE_TABLES = ["customers", "products", "orders", "products_on_hand"]
+EXPECTED = {
+    IDENT_TEMPLATE.format(ns=NS, prefix=PREFIX, schema="inventory", table=t).split(
+        ".", 1
+    )[1]
+    for t in SOURCE_TABLES
+}
+# the Iceberg offset table is a memiiso feature; transports that keep their
+# state elsewhere skip that check
+OFFSETS_IN_ICEBERG = os.environ.get("DQ_OFFSETS_IN_ICEBERG", "1") == "1"
 
 
 def test_lakekeeper_warehouse_configured():
@@ -31,6 +40,10 @@ def test_iceberg_tables_created(catalog):
     )
 
 
+@pytest.mark.skipif(
+    not OFFSETS_IN_ICEBERG,
+    reason="this transport does not keep its offsets in an Iceberg table",
+)
 def test_offsets_stored_in_iceberg(catalog):
     wait_until(
         lambda: any("offset" in t[-1] for t in catalog.list_tables(NS)),

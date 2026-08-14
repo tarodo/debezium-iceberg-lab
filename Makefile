@@ -1,7 +1,8 @@
 COMPOSE = docker compose
-PROFILES_ALL = --profile core --profile analysis --profile observability
+PROFILES_ALL = --profile core --profile dlt --profile analysis --profile observability
 
-.PHONY: env up-core up-analysis up-obs up-all ps logs-debezium verify maintain verify-unit down clean
+.PHONY: env up-core up-analysis up-obs up-all up-dlt up-dlt-cursor logs-dlt \
+        ps logs-debezium verify verify-dlt maintain verify-unit down clean
 
 env:
 	@test -f .env || cp .env.example .env
@@ -23,6 +24,24 @@ ps:
 
 logs-debezium:
 	$(COMPOSE) logs -f debezium
+
+# ---- dlt lab ----
+# Two modes, one library. They write to different datasets because they are
+# different answers to the same question and must be readable side by side.
+DLT_DQ = DQ_IDENT_TEMPLATE='{ns}.{table}' DQ_OFFSETS_IN_ICEBERG=0
+
+up-dlt: env
+	$(COMPOSE) --profile dlt up -d --build
+
+up-dlt-cursor: env
+	DLT_MODE=cursor $(COMPOSE) --profile dlt up -d --build
+
+logs-dlt:
+	$(COMPOSE) logs -f dlt-runner
+
+verify-dlt: env
+	DQ_ICEBERG_NAMESPACE=$${DQ_ICEBERG_NAMESPACE:-dlt_repl} $(DLT_DQ) \
+	$(COMPOSE) run --build --rm verify
 
 verify: env
 	$(COMPOSE) run --build --rm verify

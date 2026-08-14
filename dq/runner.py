@@ -33,6 +33,7 @@ PK_OVERRIDES = dict(
     ).split(",")
     if item
 )
+IDENT_TEMPLATE = os.environ.get("DQ_IDENT_TEMPLATE", "{ns}.{prefix}_{schema}_{table}")
 CHECK_NAMES = ("rowcount", "freshness", "duplicates", "keys")
 NO_SNAPSHOT = -1.0  # freshness sentinel: +Inf would pin every max() panel forever
 
@@ -52,7 +53,16 @@ C_ERRORS = Counter("dq_cycle_errors_total", "errors during dq cycles")
 
 
 def iceberg_ident(pg_table: str) -> str:
-    return f"{NAMESPACE}.{TOPIC_PREFIX}_{pg_table.replace('.', '_')}"
+    """Source table name -> Iceberg identifier.
+
+    Templated because every transport names its tables differently: Debezium
+    prefixes with the topic prefix and the schema, dlt names the table after the
+    resource. Keeping the checks and the tests on one template means a new tool
+    needs an env var, not a code change."""
+    schema, table = pg_table.split(".", 1)
+    return IDENT_TEMPLATE.format(
+        ns=NAMESPACE, prefix=TOPIC_PREFIX, schema=schema, table=table
+    )
 
 
 def checks_for(pg_table: str):

@@ -4,6 +4,7 @@ volumes:
   minio-data:
   meta-pg-data:
   source-pg-data:
+  dlt-state:
 
 services:
   postgres-meta:
@@ -23,7 +24,7 @@ services:
 
   minio:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, dlt]
     command: ["server", "--console-address", ":9001", "/data"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
@@ -42,7 +43,7 @@ services:
 
   minio-init:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, dlt]
     depends_on:
       minio:
         condition: service_healthy
@@ -58,7 +59,7 @@ services:
 
   lakekeeper-migrate:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, dlt]
     restart: "no"
     command: ["migrate"]
     environment:
@@ -71,7 +72,7 @@ services:
 
   lakekeeper:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, dlt]
     command: ["serve"]
     environment:
       LAKEKEEPER__PG_ENCRYPTION_KEY: insecure-dev-only-key
@@ -94,7 +95,7 @@ services:
 
   lakekeeper-bootstrap:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, dlt]
     restart: "no"
     depends_on:
       lakekeeper:
@@ -111,7 +112,7 @@ services:
 
   lakekeeper-init-warehouse:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, dlt]
     restart: "no"
     depends_on:
       lakekeeper-bootstrap:
@@ -130,7 +131,7 @@ services:
 
   postgres-source:
     image: quay.io/debezium/example-postgres:3.6
-    profiles: [core]
+    profiles: [core, dlt]
     environment:
       POSTGRES_USER: ${SOURCE_PG_USER:-postgres}
       POSTGRES_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
@@ -148,7 +149,7 @@ services:
 
   datagen:
     build: ./datagen
-    profiles: [core]
+    profiles: [core, dlt]
     environment:
       DATAGEN_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DATAGEN_INTERVAL_SECONDS: ${DATAGEN_INTERVAL_SECONDS:-2}
@@ -175,6 +176,42 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # ---- lab: dlt, a library rather than a service ----
+  # Debezium Server is gone entirely here; the only moving part is this loop.
+  # It is still a component, and measurement 5 counts it as one.
+  dlt-runner:
+    build: ./dlt
+    profiles: [dlt]
+    environment:
+      DLT_MODE: ${DLT_MODE:-repl}
+      DLT_INTERVAL_SECONDS: ${DLT_INTERVAL_SECONDS:-30}
+      # pipeline state: where it lives decides what survives a kill mid-load,
+      # which is the whole of measurement 2
+      DLT_DATA_DIR: /app/dlt-data
+      SOURCE_PG_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
+      DLT_SLOT: ${DLT_SLOT:-dlt_slot}
+      DLT_PUB: ${DLT_PUB:-dlt_pub}
+      DLT_DATASET_REPL: ${DLT_DATASET_REPL:-dlt_repl}
+      DLT_DATASET_CURSOR: ${DLT_DATASET_CURSOR:-dlt_cursor}
+      ICEBERG_URI: http://lakekeeper:8181/catalog
+      ICEBERG_WAREHOUSE: lakehouse
+      S3_ENDPOINT: http://minio:9000
+      S3_KEY: ${MINIO_ROOT_USER:-minio}
+      S3_SECRET: ${MINIO_ROOT_PASSWORD:-minio12345}
+      S3_REGION: local-01
+      # the pipeline scripts import each other, so /app/scripts is on the path
+      PYTHONPATH: /app/scripts:/app
+    volumes:
+      - dlt-state:/app/dlt-data
+      # mounted rather than baked in: iterating on a pipeline costs a restart
+      - ./dlt/scripts:/app/scripts:ro
+    depends_on:
+      postgres-source:
+        condition: service_healthy
+      lakekeeper-init-warehouse:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   verify:
     build: ./dq
     profiles: [verify]
@@ -185,8 +222,14 @@ services:
       DQ_PG_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DQ_ICEBERG_URI: http://lakekeeper:8181/catalog
       DQ_ICEBERG_WAREHOUSE: lakehouse
-      DQ_ICEBERG_NAMESPACE: cdc
-      DQ_TOPIC_PREFIX: dbz
+      # cdc = lab 1; a tool that names its tables differently overrides the
+      # template instead of getting a code change
+      DQ_ICEBERG_NAMESPACE: ${DQ_ICEBERG_NAMESPACE:-cdc}
+      DQ_TOPIC_PREFIX: ${DQ_TOPIC_PREFIX:-dbz}
+      # passed through from the host when set; the code default is lab 1's
+      # shape, so an unset variable keeps the legacy behaviour
+      DQ_IDENT_TEMPLATE:
+      DQ_OFFSETS_IN_ICEBERG:
       DQ_S3_ENDPOINT: http://minio:9000
       DQ_S3_KEY: ${MINIO_ROOT_USER:-minio}
       DQ_S3_SECRET: ${MINIO_ROOT_PASSWORD:-minio12345}
@@ -205,8 +248,14 @@ services:
       DQ_PG_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DQ_ICEBERG_URI: http://lakekeeper:8181/catalog
       DQ_ICEBERG_WAREHOUSE: lakehouse
-      DQ_ICEBERG_NAMESPACE: cdc
-      DQ_TOPIC_PREFIX: dbz
+      # cdc = lab 1; a tool that names its tables differently overrides the
+      # template instead of getting a code change
+      DQ_ICEBERG_NAMESPACE: ${DQ_ICEBERG_NAMESPACE:-cdc}
+      DQ_TOPIC_PREFIX: ${DQ_TOPIC_PREFIX:-dbz}
+      # passed through from the host when set; the code default is lab 1's
+      # shape, so an unset variable keeps the legacy behaviour
+      DQ_IDENT_TEMPLATE:
+      DQ_OFFSETS_IN_ICEBERG:
       DQ_S3_ENDPOINT: http://minio:9000
       DQ_S3_KEY: ${MINIO_ROOT_USER:-minio}
       DQ_S3_SECRET: ${MINIO_ROOT_PASSWORD:-minio12345}
