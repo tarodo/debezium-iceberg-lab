@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # One ingestr process is the whole transport.
 #
-# Freshness here is bounded by --flush-interval, which defaults to 30s and is
-# set to 30s explicitly so the number compares to lab 1's MaxBatchSizeWait of
-# 30000 ms. Without --stream a CDC run catches up to the current WAL position
-# and exits, which is the other mode this stand can measure.
+# Freshness is bounded by INGESTR_INTERVAL_SECONDS, the loop below -- not by
+# --flush-interval. That flag belongs to --stream, --stream requires a CDC
+# source, and a CDC source is refused by the Iceberg destination, so continuous
+# streaming into a lake is unreachable here. The stream branch is kept only so
+# the refusal reproduces in one command.
 set -uo pipefail
 
 # postgres+cdc is refused by this destination. ingestr gates managed CDC on the

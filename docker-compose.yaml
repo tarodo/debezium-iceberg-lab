@@ -183,7 +183,10 @@ services:
     build: ./ingestr
     profiles: [ingestr]
     environment:
-      INGESTR_MODE: ${INGESTR_MODE:-stream}
+      # loop, not stream: --stream requires a CDC source, and the CDC source
+      # is refused by the Iceberg destination. The two restrictions compose
+      # into "no continuous streaming into a lake with this tool at all".
+      INGESTR_MODE: ${INGESTR_MODE:-loop}
       INGESTR_FLUSH_INTERVAL: ${INGESTR_FLUSH_INTERVAL:-30s}
       INGESTR_STRATEGY: ${INGESTR_STRATEGY:-merge}
       INGESTR_SOURCE_TABLE: ${INGESTR_SOURCE_TABLE:-inventory.customers}
