@@ -169,6 +169,94 @@ ValueError: PyIceberg does not yet support equality deletes:
 So the boundary is not the tool and not the catalog — it is whether a table ever
 receives an update.
 
+## 2. Re-delivery after an unclean stop
+
+`docker compose kill -s SIGKILL risingwave` mid-stream, then start it again:
+
+```
+before kill 09:39:23   source 8121
+killed      09:39:24
+restarted   09:39:28
+healthy     09:39:39      <- 15 seconds, no manual step
+
+after catch-up:
+source            : 8145
+risingwave        : rows=8145 distinct=8145 dup=0
+iceberg           : rows=8141 distinct=8141 dup=0
+```
+
+**No duplicates anywhere.** RisingWave came back to an exact match with the
+source; the lake trailed by four rows, which is one commit cycle of lag, not
+loss. Lab 1's answer to this experiment was a **second live copy** of the
+re-delivered key. Recovery took 15 seconds against lab 1's ~1.5 minutes, and
+there `restart: unless-stopped` was what did the recovering.
+
+The state that made this work lives in `/root/.risingwave` on a named volume —
+checkpointed by the cluster itself rather than reconstructed from the source.
+
+## 3. Delete then insert the same key in one transaction
+
+50 keys, one transaction each, `DELETE` then `INSERT` of the same id, checked in
+both places as the brief asks:
+
+```
+live in postgres      : 50
+in risingwave         : rows=50 distinct=50
+in iceberg            : rows=50 distinct=50
+iceberg rows with the reinserted email: 50
+```
+
+**The insert wins, 50 of 50, and the two places agree.** Lab 1's answer was the
+opposite — delete wins 50 of 50, decided by the sink's dedup ladder
+(`INSERT:1, READ:2, UPDATE:3, DELETE:4` in `compareByTsThenOp`). There is no
+such ladder here: RisingWave materialises the row's current state in its own
+storage and the sink emits that state, so arrival order decides and the last
+write for a key is the one that survives.
+
+Worth noting for the series: the Fluss chain reached the same answer through a
+different mechanism — no in-batch dedup at all. Same result, two different
+reasons, and only lab 1's original sink gets it wrong.
+
+## 5. Delete files grow, and nothing compacts them
+
+RisingWave documents no automatic Iceberg compaction. Sampled every three
+minutes for eighteen minutes, counting from the manifests:
+
+```
+elapsed  snaps   data  eq-del  pos-del   del-bytes  read_s    rows
+      2     42    278     153        3      139692    0.50    8151
+    183     48    315     175        3      158986    0.44    8177
+    364     54    357     197        3      178252    0.67    8213
+    545     60    393     227        4      206357    0.68    8229
+    726     66    430     250        4      226555    0.59    8252
+    908     72    469     273        4      246697    0.70    8280
+   1089     78    506     300        4      270356    0.70    8302
+```
+
+In eighteen minutes, at one operation every two seconds:
+
+- snapshots 42 → 78, one per 30 s, exactly the configured commit interval
+- data files 278 → **506**
+- equality delete files 153 → **300**, very nearly doubled
+- position delete files 3 → 4, effectively flat
+- delete-file bytes 140 KB → **270 KB**
+- the table itself grew by **151 rows**
+
+**Files accumulate about 12 per minute while the table gains 8 rows per minute.**
+The half of the hybrid that accumulates is the equality half — the expensive one
+for readers — while position deletes stay where they are. This is the
+"read amplification becomes severe" that RisingWave's own article warns about,
+measured rather than quoted.
+
+Read latency for the identical query moved 0.50 s → 0.70 s across the window.
+The samples are noisy (0.44 at one point) and eighteen minutes is a short lever,
+so the honest statement is: the trend is upward and consistent with the file
+growth, and the effect size here is too small to quote as a rate.
+
+**No compaction path was run.** RisingWave exposes none for the Iceberg sink,
+which is the finding; whether an external Trino/Spark rewrite fixes it was not
+tested.
+
 ## 6. What is running now
 
 ```
@@ -206,22 +294,28 @@ previous lab was still present, inactive, holding 15.8 MB of WAL with a
 `catalog_xmin` age of 2747. An abandoned slot keeps retaining WAL until someone
 drops it. It was dropped before these numbers were taken.
 
+## A note on reading these tables
+
+`dq/iceberg_reader.live_count()` fails here with `BinderException`, and the
+reason is semantic rather than technical: it filters on `__deleted`, and
+**RisingWave's tables have no such column**. The upsert sink deletes rows for
+real, through equality deletes, instead of keeping a soft-deleted copy the way
+lab 1 and the Fluss chain do. Live rows are simply all rows. Plain
+`SELECT count(*)` through DuckDB works, and every count in this note uses it.
+
+That is a third distinct delete semantics across the series, and it is why one
+DQ runner cannot be pointed at all of these stands unchanged.
+
 ## Unanswered
 
-- **Measurement 2, re-delivery after an unclean stop.** Not run. RisingWave
-  keeps checkpointed state of its own in `/root/.risingwave` on a named volume;
-  what survives a kill is exactly the question and it is untested here.
-- **Measurement 3, delete then insert of one key in one transaction**, 50 keys,
-  and the two-place check the brief asks for — what RisingWave returns versus
-  what the Iceberg table contains. Not run.
-- **Measurement 5, compaction.** RisingWave documents no automatic Iceberg
-  compaction; the growth of delete files over time and the read-latency cost
-  were not measured, and no compaction was run.
-- **Live row counts through DuckDB.** The reader used by the DQ runner failed on
-  these tables with `BinderException`; the identifier form it needs was not
-  worked out, so live-versus-source reconciliation is missing.
-- **Snapshot-age freshness**, the definition lab 1 uses, as opposed to the
-  end-to-end latency measured above.
+- **Snapshot-age freshness**, the definition lab 1's DQ runner uses, as opposed
+  to the end-to-end sentinel latency measured above. The two are different
+  quantities and only the second was taken.
+- **Whether an external compaction fixes the growth in measurement 5.**
+  RisingWave offers no compaction path for the Iceberg sink; a Trino or Spark
+  rewrite was not attempted.
+- **A longer window for the read-latency trend.** Eighteen minutes shows the
+  direction but is too short to quote a rate.
 
 ## Credits
 
