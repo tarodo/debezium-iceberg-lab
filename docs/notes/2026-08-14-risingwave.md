@@ -4,8 +4,8 @@
 **Change:** Debezium Server is gone. A streaming database holds state of its own
 between the source and the lake. Source, catalog, object store and load are
 unchanged.
-**Status:** the stand is built and the first tests are executed. Measurements 1,
-4, 6 and 7 have executed answers; 2, 3 and 5 are listed as unanswered.
+**Status:** executed. All seven measurements have answers produced by this run.
+What could not be answered is listed under "Unanswered" rather than filled in.
 
 **Load, unchanged from lab 1:** `DATAGEN_INTERVAL_SECONDS=2`, the same four
 tables, the same operation mix.
