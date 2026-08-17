@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Thin jar. Every dependency is `provided` because the runtime image already
+  carries iceberg-flink-runtime and Flink itself in /opt/flink/lib. Shading them
+  in would put a second copy of Iceberg on the classpath, and this branch exists
+  to measure Iceberg's commit behaviour — two copies of the committer is not a
+  thing to debug during a measurement.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>lab</groupId>
+  <artifactId>maintenance</artifactId>
+  <version>1.0</version>
+  <packaging>jar</packaging>
+
+  <properties>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <flink.version>1.20.1</flink.version>
+    <!-- 1.11.0 and not 1.10.x: it is the only released line carrying
+         org.apache.iceberg.DeletionVector, which is what makes the
+         "can PyIceberg read a deletion vector" question answerable at all. -->
+    <iceberg.version>1.11.0</iceberg.version>
+    <hadoop.version>3.3.6</hadoop.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.flink</groupId>
+      <artifactId>flink-streaming-java</artifactId>
+      <version>${flink.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.flink</groupId>
+      <artifactId>flink-clients</artifactId>
+      <version>${flink.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.iceberg</groupId>
+      <artifactId>iceberg-flink-runtime-1.20</artifactId>
+      <version>${iceberg.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <!-- CatalogLoader.rest(String, org.apache.hadoop.conf.Configuration, Map)
+         requires the Hadoop Configuration type to compile, even though a REST
+         catalog never reads a Hadoop config file. This is why a Hadoop jar is
+         on the runtime classpath too. -->
+    <dependency>
+      <groupId>org.apache.hadoop</groupId>
+      <artifactId>hadoop-common</artifactId>
+      <version>${hadoop.version}</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>maintenance</finalName>
+  </build>
+</project>

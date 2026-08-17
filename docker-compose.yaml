@@ -4,6 +4,8 @@ volumes:
   minio-data:
   meta-pg-data:
   source-pg-data:
+  rw-data:
+  flink-checkpoints:
 
 services:
   postgres-meta:
@@ -23,7 +25,7 @@ services:
 
   minio:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, maint]
     command: ["server", "--console-address", ":9001", "/data"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
@@ -42,7 +44,7 @@ services:
 
   minio-init:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, maint]
     depends_on:
       minio:
         condition: service_healthy
@@ -58,7 +60,7 @@ services:
 
   lakekeeper-migrate:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, maint]
     restart: "no"
     command: ["migrate"]
     environment:
@@ -71,7 +73,7 @@ services:
 
   lakekeeper:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, maint]
     command: ["serve"]
     environment:
       LAKEKEEPER__PG_ENCRYPTION_KEY: insecure-dev-only-key
@@ -94,7 +96,7 @@ services:
 
   lakekeeper-bootstrap:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, maint]
     restart: "no"
     depends_on:
       lakekeeper:
@@ -111,7 +113,7 @@ services:
 
   lakekeeper-init-warehouse:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, maint]
     restart: "no"
     depends_on:
       lakekeeper-bootstrap:
@@ -130,7 +132,7 @@ services:
 
   postgres-source:
     image: quay.io/debezium/example-postgres:3.6
-    profiles: [core]
+    profiles: [core, maint]
     environment:
       POSTGRES_USER: ${SOURCE_PG_USER:-postgres}
       POSTGRES_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
@@ -148,7 +150,7 @@ services:
 
   datagen:
     build: ./datagen
-    profiles: [core]
+    profiles: [core, maint]
     environment:
       DATAGEN_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DATAGEN_INTERVAL_SECONDS: ${DATAGEN_INTERVAL_SECONDS:-2}
@@ -174,6 +176,174 @@ services:
       lakekeeper-init-warehouse:
         condition: service_completed_successfully
     restart: unless-stopped
+
+  # ---- lab: Iceberg's own TableMaintenance, against what the other tools wrote ----
+  # This branch adds no transport. The variable is maintenance, not ingestion.
+  #
+  # The writer is RisingWave, ported from the risingwave branch unchanged:
+  # measurement 4 re-runs that lab's growth curve with maintenance on, and an
+  # 18-minute curve taken against a different writer is not comparable to the
+  # one it is meant to sit beside. It is also the one product in the series with
+  # no compaction path at all, which makes it the honest target for an external
+  # rewrite.
+  risingwave:
+    image: risingwavelabs/risingwave:v3.0.2
+    profiles: [maint]
+    command: single_node
+    environment:
+      RUST_LOG: info
+    volumes:
+      - rw-data:/root/.risingwave
+    ports:
+      - "4566:4566"
+      - "5691:5691"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/4566'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    depends_on:
+      postgres-source:
+        condition: service_healthy
+      lakekeeper-init-warehouse:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # The JDBC lock store for TableMaintenance. Its own database, not Lakekeeper's:
+  # a maintenance job that can write to the catalog's own store is a different
+  # blast radius than the one being measured.
+  #
+  # Created here rather than in postgres-meta/init/, because those scripts run
+  # only when the volume is first created and this stand's volume predates the
+  # branch by months.
+  flink-lock-db:
+    image: postgres:16-alpine
+    profiles: [maint]
+    restart: "no"
+    environment:
+      PGPASSWORD: ${META_PG_PASSWORD:-lakekeeper}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >
+        psql -h postgres-meta -U ${META_PG_USER:-lakekeeper} -d lakekeeper -tAc
+        "SELECT 1 FROM pg_database WHERE datname='flink_maintenance'" | grep -q 1 ||
+        psql -h postgres-meta -U ${META_PG_USER:-lakekeeper} -d lakekeeper -c
+        "CREATE DATABASE flink_maintenance"
+    depends_on:
+      postgres-meta:
+        condition: service_healthy
+
+  flink-jobmanager:
+    build: ./flink
+    image: debezium-stream/flink-maintenance:1.20-1.11.0
+    profiles: [maint]
+    command: jobmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        rest.address: flink-jobmanager
+        rest.bind-address: 0.0.0.0
+        taskmanager.numberOfTaskSlots: 4
+        state.backend.type: hashmap
+        state.checkpoints.dir: file:///flink-checkpoints
+        state.checkpoint-storage: filesystem
+        metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+        metrics.reporter.prom.port: 9251
+    volumes:
+      - flink-checkpoints:/flink-checkpoints
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/overview >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    depends_on:
+      lakekeeper-init-warehouse:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  flink-taskmanager:
+    build: ./flink
+    image: debezium-stream/flink-maintenance:1.20-1.11.0
+    profiles: [maint]
+    command: taskmanager
+    environment:
+      # 3g rather than the Fluss branch's 2g: measurement 2 rewrites a table of
+      # 1.6M records behind 199 equality-delete files, and the memory ceiling is
+      # itself one of the things that measurement reports.
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        taskmanager.numberOfTaskSlots: 4
+        taskmanager.memory.process.size: ${FLINK_TM_MEMORY:-3g}
+        state.backend.type: hashmap
+        state.checkpoints.dir: file:///flink-checkpoints
+        state.checkpoint-storage: filesystem
+        metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+        metrics.reporter.prom.port: 9251
+    volumes:
+      - flink-checkpoints:/flink-checkpoints
+    depends_on:
+      flink-jobmanager:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Submits TableMaintenance and supervises it. TableMaintenance builds a
+  # continuous streaming graph that waits on a trigger predicate, so this is a
+  # long-running job rather than a cron — which is measurement 6's answer, and
+  # it is answered by the architecture rather than by an opinion.
+  flink-maintenance:
+    build: ./flink
+    image: debezium-stream/flink-maintenance:1.20-1.11.0
+    profiles: [maint]
+    entrypoint: ["/bin/bash", "/opt/jobs/submit-maintenance.sh"]
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        rest.address: flink-jobmanager
+      FLINK_JOBMANAGER: flink-jobmanager:8081
+      ICEBERG_URI: http://lakekeeper:8181/catalog
+      ICEBERG_WAREHOUSE: ${MAINT_ICEBERG_WAREHOUSE:-lakehouse}
+      S3_ENDPOINT: http://minio:9000
+      S3_KEY: ${MINIO_ROOT_USER:-minio}
+      S3_SECRET: ${MINIO_ROOT_PASSWORD:-minio12345}
+      S3_REGION: local-01
+      LOCK_JDBC_URI: jdbc:postgresql://postgres-meta:5432/flink_maintenance
+      LOCK_JDBC_USER: ${META_PG_USER:-lakekeeper}
+      LOCK_JDBC_PASSWORD: ${META_PG_PASSWORD:-lakekeeper}
+      # which table is under maintenance; every measurement overrides these
+      MAINT_NAMESPACE: ${MAINT_NAMESPACE:-risingwave}
+      MAINT_TABLE: ${MAINT_TABLE:-customers}
+      MAINT_REWRITE_ENABLED: ${MAINT_REWRITE_ENABLED:-true}
+      MAINT_EXPIRE_ENABLED: ${MAINT_EXPIRE_ENABLED:-false}
+      MAINT_ORPHANS_ENABLED: ${MAINT_ORPHANS_ENABLED:-false}
+      MAINT_SCHEDULE_INTERVAL_SECONDS: ${MAINT_SCHEDULE_INTERVAL_SECONDS:-120}
+      MAINT_SCHEDULE_EQ_DELETE_FILES: ${MAINT_SCHEDULE_EQ_DELETE_FILES:-0}
+      MAINT_SCHEDULE_COMMIT_COUNT: ${MAINT_SCHEDULE_COMMIT_COUNT:-0}
+      MAINT_PARTIAL_PROGRESS: ${MAINT_PARTIAL_PROGRESS:-true}
+      MAINT_PARTIAL_PROGRESS_MAX_COMMITS: ${MAINT_PARTIAL_PROGRESS_MAX_COMMITS:-10}
+      MAINT_MIN_INPUT_FILES: ${MAINT_MIN_INPUT_FILES:-2}
+      MAINT_DELETE_FILE_THRESHOLD: ${MAINT_DELETE_FILE_THRESHOLD:-1}
+      MAINT_MAX_FILES_TO_REWRITE: ${MAINT_MAX_FILES_TO_REWRITE:-0}
+      MAINT_MAX_REWRITE_BYTES: ${MAINT_MAX_REWRITE_BYTES:-0}
+      MAINT_REWRITE_ALL: ${MAINT_REWRITE_ALL:-false}
+      MAINT_PARALLELISM: ${MAINT_PARALLELISM:-1}
+      MAINT_RATE_LIMIT_SECONDS: ${MAINT_RATE_LIMIT_SECONDS:-60}
+      MAINT_EXPIRE_MAX_AGE_HOURS: ${MAINT_EXPIRE_MAX_AGE_HOURS:-2}
+      MAINT_EXPIRE_RETAIN_LAST: ${MAINT_EXPIRE_RETAIN_LAST:-20}
+      MAINT_ORPHAN_MIN_AGE_HOURS: ${MAINT_ORPHAN_MIN_AGE_HOURS:-24}
+      MAINT_ORPHAN_LOCATION: ${MAINT_ORPHAN_LOCATION:-}
+      MAINT_SUBMIT_ONLY: ${MAINT_SUBMIT_ONLY:-false}
+      MAINT_ALLOW_CONCURRENT: ${MAINT_ALLOW_CONCURRENT:-false}
+    depends_on:
+      flink-jobmanager:
+        condition: service_healthy
+      flink-lock-db:
+        condition: service_completed_successfully
+    restart: on-failure
 
   verify:
     build: ./dq
