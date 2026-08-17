@@ -1,0 +1,1 @@
+s3://warehouse/lakehouse/019fff44-7d5d-78f3-a348-97a9766948d0

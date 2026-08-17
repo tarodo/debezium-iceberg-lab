@@ -15,6 +15,21 @@ ingestion, and that changes what the comparison means.
 from a snapshot summary property. The one place a summary appears, it is there
 to be contradicted.
 
+## What this run answers
+
+| # | question | answer |
+|---|---|---|
+| 1 | does an external rewrite win where Fluss's built-in one lost? | **yes — 11 commits of 11 attempts, 0 aborts**, against Fluss's 6 of 45 and 0 of 22 on the hot table |
+| 2 | does the ingestr table come back? | **yes** — 200 data files + 199 delete files → 1 file, 0 deletes; both readers open it in under 3 s |
+| 3 | `ConvertEqualityDeletes` | **exists in no released version.** The question underneath it: PyIceberg 0.11.1 *does* read deletion vectors, so the fix works — it does not relocate the problem |
+| 4 | growth curve with maintenance on | **reversed**: −6.9 delete files/min against the untreated +8.2/min |
+| 5 | what maintenance costs the writer | **nothing measurable.** And both freshness definitions now come from one instrument: ratio **2.12×** |
+| 6 | what is running | **9 services.** Maintenance is a job, not a cron — it holds a task slot for life |
+| 7 | snapshot and orphan bookkeeping | `ExpireSnapshots` works. **`DeleteOrphanFiles` found 199 orphans, deleted 0, and reported success** |
+
+The single most useful number in the run is not in that table. It is
+`resultDeleteFiles=19900` — the reason an 8 GB reader dies on a 38.6 MB table.
+
 ## Versions
 
 | | |
@@ -333,6 +348,48 @@ seconds against a 30-second commit cadence. The window where a conflicting
 commit could land is small. This result says Iceberg's rewrite survives a live
 stream at this cadence and this scale; it does not prove the concurrency model
 is safe at arbitrary parallelism, and this run did not test that.
+
+### Measurement 1, static control — the table Fluss's own compactor failed on
+
+The live result above could be explained two ways: Iceberg's rewrite is better at
+surviving concurrent commits, or this run simply met less contention. The
+control separates them. Same job, same options, run against
+`fluss.dbz_inventory_customers` — the table Fluss produced zero REPLACE
+snapshots on — with **no writer at all**.
+
+```
+  1  Rewritten 26 files to 1 files
+  commits  : 1
+  failures : 0
+TaskResult{taskIndex=0, startEpoch=1786968534787, success=true, exceptions=[]}
+```
+
+12:08:55 → 12:08:58, **3.4 seconds**.
+
+```
+  data files                     26 -> 1        (-25)
+  equality-delete files          25 -> 15       (-10)
+  position-delete files           2 -> 1        (-1)
+  delete files                   27 -> 16       (-11)
+  records                      6356 -> 5669     (-687)
+  snapshots                      26 -> 27       (+1)
+```
+
+Two things worth naming. The static pass succeeds, as expected — but so did the
+live one, ten times out of ten, which is the point: **the difference between
+Fluss's outcome and this one is not the presence of a writer.** Fluss failed on
+a moving table; Iceberg's rewrite succeeded on a moving table at the same load.
+
+And the equality deletes only fall 25 → 15, not to zero, even with
+`rewriteAll=true`. That is correct behaviour, not a partial failure: an equality
+delete with a sequence number newer than the rewritten data files still applies
+to the rewritten output, so it survives the rewrite. `RewriteDataFiles` resolves
+the deletes that were already covered by the files it rewrote, and nothing more.
+On `ingestr.customers` in measurement 2 they went to zero because the table was
+static and every delete predated the rewrite.
+
+**Combined measurement 1: 11 attempts, 11 commits, 0 aborts** across live and
+static, against Fluss's 6 of 45.
 
 ## Measurement 4 — the growth curve, maintenance on against maintenance off
 
@@ -675,6 +732,108 @@ TaskManager and a submitter — three long-lived containers — to keep a table'
 file count from growing without bound. Maintenance is not a thing you schedule;
 it is a thing you run.
 
+## Measurement 7 — snapshot and orphan bookkeeping
+
+Run against the freshly repaired `ingestr.customers`, rewrite disabled,
+`ExpireSnapshots` and `DeleteOrphanFiles` enabled, the orphan task scoped to the
+table's own location.
+
+### `ExpireSnapshots` works
+
+```
+12:11:44  IncrementalFileCleanup  Expired snapshot: BaseSnapshot{id=7718740638664755073, timestamp_ms=1786698411640, ...}
+          ... 199 such lines ...
+12:11:45  ExpireSnapshotsProcessor  Successfully finished expiring snapshots for lakekeeper.ingestr.customers
+12:11:45  LockRemover  TaskResult{taskIndex=0, ..., success=true, exceptions=[]}
+```
+
+199 snapshots expired, table down to 5. Object count under the table prefix went
+**1 116 → 917**, so 199 objects were released.
+
+### `DeleteOrphanFiles` reports success and deletes nothing
+
+```
+12:12:47  DeleteFilesProcessor  Deleted 0 files from table lakekeeper.ingestr.customers using bulk deletes
+12:12:48  DeleteFilesProcessor  WARN  Deleted only 0 of 199 files from table lakekeeper.ingestr.customers using bulk deletes
+12:12:47  LockRemover  Processing result TaskResult{taskIndex=1, ..., success=true, exceptions=[]}
+```
+
+**It found 199 orphans, deleted 0, and reported `success=true, exceptions=[]`.**
+The only signal that anything went wrong is a WARN line. It then repeated on
+every subsequent trigger — 12:12:47, 12:13:44, 12:13:48 — finding the same 199
+and deleting the same zero.
+
+An operator watching `TaskResult` — which is the thing the API gives you, and
+the thing a metric would be built on — would see a clean maintenance run
+forever.
+
+### Why, and it explains an older finding
+
+```
+$ curl -s http://localhost:8181/management/v1/warehouse | ...
+  type                       s3
+  bucket                     warehouse
+  endpoint                   http://minio:9000/
+  path-style-access          True
+  push-s3-delete-disabled    True      <---
+  remote-signing-enabled     True
+  sts-enabled                True
+```
+
+Lakekeeper's storage profile sets **`push-s3-delete-disabled: true`**. The
+credentials the catalog vends do not permit object deletion, so S3FileIO's bulk
+delete removes nothing, and Iceberg does not surface that as a task failure.
+
+**This explains the dlt run's unexplained result.** That note recorded that
+`drop_table` through the REST catalog removed the catalog entry and left **143
+objects in S3**, and treated it as a property of REST `drop_table`. It is not —
+it is this flag. Any deletion path through this catalog behaves the same way,
+including Iceberg's own orphan cleaner.
+
+### Object accounting
+
+| | |
+|---|---|
+| objects before | 1 116 |
+| objects after | **917** |
+| released by `ExpireSnapshots` | 199 |
+| released by `DeleteOrphanFiles` | **0 of 199 found** |
+| `data/` remaining | 403 |
+| `metadata/` remaining | 514 |
+
+The table now holds **one data file of 230 KB**. There are **403 objects in
+`data/`** — the 200 original data files and 199 equality-delete files are still
+there, three days old, referenced by nothing.
+
+### What this changes about `dq/maintenance.py`
+
+That file can expire snapshots and nothing else, because PyIceberg cannot
+rewrite data files at all. Everything measured here — the 200→1 compaction, the
+delete resolution that made both readers work, the orphan scan — is outside what
+it can express. A real maintenance layer replaces it for rewriting.
+
+But the honest addition is that a real maintenance layer did **not** replace it
+for deleting. On this stand the Java `DeleteOrphanFiles` is exactly as unable to
+remove an object as the Python one, for a reason that lives in the catalog
+rather than in either tool. Reclaiming that 403 requires either flipping
+`push-s3-delete-disabled` on the warehouse or deleting out of band.
+
+## Unanswered, with conditions
+
+- **`ConvertEqualityDeletes` was not run**, because it exists in no released
+  Iceberg version (checked 1.10.2 and 1.11.0). Condition: it would need a
+  nightly build or a source build of the Iceberg Flink module.
+- **PyIceberg was not shown reading a deletion-vector-only table end to end.**
+  It parsed a real DV and its scan planner routes DVs to the handled branch, but
+  every table this stand can produce carries equality deletes alongside its DVs,
+  because the Flink upsert sink writes both. Condition: a writer that emits
+  position deletes without equality deletes, which nothing here does.
+- **Concurrency was not tested above `parallelism=1`** on a single unpartitioned
+  table. Condition: a partitioned table and `MAINT_PARALLELISM > 1`, where more
+  than one file group commits at once.
+- **Orphan deletion was not demonstrated**, only orphan *detection*. Condition:
+  `push-s3-delete-disabled: false` on the warehouse.
+
 ## Deviations
 
 1. **`ConvertEqualityDeletes` is unavailable in every released version**, so the
@@ -698,3 +857,67 @@ it is a thing you run.
 6. **The stand was not clean when this branch started.** Two conditions were
    found and both are recorded as findings rather than tidied away silently —
    see "What the stand looked like after three days idle".
+7. **`docker compose run flink-maintenance` recreates the JobManager**, because
+   the submitter declares it as a dependency. That killed and resubmitted the
+   running RisingWave maintenance job at 11:57:34 (`Connection refused:
+   flink-jobmanager/172.19.0.8:6123` in the TaskManager log). Measurement 1's
+   tally was taken from the job before that restart. Later submissions in this
+   note use `docker compose exec flink-jobmanager flink run` instead, which does
+   not disturb running jobs.
+
+## The instruments, and why they are committed
+
+Four labs produced delete-file counts by four methods. `dq/fluss_measure.py`
+read snapshot summary properties; the dlt, ingestr and RisingWave numbers came
+from ad-hoc code that was never committed. This branch ends that.
+
+**[`dq/delete_files.py`](../../dq/delete_files.py)** — every delete-file count
+in this note and in the `flink-cdc` note comes from here, and it reads
+manifests via `table.inspect.files()`, classifying by `content`:
+
+| subcommand | used for |
+|---|---|
+| `count` | before/after totals everywhere |
+| `summary-vs-manifest` | reproducing the summary defect in one command |
+| `operations` | measurement 1's "N replace of M snapshots" |
+| `curve` | measurement 4's growth curves |
+
+**[`dq/freshness.py`](../../dq/freshness.py)** — both definitions from one
+clock, which is what makes the 2.12× ratio quotable rather than inferred.
+
+Two bugs were found while writing them, both pinned by tests, both of a kind
+that would have produced a confidently wrong note:
+
+- `table.metadata.snapshots` is in **table order, not clock order**. Taking a
+  tail of it mixes hour-old snapshots into "the last 30".
+- `snapshot.summary.operation` is an enum whose `str()` is `'Operation.REPLACE'`.
+  Comparing it to `'replace'` reports **zero rewrite commits on a table that has
+  them** — which is the exact claim this branch makes.
+
+`make verify-unit` runs **39 unit tests** over the pure parts, no stand required.
+
+The full suite is `42 passed, 5 skipped, 2 failed`. Both failures are
+`tests/test_core.py::test_rowcounts_reconcile` and `::test_insert_propagates`,
+which reconcile the source against the `cdc` namespace written by lab 1's
+`debezium` service. That service is not in the `maint` profile and was not
+running — `docker compose ps | grep -c '^debezium$'` returns 0. They are
+integration tests for a chain this branch deliberately does not stand up, not
+regressions from it.
+
+## Credit
+
+- Compaction against a live stream — **Niyazi Garagashli**, in the public thread
+  under the 2026-08-06 post: "or until maintenance starts rewriting hot
+  partition." The answer is that it rewrites it fine, 11 times out of 11.
+- The equality-delete framing — **Yingjun Wu (RisingWave)**, whose warning "if
+  delete files accumulate, read amplification becomes severe" now has an integer
+  attached: `resultDeleteFiles=19900` on a table of 200 data files.
+- Commit duration as an input separate from freshness — **Deniz Öz**. Measured
+  here as the sawtooth ratio, 2.12×.
+- Source-side metrics, `catalog_xmin`, and the wraparound end state — **Egor
+  Kuts**. The abandoned `dlt_slot` reached 592 MB and `catalog_xmin` age 81 733
+  in three days.
+- The V4 deprecation thread — proposed by **Russell Spitzer** (October 2024),
+  stalled on the absence of an alternative for streaming, revived by **Huaxin
+  Gao** (July 2026) around V4. The language is unsettled: "V4 is discussing
+  deprecation" is accurate, "V4 removes equality deletes" is not.

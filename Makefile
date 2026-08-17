@@ -89,7 +89,8 @@ maintain: env
 
 verify-unit: env
 	$(COMPOSE) run --build --rm verify pytest -q tests/test_checks_unit.py \
-	    tests/test_delete_files_unit.py tests/test_freshness_unit.py
+	    tests/test_delete_files_unit.py tests/test_freshness_unit.py \
+	    tests/test_operations_unit.py
 
 down:
 	$(COMPOSE) $(PROFILES_ALL) --profile verify down
