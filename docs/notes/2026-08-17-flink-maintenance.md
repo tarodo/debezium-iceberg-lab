@@ -15,6 +15,9 @@ ingestion, and that changes what the comparison means.
 from a snapshot summary property. The one place a summary appears, it is there
 to be contradicted.
 
+A companion report covers what it cost to build this stand and every trap hit
+on the way: [implementation report](../reports/2026-08-17-flink-maintenance-implementation.md).
+
 ## What this run answers
 
 | # | question | answer |

@@ -114,6 +114,8 @@ four tools already wrote; the variable is maintenance, not ingestion. A
 `RewriteDataFiles` job runs beside a live RisingWave writer.
 
 Measurements: [docs/notes/2026-08-17-flink-maintenance.md](docs/notes/2026-08-17-flink-maintenance.md).
+What it cost to build, and every trap hit on the way:
+[docs/reports/2026-08-17-flink-maintenance-implementation.md](docs/reports/2026-08-17-flink-maintenance-implementation.md).
 The headline is **11 rewrite commits out of 11 attempts with zero aborts**,
 against the Fluss chain's 6 of 45 and 0 of 22 on its hot table — so the failure
 belonged to that implementation, not to Iceberg's concurrency model. With
