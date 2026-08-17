@@ -1,0 +1,28 @@
+=== source-side state, 2026-08-17, before the maintenance run ===
+# 2026-08-17T11:14:18Z
+
+--- pg_replication_slots ---
+ slot_name |  plugin  | active | restart_lag | flush_lag | catalog_xmin_age 
+-----------+----------+--------+-------------+-----------+------------------
+ dlt_slot  | pgoutput | f      | 592 MB      | 592 MB    |            81733
+(1 row)
+
+--- pg_wal total ---
+ pg_wal_total 
+--------------
+ 608 MB
+(1 row)
+
+--- age(datfrozenxid) ---
+  datname  |  age   
+-----------+--------
+ postgres  | 117526
+ template1 | 117526
+(2 rows)
+
+--- walsenders ---
+ walsenders 
+------------
+          0
+(1 row)
+

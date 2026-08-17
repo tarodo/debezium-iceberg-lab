@@ -128,6 +128,17 @@ SUMMARY_KEYS = (
 )
 
 
+def _operation(snapshot) -> str:
+    """The snapshot's operation as a bare lowercase string.
+
+    PyIceberg hands back an Operation enum whose str() is 'Operation.REPLACE'.
+    Comparing that to 'replace' fails silently and reports zero rewrite commits
+    on a table that has them, which is the exact claim this branch exists to
+    make, so it is worth a named function."""
+    op = snapshot.summary.operation
+    return str(getattr(op, "value", op)).lower()
+
+
 def summary_counts(snapshot) -> dict:
     """What the snapshot summary claims. Present only to be contradicted."""
     if snapshot is None:
@@ -248,6 +259,38 @@ def cmd_summary_vs_manifest(args):
     return 1 if disagreements else 0
 
 
+def cmd_operations(args):
+    """Snapshot history with the operation that produced each one.
+
+    `replace` is what a successful RewriteDataFiles commit looks like from the
+    outside, so this is the direct analogue of the Fluss run's "zero REPLACE
+    snapshots across 22 consecutive snapshots". Counts here are the snapshot's
+    own summary, because a historical snapshot's manifests are not what the
+    note quotes — the before/after totals come from `count`, which reads them."""
+    table = load(args.ident)
+    # metadata.snapshots is in table order, not clock order — taking a tail of
+    # it without sorting silently mixes an hour-old snapshot into "the last 30"
+    ordered = sorted(table.metadata.snapshots, key=lambda s: s.timestamp_ms)
+    snaps = ordered[-args.limit:]
+    ops = {}
+    print(f"{args.ident}: last {len(snaps)} of {len(table.metadata.snapshots)} snapshots")
+    print(f"  {'utc':<10} {'operation':<10} {'snapshot_id':>21} {'records':>10} {'files':>7}")
+    for s in snaps:
+        p = s.summary.additional_properties
+        op = _operation(s)
+        ops[op] = ops.get(op, 0) + 1
+        print(f"  {time.strftime('%H:%M:%S', time.gmtime(s.timestamp_ms / 1000)):<10} "
+              f"{op:<10} {s.snapshot_id:>21} "
+              f"{p.get('total-records', '-'):>10} {p.get('total-data-files', '-'):>7}")
+    print()
+    for op, n in sorted(ops.items(), key=lambda kv: -kv[1]):
+        print(f"  {op:<12} {n:>4}  ({n}/{len(snaps)})")
+    replaces = ops.get("replace", 0)
+    print(f"\nreplace (rewrite commits): {replaces} of {len(snaps)} snapshots observed")
+    print(f"window: {time.strftime('%H:%M:%S', time.gmtime(snaps[0].timestamp_ms / 1000))}"
+          f" - {time.strftime('%H:%M:%S', time.gmtime(snaps[-1].timestamp_ms / 1000))} UTC")
+
+
 def cmd_curve(args):
     """Delete-file counts sampled over time.
 
@@ -316,6 +359,11 @@ def main():
                        help="snapshot summary next to the manifests")
     s.add_argument("ident")
     s.set_defaults(func=cmd_summary_vs_manifest)
+
+    o = sub.add_parser("operations", help="snapshot history with its operations")
+    o.add_argument("ident")
+    o.add_argument("--limit", type=int, default=30)
+    o.set_defaults(func=cmd_operations)
 
     v = sub.add_parser("curve", help="counts sampled over time")
     v.add_argument("ident")

@@ -1,0 +1,3 @@
+sampling risingwave.customers every 30.0s for 18.0 min (manifest-derived)
+  time         data  eq-del  pos-del   dv  del-total      records
+  11:19:54        6     235        4    0        239        39969
