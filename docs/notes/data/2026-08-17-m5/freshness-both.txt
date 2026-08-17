@@ -1,0 +1,3 @@
+sentinel: 5 rows into inventory.customers -> risingwave.customers
+  [1/5] id=43585 visible after 21.5s
+  [2/5] id=43592 visible after 31.0s

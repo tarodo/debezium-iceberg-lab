@@ -182,6 +182,192 @@ Note that the manifest counter reads the same table in about a second, because
 manifest inspection never opens a data file. The instrument works precisely
 where the readers do not.
 
+## What the stand looked like after three days idle
+
+Two conditions were found on startup. Neither is this branch's doing and both
+are recorded rather than tidied away, because both are results.
+
+### RisingWave could not resume, and did not say so
+
+```
+io.debezium.DebeziumException: The connector is trying to read change stream
+starting at PostgresOffsetContext [... lsn=LSN{0/AC30F58}, txId=32538, ...
+timestamp=2026-08-14T10:02:02.915361Z ...], but this is no longer available on
+the server. Reconfigure the connector to use a snapshot mode when needed.
+```
+
+The stored offset points at WAL from **2026-08-14**, three days earlier. The
+slot backing it was gone and Postgres had recycled the segments. RisingWave
+resumes with `snapshot.mode=no_data`, so it cannot fall back to a re-snapshot,
+and it runs with `errors.max.retries = -1`, so it retries that failure forever
+instead of failing.
+
+The symptom is a writer that looks healthy — container up, no restart loop — and
+never advances. It was caught only because the manifest counter showed the same
+snapshot id twice forty seconds apart. `risingwave/reset.sql` in this branch
+drops and rebuilds the CDC objects to force a fresh snapshot; the Iceberg tables
+are deliberately not dropped, since their accumulated delete files are the thing
+under measurement.
+
+### The dlt lab's abandoned slot, three days on
+
+```
+ slot_name |  plugin  | active | restart_lag | flush_lag | catalog_xmin_age
+-----------+----------+--------+-------------+-----------+------------------
+ dlt_slot  | pgoutput | f      | 592 MB      | 592 MB    |            81733
+```
+
+The dlt run recorded this slot at **15.8 MB and `catalog_xmin` age 2747**. Left
+inactive for three days on a stand generating one operation every two seconds,
+it reached **592 MB and age 81 733** — 37× the WAL and 30× the age. Total
+`pg_wal` was 608 MB, so the abandoned slot accounted for **97% of it**.
+
+`age(datfrozenxid)` stood at 117 526 on both databases. Dropping the slot
+released all of it. The end state a stalled slot points at is not hypothetical
+arithmetic; this is the curve toward it, measured.
+
+## Measurement 1 — `RewriteDataFiles` against a live stream
+
+The headline. Fluss's own compactor managed 6 rewrite commits out of 45 overall
+and **zero** across 22 consecutive snapshots on the hot table, aborting every
+time in `validateNoNewDeletesForDataFiles` with
+`ValidationException: Cannot commit, found new delete for replaced data file`.
+
+Same question, same shape of load: `risingwave.customers`, writer running and
+committing roughly every 30 seconds, maintenance job running beside it.
+
+### The ratio
+
+```
+$ docker compose logs flink-taskmanager | grep -c 'Creating rewrite plan'
+10
+$ docker compose logs flink-taskmanager | grep -c 'Successfully completed data file compaction'
+10
+$ docker compose logs flink-taskmanager | grep -c 'success=false'
+0
+$ docker compose logs flink-taskmanager | grep -c 'ValidationException'
+0
+$ docker compose logs flink-taskmanager | grep -c 'Cannot commit'
+0
+$ docker compose logs flink-taskmanager | grep -c 'found new delete'
+0
+```
+
+| | Fluss (2026-08-13) | Iceberg `RewriteDataFiles` (here) |
+|---|---|---|
+| commits / attempts | **6 of 45** | **10 of 10** |
+| on the hot table | **0 REPLACE / 22 snapshots**, 22 min | **6 REPLACE / 40 snapshots**, 16.5 min |
+| aborts | every one, `ValidationException` | **0** |
+| verbatim exception on abort | `Cannot commit, found new delete for replaced data file` | *no aborts occurred* |
+
+The snapshot-operation count comes from
+[`operations-live.txt`](data/2026-08-17-m1/operations-live.txt), window
+11:22:15–11:38:47 UTC:
+
+```
+  append         34  (34/40)
+  replace         6  (6/40)
+
+replace (rewrite commits): 6 of 40 snapshots observed
+```
+
+**It wins where Fluss lost.** Ten attempts, ten commits, no aborts, against a
+writer that never stopped.
+
+### What each attempt did
+
+```
+$ docker compose logs flink-taskmanager | grep -oE 'Rewritten [0-9]+ files to [0-9]+ files'
+Rewritten 534 files to 1 files
+Rewritten 22 files to 1 files
+Rewritten 40 files to 1 files
+Rewritten 25 files to 1 files
+Rewritten 38 files to 1 files
+Rewritten 30 files to 1 files
+Rewritten 36 files to 1 files
+Rewritten 38 files to 1 files
+Rewritten 25 files to 1 files
+Rewritten 40 files to 1 files
+```
+
+The first attempt is the backlog — 534 accumulated data files into one, in 52
+seconds. The remaining nine are steady state: the writer adds 25–40 small files
+between rewrites and each rewrite folds them back to one.
+
+One full cycle, verbatim
+([`taskmanager-rewrite.log`](data/2026-08-17-m1/taskmanager-rewrite.log)):
+
+```
+11:14:41 JdbcLockFactory  Created JdbcLock{type=MAINTENANCE, lockId=risingwave.customers} lock with instanceId 3605eb7f-... with row count 1
+11:14:41 DataFileRewritePlanner  Creating rewrite plan
+11:14:42 DataFileRewritePlanner  Rewrite plan created [RewriteFileGroup{... numRewrittenFiles=534, numAddedFiles=0, numRewrittenBytes=1566110, maxOutputFileSize=187904819, inputSplitSize=134217728, expectedOutputFiles=1, outputSpecId=0}]
+11:14:42 DataFileRewriteRunner  Rewriting files for group ... with 534 number of files
+11:15:32 DataFileRewriteRunner  Rewritten 534 files to 1 files
+11:15:33 SnapshotProducer  Committed snapshot 3650299385292328804 (BaseRewriteFiles)
+11:15:33 DataFileRewriteCommitter  Successfully completed data file compaction
+11:15:33 TaskResultAggregator  ... is TaskResult{taskIndex=0, startEpoch=1786965281186, success=true, exceptions=[]}
+11:15:33 JdbcLockFactory  Deleted JdbcLock{...} lock with instanceId 3605eb7f-... with row count 1
+```
+
+### What made the difference — quoted, not guessed
+
+The brief asked for the option to be quoted if the rewrite won. Two of the three
+candidates it named do not exist here, and saying so is part of the answer:
+
+- **`partial-progress.enabled` — exists, and was on.** In the Flink builder it is
+  `partialProgressEnabled(boolean)`, set from `MAINT_PARTIAL_PROGRESS=true` with
+  `partialProgressMaxCommits(10)`. This is the option Fluss's compactor has no
+  equivalent of: it makes one conflicting file group cost one file group rather
+  than the whole rewrite.
+- **`max-concurrent-file-group-rewrites` — does not exist on the Flink builder.**
+  It is a Spark action option. The Flink surface offers `parallelism(int)` on
+  both `TableMaintenance` and the task builder, plus `maxFileGroupSizeBytes` and
+  `maxFileGroupInputFiles`. This run used `MAINT_PARALLELISM=1`.
+- **The lock factory** is `JdbcLockFactory` against `postgres-meta`, on its own
+  `flink_maintenance` database, `lockId=risingwave.customers`. The log above
+  shows it taken and released around every attempt.
+
+An honest reading, though: with `parallelism=1` and a single unpartitioned
+table, **only one rewrite is ever in flight**, and each one completed in 1–52
+seconds against a 30-second commit cadence. The window where a conflicting
+commit could land is small. This result says Iceberg's rewrite survives a live
+stream at this cadence and this scale; it does not prove the concurrency model
+is safe at arbitrary parallelism, and this run did not test that.
+
+## Measurement 4 — the growth curve, maintenance on against maintenance off
+
+Identical instrument, identical 18-minute window, identical 30-second sampling
+interval, counted from manifests
+([`curve-maintenance-on.txt`](data/2026-08-17-m4/curve-maintenance-on.txt)).
+
+| | RisingWave, untreated (2026-08-14) | with `RewriteDataFiles` (here) |
+|---|---|---|
+| equality-delete files | 153 → **300** | 235 → **110** |
+| rate | **+8.2 / min** | **−6.9 / min** |
+| position-delete files | — | 4 → **0** |
+| data files | monotonic | sawtooth, 6 → 40 → 6, ends at 7 |
+| rows added | +151 | +130 |
+| window | 18 min | 18.2 min |
+
+```
+samples            : 37 over 18.2 min
+  data_files                6 -> 7        (+1, +0.1/min)
+  eq_delete_files         235 -> 110      (-125, -6.9/min)
+  pos_delete_files          4 -> 0        (-4, -0.2/min)
+  delete_files            239 -> 110      (-129, -7.1/min)
+  data_records          39969 -> 40099    (+130, +7.1/min)
+```
+
+**Maintenance does not slow the accumulation, it reverses it.** The untreated
+curve climbs at +8.2 delete files a minute; the treated one falls at −6.9 a
+minute under a comparable write rate (+7.1 rows/min here against RisingWave's
++8.4). Position deletes reach zero and stay there.
+
+The shape is a sawtooth. Between rewrites the writer adds 5–6 equality-delete
+files and 25–40 data files; each rewrite removes roughly 30 equality-delete
+files and folds the data files to one. The net is downward, which means at this
+load the treatment has margin — it is not merely keeping pace.
+
 ## What is running
 
 <!-- filled in measurement 6 -->

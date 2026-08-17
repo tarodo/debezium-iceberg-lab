@@ -1,0 +1,20 @@
+{
+  "table": "risingwave.customers",
+  "at": 1786966749.0396867,
+  "format_version": 2,
+  "snapshots": 140,
+  "snapshot_id": 2645941835291864864,
+  "data_files": 19,
+  "data_records": 40118,
+  "data_bytes": 1004845,
+  "eq_delete_files": 120,
+  "eq_delete_records": 151,
+  "eq_delete_bytes": 105082,
+  "pos_delete_files": 0,
+  "pos_delete_records": 0,
+  "pos_delete_bytes": 0,
+  "deletion_vectors": 0,
+  "dv_records": 0,
+  "dv_bytes": 0,
+  "delete_files": 120
+}
