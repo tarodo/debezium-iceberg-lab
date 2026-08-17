@@ -1,0 +1,10 @@
+SERVICE             IMAGE                                           STATUS
+datagen             debezium-stream-datagen                         Up 49 minutes
+flink-jobmanager    debezium-stream/flink-maintenance:1.20-1.11.0   Up 3 minutes (healthy)
+flink-maintenance   debezium-stream/flink-maintenance:1.20-1.11.0   Up 2 minutes
+flink-taskmanager   debezium-stream/flink-maintenance:1.20-1.11.0   Up 49 minutes
+lakekeeper          quay.io/lakekeeper/catalog:v0.13.1              Up 50 minutes (healthy)
+minio               minio/minio:RELEASE.2025-07-23T15-54-02Z        Up 50 minutes (healthy)
+postgres-meta       postgres:16-alpine                              Up 3 days (healthy)
+postgres-source     quay.io/debezium/example-postgres:3.6           Up 50 minutes (healthy)
+risingwave          risingwavelabs/risingwave:v3.0.2                Up 50 minutes (healthy)

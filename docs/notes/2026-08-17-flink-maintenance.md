@@ -499,9 +499,69 @@ vector files are named `.parquet`**. They are Puffin blobs — `file_format` in
 the manifest says `PUFFIN` and `PuffinFile` parses them — but anything that
 identifies files by extension will mislabel them.
 
-## What is running
+## Measurement 6 — what is running
 
-<!-- filled in measurement 6 -->
+```
+$ docker compose --profile maint ps
+SERVICE             IMAGE                                           STATUS
+datagen             debezium-stream-datagen                         Up 49 minutes
+flink-jobmanager    debezium-stream/flink-maintenance:1.20-1.11.0   Up 3 minutes (healthy)
+flink-maintenance   debezium-stream/flink-maintenance:1.20-1.11.0   Up 2 minutes
+flink-taskmanager   debezium-stream/flink-maintenance:1.20-1.11.0   Up 49 minutes
+lakekeeper          quay.io/lakekeeper/catalog:v0.13.1              Up 50 minutes (healthy)
+minio               minio/minio:RELEASE.2025-07-23T15-54-02Z        Up 50 minutes (healthy)
+postgres-meta       postgres:16-alpine                              Up 3 days (healthy)
+postgres-source     quay.io/debezium/example-postgres:3.6           Up 50 minutes (healthy)
+risingwave          risingwavelabs/risingwave:v3.0.2                Up 50 minutes (healthy)
+
+long-lived services: 9
+```
+
+**9**, against lab 1's 6 and the Fluss chain's 12. Three of the nine exist only
+because of maintenance:
+
+| container | why |
+|---|---|
+| `postgres-meta` | Lakekeeper's catalog store, **and** the JDBC lock store |
+| `minio` | object store |
+| `lakekeeper` | REST catalog |
+| `postgres-source` | the unchanged source |
+| `datagen` | the unchanged load, one operation every two seconds |
+| `risingwave` | the live writer under measurement — not part of maintenance |
+| `flink-jobmanager` | **maintenance**: runs the graph, holds the trigger state |
+| `flink-taskmanager` | **maintenance**: plans, rewrites, commits |
+| `flink-maintenance` | **maintenance**: submits and supervises |
+
+Five more containers run to completion and exit: `minio-init`,
+`lakekeeper-migrate`, `lakekeeper-bootstrap`, `lakekeeper-init-warehouse`, and
+`flink-lock-db`, which creates the lock database because `postgres-meta`'s init
+scripts only run on first volume creation and this volume is three days old.
+
+### Service or job? A job — and that is not a technicality
+
+`TableMaintenance` builds a **continuous streaming graph**, not a periodic
+batch. Its operators are visible in the execution graph:
+
+```
+Source: Monitor source for lakekeeper.risingwave.customers
+  -> Trigger manager -> Watermark Assigner -> Filter 0 -> RDF Planner[0]
+Rewrite[0]  ->  Rewrite aggregator[0]  ->  Rewrite commit[0]
+Lock remover
+```
+
+The monitor source watches the table's commit stream; the trigger manager
+evaluates a predicate (`scheduleOnInterval`, `scheduleOnCommitCount`,
+`scheduleOnEqDeleteFileCount`) and fires a task when it is met. Nothing about it
+is a cron. It occupies a task slot for its whole life whether or not it is
+rewriting anything.
+
+So the answer to "remove the broker and you become its ecosystem" gets another
+data point, and it is not the flattering one: **removing the broker did not
+remove the cluster.** This branch has no Kafka, no ZooKeeper, no Fluss
+coordinator and no tablet server, and it still needs a JobManager, a
+TaskManager and a submitter — three long-lived containers — to keep a table's
+file count from growing without bound. Maintenance is not a thing you schedule;
+it is a thing you run.
 
 ## Deviations
 
