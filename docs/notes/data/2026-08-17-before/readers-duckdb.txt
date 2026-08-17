@@ -1,0 +1,6 @@
+=== DuckDB — SELECT count(*) FROM lake.ingestr.customers ===
+# docker VM memory: 7.7 GB
+# started 10:55:54Z
+time="2026-08-17T14:55:54+04:00" level=warning msg="Found orphan containers ([debezium-stream-dlt-runner-1]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+# ended 11:00:02Z
+# exit code: 137
