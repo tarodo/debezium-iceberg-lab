@@ -124,6 +124,8 @@ wedge the job in `RESTARTING`.
 Every other tool in this series uses one slot for all four tables.
 
 Measurements: [docs/notes/2026-08-17-flink-cdc.md](docs/notes/2026-08-17-flink-cdc.md).
+What it cost to build, and every trap hit on the way:
+[docs/reports/2026-08-17-flink-cdc-implementation.md](docs/reports/2026-08-17-flink-cdc-implementation.md).
 The headline is that all four tables — including the insert-only `orders` —
 fail PyIceberg 0.11.1, because the upsert writer emits an equality-delete file
 per data file whether or not anything changed. Readability tracks
