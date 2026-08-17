@@ -102,6 +102,49 @@ commits in batches up to 30s (`MaxBatchSizeWait`) — fewer snapshots, larger fi
 Physical bin-packing of small parquet files and row-level dedup are not available
 in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 
+## Lab: Flink CDC → Iceberg's own sink (this branch)
+
+    make up-flinkcdc     # 8 services: core + jobmanager, taskmanager, submitter
+    make logs-flinkcdc   # the submitter
+    make flink-ui        # http://localhost:8081
+
+The sixth transport in the series and the first written by the implementation
+the Iceberg project ships — every previous writer here was third-party. Debezium
+Server is gone; Flink CDC replaces both the decoder and the writer. The whole
+job is [flink-cdc/job.sql](flink-cdc/job.sql), 187 lines, submitted as one
+`STATEMENT SET` so a kill has one answer rather than four.
+
+Before starting, the source needs one publication —
+[flink-cdc/setup-source.sql](flink-cdc/setup-source.sql). Four `postgres-cdc`
+sources auto-creating it concurrently race on `pg_publication_pubname_index` and
+wedge the job in `RESTARTING`.
+
+**One replication slot per table.** Four tables saturate the stock
+`max_replication_slots = 4` exactly, with no headroom for a second consumer.
+Every other tool in this series uses one slot for all four tables.
+
+Measurements: [docs/notes/2026-08-17-flink-cdc.md](docs/notes/2026-08-17-flink-cdc.md).
+The headline is that all four tables — including the insert-only `orders` —
+fail PyIceberg 0.11.1, because the upsert writer emits an equality-delete file
+per data file whether or not anything changed. Readability tracks
+`write.upsert.enabled`, not whether a table receives updates.
+
+### Shared measurement instruments
+
+Both this branch and `flink-maintenance` count through the same code, so their
+numbers are comparable:
+
+    make cdc-count T=flinkcdc.customers            # file counts, from manifests
+    make cdc-summary-check T=flinkcdc.customers    # summary next to manifests
+    make cdc-freshness T=flinkcdc.customers        # both freshness definitions
+    make cdc-checkpoints                           # checkpoint duration and size
+    make cdc-slots                                 # replication slot lag, catalog_xmin
+
+`dq/delete_files.py` reads manifests, never snapshot summary properties — the
+summary reports `total-delete-files = 0` on tables carrying hundreds.
+`dq/freshness.py` reports snapshot age *and* end-to-end sentinel latency, which
+differ by ~2× and were previously mixed across the series' notes.
+
 ## Learning failure scenarios
 
 1. **Replication lag**: `docker compose stop debezium` → in Grafana
