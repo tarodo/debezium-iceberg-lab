@@ -1,0 +1,46 @@
+=== measurement 2b: JobManager SIGKILL ===
+# Flink 1.20 has ZooKeeper and Kubernetes HA and nothing filesystem-only.
+# This stand runs no HA, so the JobManager holds the only copy of the job.
+state before: RUNNING
+  pre-kill lake rows=32455 distinct=32455 dup=0
+kill at 13:21:28Z
+  jobmanager killed; REST endpoint should now be gone
+  REST unreachable, as expected
+  jobmanager restarted by hand at +9s
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+(eval):[:23: integer expression expected: 0\n0
+  +60s  a RUNNING job exists again
+recovery wall clock: 60s
+=== what recovered the job? ===
+--- jobs now (old id was 88a89e4ce80e465298fc94203973787c) ---
+  8b197dfdcacba5d109886143b575a8c7 RUNNING    start=1786972947174
+--- submitter log ---
+[flinkcdc] no RUNNING job left; backing off 30s, then restarting
+[flinkcdc] jobmanager is up
+[flinkcdc] a job is already RUNNING, not submitting another
+[flinkcdc] no RUNNING job left; backing off 30s, then restarting
+[flinkcdc] jobmanager is up
+[flinkcdc] resuming from checkpoint /flink-checkpoints/ce350fb45bf419c614a23ecea40d1c88/chk-64
+Job ID: 8b197dfdcacba5d109886143b575a8c7
+--- did the new job restore from a checkpoint? ---
+  restored: {"id": 64, "restore_timestamp": 1786972947580, "is_savepoint": true, "external_path": "file:/flink-checkpoints/ce350fb45bf419c614a23ecea40d1c88/chk-64"}
+  counts  : {"restored": 1, "total": 1, "in_progress": 0, "completed": 1, "failed": 0}
+=== after the JobManager kill ===
+  source rows        : 32474
+  lake rows          : 32455
+  lake distinct keys : 32455
+  DUPLICATE LIVE ROWS: 0

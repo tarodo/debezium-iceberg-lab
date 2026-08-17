@@ -1,0 +1,11 @@
+run tag: 57d7ea, keys: 50
+live in lake before: 50
+applied delete+insert for 50 keys, waiting 120s
+
+keys touched            : 50
+live in postgres        : 50
+live in lake            : 50
+rows in lake (any)      : 50
+carrying the new email  : 50
+
+INSERT WINS: 50 of 50

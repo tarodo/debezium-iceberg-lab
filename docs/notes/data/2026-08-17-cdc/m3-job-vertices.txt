@@ -1,0 +1,13 @@
+=== job vertices ===
+  Source: src_customers[1] -> ConstraintEnforcer[2]
+  Source: src_products[3] -> ConstraintEnforcer[4]
+  Source: src_products_on_hand[5] -> ConstraintEnforcer[6]
+  Source: src_orders[7] -> ConstraintEnforcer[8]
+  IcebergStreamWriter
+  IcebergFilesCommitter -> IcebergSink lake.flinkcdc.customers: Writer
+  IcebergStreamWriter
+  IcebergFilesCommitter -> IcebergSink lake.flinkcdc.products: Writer
+  IcebergStreamWriter
+  IcebergFilesCommitter -> IcebergSink lake.flinkcdc.products_on_hand: Writer
+  IcebergStreamWriter
+  IcebergFilesCommitter -> IcebergSink lake.flinkcdc.orders: Writer

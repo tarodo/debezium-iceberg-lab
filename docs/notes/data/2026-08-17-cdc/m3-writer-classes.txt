@@ -1,0 +1,21 @@
+=== upsert writer classes present in iceberg-flink-runtime-1.20-1.11.0 ===
+  org/apache/iceberg/flink/sink/BaseDeltaTaskWriter$RowDataDeltaWriter.class
+  org/apache/iceberg/flink/sink/BaseDeltaTaskWriter.class
+  org/apache/iceberg/flink/sink/PartitionedDeltaWriter.class
+  org/apache/iceberg/flink/sink/RowDataTaskWriterFactory.class
+  org/apache/iceberg/flink/sink/UnpartitionedDeltaWriter.class
+
+=== javap -p BaseDeltaTaskWriter ===
+  abstract class org.apache.iceberg.flink.sink.BaseDeltaTaskWriter extends org.apache.iceberg.io.BaseTaskWriter<org.apache.flink.table.data.RowData> {
+    private final org.apache.iceberg.Schema schema;
+    private final org.apache.iceberg.Schema deleteSchema;
+    private final org.apache.iceberg.flink.RowDataWrapper wrapper;
+    private final org.apache.iceberg.flink.RowDataWrapper keyWrapper;
+    private final org.apache.iceberg.flink.data.RowDataProjection keyProjection;
+    private final boolean upsert;
+    org.apache.iceberg.flink.sink.BaseDeltaTaskWriter(org.apache.iceberg.PartitionSpec, org.apache.iceberg.FileFormat, org.apache.iceberg.io.FileWriterFactory<org.apache.flink.table.data.RowData>, org.apache.iceberg.io.OutputFileFactory, org.apache.iceberg.io.FileIO, long, org.apache.iceberg.Schema, org.apache.flink.table.types.logical.RowType, java.util.Set<java.lang.Integer>, boolean, boolean);
+    abstract org.apache.iceberg.flink.sink.BaseDeltaTaskWriter$RowDataDeltaWriter route(org.apache.flink.table.data.RowData);
+    org.apache.iceberg.flink.RowDataWrapper wrapper();
+    public void write(org.apache.flink.table.data.RowData) throws java.io.IOException;
+    public void write(java.lang.Object) throws java.io.IOException;
+  }

@@ -1,0 +1,46 @@
+=== measurement 6: source-side across a stop/start cycle ===
+--- 1. job RUNNING ---
+         slot_name         | active | restart_lag | xmin_age 
+---------------------------+--------+-------------+----------
+ flinkcdc_customers        | f      | 718 kB      |       95
+ flinkcdc_orders           | f      | 2001 kB     |      300
+ flinkcdc_products         | t      | 75 kB       |       10
+ flinkcdc_products_on_hand | t      | 167 kB      |       28
+(4 rows)
+
+walsenders: 2
+--- 2. stopping the job (cancel + stop the submitter so it cannot resubmit) ---
+  cancelled 8b197dfdcacba5d109886143b575a8c7
+--- 3. after the job stopped ---
+         slot_name         | active | restart_lag | xmin_age 
+---------------------------+--------+-------------+----------
+ flinkcdc_customers        | f      | 736 kB      |      103
+ flinkcdc_orders           | f      | 2110 kB     |      318
+ flinkcdc_products         | f      | 184 kB      |       28
+ flinkcdc_products_on_hand | f      | 276 kB      |       46
+(4 rows)
+
+walsenders: 0
+--- 4. restarting the submitter ---
+  job running again
+--- 5. after restart ---
+         slot_name         | active | restart_lag | xmin_age 
+---------------------------+--------+-------------+----------
+ flinkcdc_customers        | t      | 902 kB      |      122
+ flinkcdc_orders           | f      | 2429 kB     |      354
+ flinkcdc_products         | f      | 503 kB      |       64
+ flinkcdc_products_on_hand | f      | 595 kB      |       82
+(4 rows)
+
+walsenders: 1
+--- slot count and total WAL retained ---
+ slots | total_retained 
+-------+----------------
+     4 | 4445 kB
+(1 row)
+
+ pg_wal_total 
+--------------
+ 80 MB
+(1 row)
+

@@ -1,0 +1,12 @@
+=== versions, flink-cdc branch, 2026-08-17 ===
+flink dist        : flink-dist-1.20.5.jar
+flink cdc         : flink-sql-connector-postgres-cdc-3.6.0-1.20.jar
+iceberg           : iceberg-flink-runtime-1.20-1.11.0.jar
+debezium          : 1.9.8.Final (api, embedded, connector-postgres, core)
+postgres source   : 18.4 (Debian 18.4-1.pgdg12+1)
+lakekeeper        : 0.13.1
+pyiceberg/duckdb  : pyiceberg 0.11.1 duckdb 1.5.5
+host arch         : arm64
+flink image arch  : linux/arm64
+table format      : v2 (all four flinkcdc tables)
+job.sql length    : 187

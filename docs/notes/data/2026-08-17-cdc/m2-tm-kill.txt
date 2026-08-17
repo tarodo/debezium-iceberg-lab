@@ -1,0 +1,17 @@
+=== measurement 2a: TaskManager SIGKILL ===
+# heartbeat.timeout default is 50s: the JobManager cannot notice sooner.
+# docker kill counts as a manual stop, so unless-stopped does not fire and
+# the container is restarted by hand below. That is a stand detail, not Flink.
+state before: RUNNING
+kill at 13:19:20Z
+  +47s  state=RESTARTING
+  failure detected after: 47s
+  taskmanager restarted by hand
+  +80s  state=RUNNING
+recovery wall clock (kill -> RUNNING): 80s
+=== after the TaskManager kill ===
+  source rows        : 32449
+  lake rows          : 32450
+  lake distinct keys : 32450
+  DUPLICATE LIVE ROWS: 0
+  checkpoints completed=58 failed=4 restored=40

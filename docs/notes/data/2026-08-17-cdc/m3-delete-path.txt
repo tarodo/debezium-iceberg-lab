@@ -1,0 +1,54 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [verify internal] load build definition from Dockerfile
+#1 transferring dockerfile: 517B done
+#1 DONE 0.0s
+
+#2 [verify internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.0s
+
+#3 [verify internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [verify internal] load build context
+#4 transferring context: 32.82kB 0.0s done
+#4 DONE 0.0s
+
+#5 [verify 1/6] FROM docker.io/library/python:3.12-slim@sha256:dd29372629eeba2dd003fd9e9d35a5b8236c44727875a0364254b5127af88e65
+#5 resolve docker.io/library/python:3.12-slim@sha256:dd29372629eeba2dd003fd9e9d35a5b8236c44727875a0364254b5127af88e65
+#5 resolve docker.io/library/python:3.12-slim@sha256:dd29372629eeba2dd003fd9e9d35a5b8236c44727875a0364254b5127af88e65 1.6s done
+#5 DONE 1.6s
+
+#6 [verify 2/6] WORKDIR /app
+#6 CACHED
+
+#7 [verify 3/6] COPY requirements.txt .
+#7 CACHED
+
+#8 [verify 4/6] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+
+#9 [verify 5/6] RUN python -c "import duckdb; duckdb.connect().execute('INSTALL iceberg; INSTALL httpfs;')"
+#9 CACHED
+
+#10 [verify 6/6] COPY *.py ./
+#10 DONE 0.0s
+
+#11 [verify] exporting to image
+#11 exporting layers 0.0s done
+#11 exporting manifest sha256:14024af59a31c5dfd5557681bb3478b09272ec574acce968ab0027d5a89ef00b done
+#11 exporting config sha256:a26f4bcc2c7d9ef3588e813fcb2c5a37824714481fd73526f8c792d3a10f34a2 done
+#11 exporting attestation manifest sha256:aab12bd6a54119a4228405befcb09c801054627639e84f2e373e2a8315bff6dd done
+#11 exporting manifest list sha256:f43a69405748ce5117a584a41554f7304b9b7d63393bca789b4d8fe6445bcc10
+#11 exporting manifest list sha256:f43a69405748ce5117a584a41554f7304b9b7d63393bca789b4d8fe6445bcc10 done
+#11 naming to docker.io/library/debezium-stream-verify:latest done
+#11 unpacking to docker.io/library/debezium-stream-verify:latest 0.0s done
+#11 DONE 0.1s
+
+#12 [verify] resolving provenance for metadata file
+#12 DONE 0.0s
+inserted id=44400 email=delpath-29d71112@delete.invalid
+  visible in lake after insert: True (count=1)
+  deleted in postgres, waiting up to 180s
+  DELETE PATH REACHABLE — row gone from the lake after 28.1s
