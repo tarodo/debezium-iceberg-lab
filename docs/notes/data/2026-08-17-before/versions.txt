@@ -1,0 +1,31 @@
+=== versions, 2026-08-17 ===
+flink            : WARNING: Unknown module: jdk.compiler specified to --add-exports
+iceberg jar      : iceberg-flink-runtime-1.20-1.11.0.jar
+flink lib jars   : 19
+lib listing      :
+                   avro-1.12.0.jar
+                   flink-cep-1.20.5.jar
+                   flink-connector-files-1.20.5.jar
+                   flink-csv-1.20.5.jar
+                   flink-dist-1.20.5.jar
+                   flink-json-1.20.5.jar
+                   flink-metrics-prometheus-1.20.1.jar
+                   flink-scala_2.12-1.20.5.jar
+                   flink-shaded-hadoop-2-uber-2.8.3-10.0.jar
+                   flink-table-api-java-uber-1.20.5.jar
+                   flink-table-planner-loader-1.20.5.jar
+                   flink-table-runtime-1.20.5.jar
+                   iceberg-aws-bundle-1.11.0.jar
+                   iceberg-flink-runtime-1.20-1.11.0.jar
+                   log4j-1.2-api-2.24.3.jar
+                   log4j-api-2.24.3.jar
+                   log4j-core-2.24.3.jar
+                   log4j-slf4j-impl-2.24.3.jar
+                   postgresql-42.7.4.jar
+risingwave       : PostgreSQL 13.14.0-RisingWave-3.0.2 (391c3a16ef26d0cd86d1236c9b7c122a9a27fb1e)
+postgres source  : 18.4 (Debian 18.4-1.pgdg12+1)
+lakekeeper       : 0.13.1
+pyiceberg/duckdb : pyiceberg 0.11.1 duckdb 1.5.5
+host arch        : arm64
+flink image arch : linux/arm64
+rw image arch    : linux/arm64

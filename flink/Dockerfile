@@ -35,6 +35,10 @@ RUN mvn -B -q package
 FROM flink:1.20-java17
 
 ARG ICEBERG_VERSION=1.11.0
+# The flink:1.20-java17 tag resolves to a 1.20.5 distribution, but
+# flink-metrics-prometheus is not published at 1.20.5 — 1.20.1 is the newest
+# release of that artifact on Maven Central. Patch-compatible within 1.20, and
+# stated here so the mismatch reads as a decision rather than an oversight.
 ARG FLINK_VERSION=1.20.1
 ARG HADOOP_UBER_VERSION=2.8.3-10.0
 ARG AVRO_VERSION=1.12.0
@@ -66,6 +70,7 @@ RUN chmod 644 /opt/flink/lib/*.jar
 
 COPY --from=build /build/target/maintenance.jar /opt/jobs/maintenance.jar
 COPY submit-maintenance.sh /opt/jobs/submit-maintenance.sh
+COPY dv-probe.sql /opt/jobs/dv-probe.sql
 RUN chmod 755 /opt/jobs/submit-maintenance.sh
 
 # Docker creates a mount point it has to invent as root:root 0755, and Flink

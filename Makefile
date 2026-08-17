@@ -52,6 +52,15 @@ maint-submit: env
 	MAINT_NAMESPACE=$(NS) MAINT_TABLE=$(TBL) MAINT_SUBMIT_ONLY=true MAINT_ALLOW_CONCURRENT=true \
 	$(COMPOSE) --profile maint run --rm flink-maintenance
 
+# First-hour check #2: build the smallest V3 table carrying a deletion vector,
+# then read it with the same PyIceberg lab 1 raises on. Settles with output
+# whether the fix works or relocates the problem.
+dv-probe: env
+	$(COMPOSE) exec -T flink-jobmanager /opt/flink/bin/sql-client.sh -f /opt/jobs/dv-probe.sql
+
+dv-read: env
+	$(COMPOSE) run --rm verify python delete_files.py count dvprobe.dv
+
 maint-cancel:
 	@for id in $$(curl -sf http://localhost:8081/jobs | tr '{},' '\n' | grep -B1 '"status":"RUNNING"' | grep '"id"' | cut -d'"' -f4); do \
 	  echo "cancelling $$id"; curl -s -X PATCH "http://localhost:8081/jobs/$$id?mode=cancel" >/dev/null; \
