@@ -1,3 +1,39 @@
 sentinel: 5 rows into inventory.customers -> risingwave.customers
   [1/5] id=43585 visible after 21.5s
   [2/5] id=43592 visible after 31.0s
+  [3/5] id=43599 visible after 30.2s
+  [4/5] id=43606 visible after 29.6s
+  [5/5] id=43614 visible after 30.3s
+
+snapshot-age: sampling risingwave.customers every 5.0s for 10.0 min
+  11:41:20 snapshot 8866355003660007340 age_at_discovery=3.2s
+  11:41:51 snapshot 1781379004084115449 age_at_discovery=4.0s
+  11:42:21 snapshot 7006799959966650019 age_at_discovery=4.4s
+  11:42:47 snapshot 4246239559353146963 age_at_discovery=3.4s
+  11:42:52 snapshot 4329840710745146793 age_at_discovery=4.8s
+  11:43:23 snapshot 3489580242328464517 age_at_discovery=5.5s
+  11:43:48 snapshot 5582616942391358482 age_at_discovery=1.0s
+  11:44:19 snapshot 7162471546830751550 age_at_discovery=1.7s
+  11:44:50 snapshot 2253153269935151675 age_at_discovery=2.3s
+  11:45:21 snapshot 8743592344492352424 age_at_discovery=3.5s
+  11:45:46 snapshot 34091854076698240 age_at_discovery=2.8s
+  11:45:51 snapshot 8616352126735415168 age_at_discovery=4.0s
+  11:46:22 snapshot 6786932561807751284 age_at_discovery=4.7s
+  11:46:47 snapshot 9043159604893621141 age_at_discovery=0.1s
+  11:47:18 snapshot 3046886672784855285 age_at_discovery=0.7s
+  11:47:48 snapshot 5795432925291411964 age_at_discovery=1.0s
+  11:48:19 snapshot 3465533052464457927 age_at_discovery=1.6s
+  11:48:44 snapshot 8008752889667001517 age_at_discovery=1.6s
+  11:48:49 snapshot 5664392294600539003 age_at_discovery=2.0s
+  11:49:20 snapshot 1033315268156657802 age_at_discovery=2.4s
+  11:49:50 snapshot 2726030969019887693 age_at_discovery=3.0s
+  11:50:21 snapshot 5332490759986908768 age_at_discovery=3.4s
+  11:50:46 snapshot 5256696985962700680 age_at_discovery=3.7s
+  11:50:52 snapshot 2612589738631808693 age_at_discovery=4.0s
+  11:51:22 snapshot 103262711861325203 age_at_discovery=4.8s
+
+=== risingwave.customers — both definitions ===
+  snapshot age        : n=119 min=0.1s p50=14.2s p90=26.5s max=31.0s mean=14.4s
+  sentinel latency    : n=5 min=21.5s p50=30.2s p90=31.0s max=31.0s mean=28.5s
+  observed commit gap : n=24 min=3.7s p50=30.0s p90=30.1s max=30.6s mean=25.0s
+  ratio sentinel/age  : 2.12x (a sawtooth predicts ~2x; this is the number the series' comparison table was missing)

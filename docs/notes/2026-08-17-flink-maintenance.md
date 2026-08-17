@@ -368,6 +368,137 @@ files and 25–40 data files; each rewrite removes roughly 30 equality-delete
 files and folds the data files to one. The net is downward, which means at this
 load the treatment has margin — it is not merely keeping pace.
 
+## Measurement 5 — what maintenance costs the writer, and both freshness definitions
+
+Measured with the maintenance job running throughout
+([`freshness-both.txt`](data/2026-08-17-m5/freshness-both.txt)).
+
+```
+=== risingwave.customers — both definitions ===
+  snapshot age        : n=119 min=0.1s p50=14.2s p90=26.5s max=31.0s mean=14.4s
+  sentinel latency    : n=5   min=21.5s p50=30.2s p90=31.0s max=31.0s mean=28.5s
+  observed commit gap : n=24  min=3.7s  p50=30.0s p90=30.1s max=30.6s mean=25.0s
+  ratio sentinel/age  : 2.12x
+```
+
+**This is the number the series' comparison table was missing.** Snapshot age
+p50 is 14.2 s; end-to-end sentinel latency p50 is 30.2 s. The ratio is
+**2.12×**, against the ~2× a sawtooth predicts. Every earlier note in this
+series quoted one of these two quantities and compared it against the other
+tool's choice of the other one. Both are now produced by one instrument,
+`dq/freshness.py both`, against one clock.
+
+**The knob tells the truth.** RisingWave is configured
+`commit_checkpoint_interval = 30`; the observed commit gap p50 is **30.0 s**.
+Fourth data point on the open question — Fluss's 30 s produced 60 s, lab 1's
+produced 32 s, RisingWave's produced 30 s here as it did in its own lab.
+
+**Maintenance did not cost the writer a commit.** Over the window the writer
+kept committing on its 30-second cadence while ten rewrites landed. The
+`min=3.7s` commit gap is the artefact worth naming: it is a maintenance
+`replace` snapshot landing between two writer `append` snapshots, which shortens
+the observed gap without the writer having done anything differently. A
+freshness number taken from snapshot ages alone would read that as the pipeline
+briefly getting faster.
+
+### Source-side, during maintenance
+
+Maintenance touches Postgres not at all, and the source-side numbers agree: the
+only slot is `rw_slot`, active, and `catalog_xmin` age stayed in the low tens
+throughout. The one large source-side movement in this branch had nothing to do
+with maintenance — it was the abandoned `dlt_slot` above.
+
+## Measurement 3 — `ConvertEqualityDeletes`, and the question underneath it
+
+The task **does not exist in any released Iceberg version**, settled in the
+first-hour check above. It cannot be run and it was not run. What can be
+answered is the question the task was supposed to answer: *would* converting
+equality deletes to deletion vectors make these tables readable, or would it
+just move the problem?
+
+### A real V3 table carrying real deletion vectors
+
+Built with `flink/dv-probe.sql`: 2 000 rows over 20 keys into a
+`format-version=3` upsert table, so most key collisions land inside one
+checkpoint.
+
+```
+$ docker compose run --rm verify python delete_files.py count dvprobe.dv
+dvprobe.dv  (manifest-derived)
+  data files            :        2   records=2000         bytes=14,054
+  equality-delete files :        2   records=40           bytes=980
+  position-delete files :        0   records=0            bytes=0
+  deletion vectors      :        2   records=1960         bytes=1,039
+  delete files (total)  :        4
+  format-version        : v3
+  snapshots             : 2
+```
+
+The density is worth a line of its own: **1 960 position-delete records in
+1 039 bytes** across two deletion vectors, against 40 equality-delete records in
+980 bytes. Two orders of magnitude apart per record.
+
+### Does PyIceberg 0.11.1 read a deletion vector? **Yes.**
+
+The scan on the mixed table still raises — but on the *equality* deletes, which
+are checked first, so the raise alone proves nothing about DVs. The dispatch in
+`pyiceberg/table/__init__.py::_plan_files_local` is explicit:
+
+```python
+if data_file.content == DataFileContent.DATA:
+    data_entries.append(manifest_entry)
+elif data_file.content == DataFileContent.POSITION_DELETES:
+    delete_index.add_delete_file(manifest_entry, partition_key=data_file.partition)
+elif data_file.content == DataFileContent.EQUALITY_DELETES:
+    raise ValueError("PyIceberg does not yet support equality deletes: https://github.com/apache/iceberg/issues/6568")
+```
+
+A deletion vector is `content == POSITION_DELETES`, so it takes the handled
+branch. And the handling is real, not nominal — PyIceberg 0.11.1 parsed a
+deletion vector that Iceberg 1.11.0 had just written:
+
+```
+deletion vectors in manifests: 2
+  00000-0-923b3ab9-...-00006.parquet  records=1380 bytes=520
+  00000-0-923b3ab9-...-00003.parquet  records=580  bytes=519
+
+pyiceberg.table.puffin exports: ['BitMap', 'EMPTY_BITMAP', 'Field', 'Footer',
+  'FrozenBitMap', 'IcebergBaseModel', 'Literal', 'MAGIC_BYTES', 'MAX_JAVA_SIGNED',
+  'PROPERTY_REFERENCED_DATA_FILE', 'PuffinBlobMetadata', 'PuffinFile']
+PuffinFile parsed: True
+  blobs: 1
+   type=deletion-vector-v1 fields=[2147483645] offset=4 length=87
+```
+
+DuckDB 1.5.5 reads the same V3 table without complaint and gets the right
+answer:
+
+```
+$ ... iceberg_reader.count_where('dvprobe.dv','1=1')
+OK count = 20
+```
+
+Twenty distinct keys, correctly resolved through both the deletion vectors and
+the equality deletes.
+
+### So: the fix works — and the task that performs it does not exist
+
+**The headline is "the fix works", not "the fix moves the problem."** Deletion
+vectors are readable by both readers this series uses, including the PyIceberg
+version that raises on lab 1's tables. A table whose equality deletes had been
+converted to DVs would open in PyIceberg 0.11.1.
+
+What blocks it is not the reader, it is that **`ConvertEqualityDeletes` ships in
+no release**, and every writer in this series emits equality deletes alongside
+whatever else it writes. The Flink upsert sink does it too — the probe table has
+two equality-delete files sitting next to its deletion vectors, and that alone
+is enough to make PyIceberg refuse.
+
+One incidental trap, since it would cost someone an afternoon: **the deletion
+vector files are named `.parquet`**. They are Puffin blobs — `file_format` in
+the manifest says `PUFFIN` and `PuffinFile` parses them — but anything that
+identifies files by extension will mislabel them.
+
 ## What is running
 
 <!-- filled in measurement 6 -->

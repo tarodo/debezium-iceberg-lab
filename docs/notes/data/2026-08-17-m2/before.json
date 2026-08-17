@@ -1,0 +1,20 @@
+{
+  "table": "ingestr.customers",
+  "at": 1786967837.3350694,
+  "format_version": 2,
+  "snapshots": 200,
+  "snapshot_id": 4466458786236881483,
+  "data_files": 200,
+  "data_records": 1595598,
+  "data_bytes": 36675426,
+  "eq_delete_files": 199,
+  "eq_delete_records": 1588266,
+  "eq_delete_bytes": 3820773,
+  "pos_delete_files": 0,
+  "pos_delete_records": 0,
+  "pos_delete_bytes": 0,
+  "deletion_vectors": 0,
+  "dv_records": 0,
+  "dv_bytes": 0,
+  "delete_files": 199
+}

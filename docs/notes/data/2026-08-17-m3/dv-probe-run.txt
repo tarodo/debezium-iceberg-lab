@@ -1,0 +1,81 @@
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+Aug 17, 2026 11:51:50 AM org.jline.utils.Log logr
+WARNING: Unable to create a system terminal, creating a dumb terminal (enable debug logging for more information)
+[34;1m[INFO] Executing SQL from file.[0m
+
+Command history file path: /opt/flink/.flink-sql-history
+Flink SQL> -- The smallest V3 table that carries a deletion vector.
+> --
+> -- First-hour check #2 asks whether PyIceberg 0.11.1 can read a deletion vector.
+> -- The brief says not to assume either answer and to build the table by whatever
+> -- means the stand allows. This is that means: Iceberg 1.11.0 is the only
+> -- released line carrying org.apache.iceberg.DeletionVector, and its Flink sink
+> -- writes position deletes as Puffin deletion vectors when the table is V3.
+> --
+> -- The shape is chosen to force them. `id` ranges over twenty values while two
+> -- thousand rows arrive, so every key is rewritten roughly a hundred times and
+> -- most of those collisions land inside one checkpoint — which is exactly the
+> -- case an upsert writer resolves with position deletes rather than equality
+> -- deletes.
+> --
+> -- Deliberately its own namespace. Nothing else in the warehouse should acquire
+> -- a V3 table as a side effect of a probe.
+> 
+> CREATE CATALOG lake WITH (
+>   'type' = 'iceberg',
+>   'catalog-impl' = 'org.apache.iceberg.rest.RESTCatalog',
+>   'uri' = 'http://lakekeeper:8181/catalog',
+>   'warehouse' = 'lakehouse',
+>   'io-impl' = 'org.apache.iceberg.aws.s3.S3FileIO',
+>   's3.endpoint' = 'http://minio:9000',
+>   's3.path-style-access' = 'true',
+>   's3.access-key-id' = 'minio',
+>   's3.secret-access-key' = 'minio12345',
+>   'client.region' = 'local-01'
+> )[34;1m[INFO] Execute statement succeeded.[0m
+
+Flink SQL> [34;1m[INFO] Execute statement succeeded.[0m
+
+Flink SQL> [34;1m[INFO] Execute statement succeeded.[0m
+
+Flink SQL> [34;1m[INFO] Execute statement succeeded.[0m
+
+Flink SQL> [34;1m[INFO] Execute statement succeeded.[0m
+
+Flink SQL> [34;1m[INFO] Execute statement succeeded.[0m
+
+Flink SQL> 
+> CREATE TABLE lake.dvprobe.dv (
+>   id INT,
+>   v STRING,
+>   PRIMARY KEY (id) NOT ENFORCED
+> ) WITH (
+>   'format-version' = '3',
+>   'write.upsert.enabled' = 'true'
+> )[34;1m[INFO] Execute statement succeeded.[0m
+
+Flink SQL> 
+> CREATE TEMPORARY TABLE gen (
+>   id INT,
+>   v STRING
+> ) WITH (
+>   'connector' = 'datagen',
+>   'rows-per-second' = '200',
+>   'number-of-rows' = '2000',
+>   'fields.id.min' = '1',
+>   'fields.id.max' = '20',
+>   'fields.v.length' = '8'
+> )[34;1m[INFO] Execute statement succeeded.[0m
+
+Flink SQL> [34;1m[INFO] Submitting SQL update statement to the cluster...[0m
+[34;1m[INFO] SQL update statement has been successfully submitted to the cluster:[0m
+Job ID: f04f0f490a11b843c8deb7f5cdf119dd
+
+
+Flink SQL> 
+Shutting down the session...
+done.

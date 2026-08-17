@@ -1,0 +1,9 @@
+=== can PyIceberg 0.11.1 parse a deletion vector Iceberg 1.11.0 wrote? ===
+deletion vectors in manifests: 2
+  00000-0-923b3ab9-e3eb-474c-8276-072b6d73a7ed-00006.parquet  records=1380 bytes=520
+  00000-0-923b3ab9-e3eb-474c-8276-072b6d73a7ed-00003.parquet  records=580 bytes=519
+
+pyiceberg.table.puffin exports: ['BitMap', 'EMPTY_BITMAP', 'Field', 'Footer', 'FrozenBitMap', 'IcebergBaseModel', 'Literal', 'MAGIC_BYTES', 'MAX_JAVA_SIGNED', 'PROPERTY_REFERENCED_DATA_FILE', 'PuffinBlobMetadata', 'PuffinFile']
+PuffinFile parsed: True
+  blobs: 1
+   type=deletion-vector-v1 fields=[2147483645] offset=4 length=87

@@ -1,0 +1,12 @@
+=== does PyIceberg 0.11.1 contain any deletion-vector / puffin read path? ===
+pyiceberg 0.11.1 at /usr/local/lib/python3.12/site-packages/pyiceberg
+  DeletionVector         files=0 []
+  deletion_vector        files=2 ['table/puffin.py', 'table/__pycache__/puffin.cpython-312.pyc']
+  puffin                 files=7 ['manifest.py', 'table/puffin.py', 'table/__pycache__/puffin.cpython-312.pyc', 'table/metadata.py']
+  Puffin                 files=7 ['manifest.py', 'table/puffin.py', 'table/__pycache__/puffin.cpython-312.pyc', 'table/metadata.py']
+  deletion-vector        files=4 ['table/puffin.py', 'table/__pycache__/statistics.cpython-312.pyc', 'table/__pycache__/puffin.cpython-312.pyc', 'table/statistics.py']
+  content_offset         files=4 ['manifest.py', '__pycache__/manifest.cpython-312.pyc', 'catalog/rest/scan_planning.py', 'catalog/rest/__pycache__/scan_planning.cpython-312.pyc']
+  referenced_data_file   files=8 ['manifest.py', 'table/puffin.py', 'table/__pycache__/delete_file_index.cpython-312.pyc', 'table/__pycache__/puffin.cpython-312.pyc']
+
+=== DuckDB 1.5.5 on the V3 table dvprobe.dv ===
+OK count = 20

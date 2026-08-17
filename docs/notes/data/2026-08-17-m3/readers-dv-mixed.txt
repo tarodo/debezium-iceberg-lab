@@ -1,0 +1,13 @@
+=== PyIceberg 0.11.1 on dvprobe.dv (V3: 2 DVs + 2 equality-delete files) ===
+format-version: 3
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+  File "/usr/local/lib/python3.12/site-packages/pyiceberg/table/__init__.py", line 2158, in to_arrow
+    ).to_table(self.plan_files())
+               ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pyiceberg/table/__init__.py", line 2144, in plan_files
+    return self._plan_files_local()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pyiceberg/table/__init__.py", line 2114, in _plan_files_local
+    raise ValueError("PyIceberg does not yet support equality deletes: https://github.com/apache/iceberg/issues/6568")
+ValueError: PyIceberg does not yet support equality deletes: https://github.com/apache/iceberg/issues/6568
