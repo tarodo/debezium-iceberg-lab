@@ -4,6 +4,7 @@ volumes:
   minio-data:
   meta-pg-data:
   source-pg-data:
+  flink-checkpoints:
 
 services:
   postgres-meta:
@@ -23,7 +24,7 @@ services:
 
   minio:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, flinkcdc]
     command: ["server", "--console-address", ":9001", "/data"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
@@ -42,7 +43,7 @@ services:
 
   minio-init:
     image: minio/minio:RELEASE.2025-07-23T15-54-02Z
-    profiles: [core]
+    profiles: [core, flinkcdc]
     depends_on:
       minio:
         condition: service_healthy
@@ -58,7 +59,7 @@ services:
 
   lakekeeper-migrate:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, flinkcdc]
     restart: "no"
     command: ["migrate"]
     environment:
@@ -71,7 +72,7 @@ services:
 
   lakekeeper:
     image: quay.io/lakekeeper/catalog:v0.13.1
-    profiles: [core]
+    profiles: [core, flinkcdc]
     command: ["serve"]
     environment:
       LAKEKEEPER__PG_ENCRYPTION_KEY: insecure-dev-only-key
@@ -94,7 +95,7 @@ services:
 
   lakekeeper-bootstrap:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, flinkcdc]
     restart: "no"
     depends_on:
       lakekeeper:
@@ -111,7 +112,7 @@ services:
 
   lakekeeper-init-warehouse:
     image: curlimages/curl:latest
-    profiles: [core]
+    profiles: [core, flinkcdc]
     restart: "no"
     depends_on:
       lakekeeper-bootstrap:
@@ -130,7 +131,7 @@ services:
 
   postgres-source:
     image: quay.io/debezium/example-postgres:3.6
-    profiles: [core]
+    profiles: [core, flinkcdc]
     environment:
       POSTGRES_USER: ${SOURCE_PG_USER:-postgres}
       POSTGRES_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
@@ -148,7 +149,7 @@ services:
 
   datagen:
     build: ./datagen
-    profiles: [core]
+    profiles: [core, flinkcdc]
     environment:
       DATAGEN_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
       DATAGEN_INTERVAL_SECONDS: ${DATAGEN_INTERVAL_SECONDS:-2}
@@ -174,6 +175,94 @@ services:
       lakekeeper-init-warehouse:
         condition: service_completed_successfully
     restart: unless-stopped
+
+  # ---- lab: Flink CDC -> Iceberg's own reference sink (branch flink-cdc) ----
+  # Everything between source and target changes here. Debezium Server is gone;
+  # Flink CDC replaces both the decoder and the writer. The constant is the
+  # question, not the pipeline.
+  #
+  # Debezium is still in the chain, embedded in-process inside the source task —
+  # 877 io/debezium classes, unrelocated, version 1.9.8.Final. That is three
+  # major versions behind the 3.2.4 found inside RisingWave's connector node,
+  # which is why no semantic result here is called a confirmation "by
+  # construction".
+  flink-jobmanager:
+    build: ./flink-cdc
+    image: debezium-stream/flink-cdc:1.20-3.6.0
+    profiles: [flinkcdc]
+    command: jobmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        rest.address: flink-jobmanager
+        rest.bind-address: 0.0.0.0
+        taskmanager.numberOfTaskSlots: 4
+        state.backend.type: hashmap
+        state.checkpoints.dir: file:///flink-checkpoints
+        state.checkpoint-storage: filesystem
+        state.checkpoints.num-retained: 5
+        metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+        metrics.reporter.prom.port: 9251
+    volumes:
+      - flink-checkpoints:/flink-checkpoints
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/overview >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    depends_on:
+      postgres-source:
+        condition: service_healthy
+      lakekeeper-init-warehouse:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  flink-taskmanager:
+    build: ./flink-cdc
+    image: debezium-stream/flink-cdc:1.20-3.6.0
+    profiles: [flinkcdc]
+    command: taskmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        taskmanager.numberOfTaskSlots: 4
+        taskmanager.memory.process.size: ${FLINK_TM_MEMORY:-3g}
+        state.backend.type: hashmap
+        state.checkpoints.dir: file:///flink-checkpoints
+        state.checkpoint-storage: filesystem
+        metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+        metrics.reporter.prom.port: 9251
+    volumes:
+      - flink-checkpoints:/flink-checkpoints
+    depends_on:
+      flink-jobmanager:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Submits job.sql and supervises. Measurement 5 asks whether this is a
+  # long-lived service or a one-shot; it is long-lived, because a JobManager
+  # kill needs something to resubmit from the retained checkpoint.
+  flinkcdc-submitter:
+    build: ./flink-cdc
+    image: debezium-stream/flink-cdc:1.20-3.6.0
+    profiles: [flinkcdc]
+    entrypoint: ["/bin/bash", "/opt/jobs/submit-job.sh"]
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        rest.address: flink-jobmanager
+      FLINK_JOBMANAGER: flink-jobmanager:8081
+      RESUME_FROM_CHECKPOINT: ${RESUME_FROM_CHECKPOINT:-true}
+      SUBMIT_ONLY: ${SUBMIT_ONLY:-false}
+    volumes:
+      - flink-checkpoints:/flink-checkpoints
+    depends_on:
+      flink-jobmanager:
+        condition: service_healthy
+    restart: on-failure
 
   verify:
     build: ./dq
