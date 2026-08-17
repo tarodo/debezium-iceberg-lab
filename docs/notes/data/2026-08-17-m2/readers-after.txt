@@ -1,0 +1,10 @@
+=== PyIceberg 0.11.1 on ingestr.customers, AFTER the rewrite ===
+format-version: 2
+OK rows = 9816 in 0.4s
+columns: ['id', 'first_name', 'last_name', 'email', '_ingestr_loaded_at']
+
+=== DuckDB 1.5.5 — SELECT count(*), AFTER ===
+# started 12:06:00Z
+OK count = 9816 in 2.3s
+# ended 12:06:08Z
+# exit code: 0

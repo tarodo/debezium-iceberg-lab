@@ -368,6 +368,118 @@ files and 25–40 data files; each rewrite removes roughly 30 equality-delete
 files and folds the data files to one. The net is downward, which means at this
 load the treatment has margin — it is not merely keeping pace.
 
+## Measurement 2 — does the ingestr table come back? **Yes.**
+
+**The writer is stopped, and has been since 2026-08-14.** The ingestr lab ended
+three days before this branch started; nothing has written to this table since.
+This is a repair on a static table and it measures a different thing from
+measurement 1, which is why it is reported separately.
+
+### Why no reader would open it — the number behind the OOM
+
+The planner's own `ScanReport`, before anything was rewritten:
+
+```
+ScanReport{tableName=lakekeeper.ingestr.customers, snapshotId=4466458786236881483,
+  totalPlanningDuration=PT2.30144796S,
+  resultDataFiles=200,  resultDeleteFiles=19900,
+  totalDataManifests=200, totalDeleteManifests=199,
+  totalFileSizeInBytes=36675426, totalDeleteFileSizeInBytes=397799826,
+  equalityDeleteFiles=199, positionalDeleteFiles=0, dvs=0}
+  metadata={engine-version=1.20.5, iceberg-version=Apache Iceberg 1.11.0 (commit 6976e020...), engine-name=flink}
+```
+
+`resultDeleteFiles=19900` is 200 × 199: **every one of the 199 equality-delete
+files applies to every one of the 200 data files**, because an equality delete
+carries no file scoping. So the scan reads **380 MB of delete data against 35 MB
+of actual data** — a 10.8× amplification on a table whose entire footprint is
+38.6 MB.
+
+That is why DuckDB died at 7.7 GB on a 38.6 MB table. The problem was never
+size; it was that 9 816 logical rows sat behind a 200 × 199 cross-product. This
+is Yingjun Wu's "read amplification becomes severe" with an integer attached.
+
+### The repair
+
+Submitted 11:57:18Z with `MAINT_REWRITE_ALL=true`, `MAINT_PARTIAL_PROGRESS=true`.
+
+```
+11:59:15  DataFileRewritePlanner    Creating rewrite plan
+11:59:18  DataFileRewritePlanner    Rewrite plan created [... numRewrittenFiles=200, numRewrittenBytes=36675426, expectedOutputFiles=1]
+11:59:18  DataFileRewriteRunner     Rewriting files for group ... with 200 number of files
+12:04:51  DataFileRewriteRunner     Rewritten 200 files to 1 files
+12:04:57  DataFileRewriteCommitter  Successfully completed data file compaction
+12:04:58  TaskResultAggregator      TaskResult{taskIndex=0, ..., success=true, exceptions=[]}
+12:05:01  DataFileRewritePlanner    Creating rewrite plan
+12:05:01  DataFileRewriteRunner     Rewritten 1 files to 1 files
+12:05:02  DataFileRewriteCommitter  Successfully completed data file compaction
+```
+
+| | |
+|---|---|
+| planning | 2.3 s |
+| rewrite | 11:59:18 → 12:04:51, **5 min 33 s** |
+| commit | 6 s |
+| total, first attempt | **5 min 42 s** |
+| second attempt (the one leftover file) | 1 s |
+| attempts / commits / aborts | **2 / 2 / 0** |
+| TaskManager peak | 1.76 GiB of 3 GiB, ~285% CPU |
+
+### Before and after, from manifests
+
+```
+  data files                      200 -> 1          (-199)
+  equality-delete files           199 -> 0          (-199)
+  delete files total              199 -> 0          (-199)
+  records                     1595598 -> 9816       (-1585782)
+  data bytes                 36675426 -> 230447     (-36444979)
+  eq-delete bytes             3820773 -> 0          (-3820773)
+  snapshots                       200 -> 202        (+2)
+```
+
+**1 595 598 stored records collapse to 9 816 real ones.** 36.7 MB to 230 KB —
+159× smaller, and the 9 816 matches the ~9 000 logical rows the ingestr note
+said were in there.
+
+### Both readers, verbatim, after
+
+```
+=== PyIceberg 0.11.1 on ingestr.customers, AFTER the rewrite ===
+format-version: 2
+OK rows = 9816 in 0.4s
+columns: ['id', 'first_name', 'last_name', 'email', '_ingestr_loaded_at']
+
+=== DuckDB 1.5.5 — SELECT count(*), AFTER ===
+# started 12:06:00Z
+OK count = 9816 in 2.3s
+# ended 12:06:08Z
+# exit code: 0
+```
+
+Against the same two commands before the repair:
+
+| reader | before | after |
+|---|---|---|
+| PyIceberg 0.11.1 | `ValueError: PyIceberg does not yet support equality deletes` | **9 816 rows in 0.4 s** |
+| DuckDB 1.5.5 | **OOMKilled, exit 137**, 4 min 8 s, 7.7 GB | **9 816 in 2.3 s** |
+
+**The table comes back.** Both readers, the same versions that refused it,
+open it in under three seconds.
+
+### The cost, as a ratio
+
+5 minutes 42 seconds of a 3 GB TaskManager at ~285% CPU, reading 380 MB of
+delete data, to recover a table holding **nine thousand eight hundred and
+sixteen rows**.
+
+Per logical row that is roughly 35 ms of dedicated compute and 40 KB of delete
+data read. The repair is cheap in absolute terms — six minutes, once — and
+absurd in relative terms, which is the honest way to state it. It is also
+entirely avoidable: the same job running continuously against RisingWave in
+measurement 1 kept its table at one data file the whole time, for 1–2 seconds
+per rewrite. **The expensive repair is the price of not having run maintenance
+for three days**, not the price of maintenance.
+
 ## Measurement 5 — what maintenance costs the writer, and both freshness definitions
 
 Measured with the maintenance job running throughout
