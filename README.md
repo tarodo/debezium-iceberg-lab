@@ -102,6 +102,62 @@ commits in batches up to 30s (`MaxBatchSizeWait`) — fewer snapshots, larger fi
 Physical bin-packing of small parquet files and row-level dedup are not available
 in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 
+## Lab: Iceberg's own TableMaintenance (this branch)
+
+    make up-maint        # 9 services: core + risingwave, jobmanager, taskmanager, submitter
+    make rw-sql          # apply the writer's sources and sinks
+    make logs-maint      # the maintenance submitter
+    make flink-ui        # http://localhost:8081
+
+**This branch adds no transport.** The tables under test are the ones the other
+four tools already wrote; the variable is maintenance, not ingestion. A
+`RewriteDataFiles` job runs beside a live RisingWave writer.
+
+Measurements: [docs/notes/2026-08-17-flink-maintenance.md](docs/notes/2026-08-17-flink-maintenance.md).
+The headline is **11 rewrite commits out of 11 attempts with zero aborts**,
+against the Fluss chain's 6 of 45 and 0 of 22 on its hot table — so the failure
+belonged to that implementation, not to Iceberg's concurrency model. With
+maintenance running the delete-file curve **reverses**, −6.9 files/min where the
+untreated writer ran +8.2/min.
+
+Two things worth knowing before running it:
+
+- `ConvertEqualityDeletes` exists in **no released Iceberg version** (checked
+  1.10.2 and 1.11.0); it is nightly-only. The equality-delete treatment here is
+  `RewriteDataFiles`, which resolves them by rewriting the data files they apply
+  to.
+- `DeleteOrphanFiles` **finds orphans and deletes nothing** on this stand, while
+  reporting `success=true`. Lakekeeper's storage profile sets
+  `push-s3-delete-disabled: true`, so no deletion path through this catalog can
+  remove an object — which is also why the dlt run found 143 files left after a
+  "clean" `drop_table`.
+
+### One-off maintenance over any table
+
+    make maint-submit NS=ingestr TBL=customers MAINT_REWRITE_ALL=true
+    make maint-cancel
+
+Repairing `ingestr.customers` — 200 data files, 199 equality-delete files,
+1.6 M stored records — took 5 min 42 s and left 1 file, 0 deletes and 9 816 real
+rows. PyIceberg went from raising to 9 816 rows in 0.4 s; DuckDB from
+`OOMKilled` exit 137 to a count in 2.3 s.
+
+### Shared measurement instruments
+
+Both this branch and `flink-cdc` count through the same code, so their numbers
+are comparable:
+
+    make maint-count T=risingwave.customers           # file counts, from manifests
+    make maint-summary-check T=risingwave.customers   # summary next to manifests
+    make maint-curve T=risingwave.customers           # growth curve over 18 min
+    make maint-freshness T=risingwave.customers       # both freshness definitions
+    make dv-probe && make dv-read                     # a V3 table with deletion vectors
+
+`dq/delete_files.py` reads manifests, never snapshot summary properties — the
+summary reports `total-delete-files = 0` on a table carrying 314.
+`dq/freshness.py` reports snapshot age *and* end-to-end sentinel latency, which
+differ by ~2× (measured: 2.12×) and were previously mixed across the series.
+
 ## Learning failure scenarios
 
 1. **Replication lag**: `docker compose stop debezium` → in Grafana
