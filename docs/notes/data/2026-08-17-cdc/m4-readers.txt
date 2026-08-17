@@ -1,0 +1,24 @@
+=== measurement 4: both readers, per table, verbatim ===
+--- PyIceberg 0.11.1: flinkcdc.customers ---
+ValueError: PyIceberg does not yet support equality deletes: https://github.com/apache/iceberg/issues/6568
+--- DuckDB 1.5.5: flinkcdc.customers ---
+100% ▕██████████████████████████████████████▏ (00:00:04.66 elapsed)     
+OK count = 32366
+
+--- PyIceberg 0.11.1: flinkcdc.products ---
+ValueError: PyIceberg does not yet support equality deletes: https://github.com/apache/iceberg/issues/6568
+--- DuckDB 1.5.5: flinkcdc.products ---
+100% ▕██████████████████████████████████████▏ (00:00:03.15 elapsed)     
+OK count = 9
+
+--- PyIceberg 0.11.1: flinkcdc.products_on_hand ---
+ValueError: PyIceberg does not yet support equality deletes: https://github.com/apache/iceberg/issues/6568
+--- DuckDB 1.5.5: flinkcdc.products_on_hand ---
+--- PyIceberg 0.11.1: flinkcdc.products_on_hand ---
+ValueError: PyIceberg does not yet support equality deletes: https://github.com/apache/iceberg/issues/6568
+--- DuckDB 1.5.5: flinkcdc.products_on_hand ---
+OK count = 9
+--- PyIceberg 0.11.1: flinkcdc.orders ---
+ValueError: PyIceberg does not yet support equality deletes: https://github.com/apache/iceberg/issues/6568
+--- DuckDB 1.5.5: flinkcdc.orders ---
+OK count = 10892

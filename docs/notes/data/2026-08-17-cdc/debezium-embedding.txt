@@ -1,0 +1,16 @@
+=== Debezium on the RUNNING TaskManager classpath ===
+# 'Main method not found in class X' proves X loaded.
+# 'Could not find or load main class X' proves it did not.
+  io.debezium.connector.postgresql.PostgresConnector   Error: Main method not found in class io.debezium.connector.postgresql.PostgresConnector, please define the main method as:
+  io.debezium.embedded.EmbeddedEngine                  Error: Main method not found in class io.debezium.embedded.EmbeddedEngine, please define the main method as:
+  io.debezium.engine.DebeziumEngine                    Error: Main method not found in class io.debezium.engine.DebeziumEngine, please define the main method as:
+  io.debezium.util.Module                              Error: Could not find or load main class io.debezium.util.Module
+
+=== version, read from the same jar the container runs ===
+  sha256 in container vs downloaded: e3d7f91d1f56def7c5d42bd00ed6184e9362f460a2616c4d7a5e1d9ae6dc7e72
+  io/debezium/ classes                : 877
+  bundled debezium versions           :
+    debezium-api                   version=1.9.8.Final
+    debezium-embedded              version=1.9.8.Final
+    debezium-connector-postgres    version=1.9.8.Final
+    debezium-core                  version=1.9.8.Final

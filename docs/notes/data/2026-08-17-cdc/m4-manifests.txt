@@ -1,0 +1,37 @@
+=== measurement 4: delete files per table, from manifests ===
+flinkcdc.customers  (manifest-derived)
+  data files            :       31   records=64763        bytes=1,570,760
+  equality-delete files :       31   records=64799        bytes=135,003
+  position-delete files :        2   records=7            bytes=3,251
+  deletion vectors      :        0   records=0            bytes=0
+  delete files (total)  :       33
+  format-version        : v2
+  snapshots             : 31
+
+flinkcdc.products  (manifest-derived)
+  data files            :       24   records=61           bytes=35,596
+  equality-delete files :       24   records=52           bytes=10,846
+  position-delete files :        5   records=9            bytes=7,890
+  deletion vectors      :        0   records=0            bytes=0
+  delete files (total)  :       29
+  format-version        : v2
+  snapshots             : 24
+
+flinkcdc.products_on_hand  (manifest-derived)
+  data files            :       23   records=51           bytes=16,312
+  equality-delete files :       23   records=50           bytes=10,942
+  position-delete files :        1   records=1            bytes=1,566
+  deletion vectors      :        0   records=0            bytes=0
+  delete files (total)  :       24
+  format-version        : v2
+  snapshots             : 23
+
+flinkcdc.orders  (manifest-derived)
+  data files            :       24   records=21719        bytes=88,409
+  equality-delete files :       24   records=21719        bytes=40,896
+  position-delete files :        0   records=0            bytes=0
+  deletion vectors      :        0   records=0            bytes=0
+  delete files (total)  :       24
+  format-version        : v2
+  snapshots             : 24
+

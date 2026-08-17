@@ -1,0 +1,35 @@
+sentinel: 5 rows into inventory.customers -> flinkcdc.customers
+  [1/5] id=44209 visible after 30.5s
+  [2/5] id=44216 visible after 28.9s
+  [3/5] id=44224 visible after 29.5s
+  [4/5] id=44230 visible after 32.1s
+  [5/5] id=44235 visible after 27.2s
+
+snapshot-age: sampling flinkcdc.customers every 5.0s for 10.0 min
+  12:39:31 snapshot 5802838602688439921 age_at_discovery=1.4s
+  12:40:01 snapshot 2531876393400298983 age_at_discovery=1.7s
+  12:40:32 snapshot 2495897830791216933 age_at_discovery=2.6s
+  12:41:03 snapshot 4861417296718674495 age_at_discovery=3.2s
+  12:41:33 snapshot 2229388886579070800 age_at_discovery=3.5s
+  12:42:04 snapshot 4683032346019479375 age_at_discovery=4.4s
+  12:42:34 snapshot 7699197726842674774 age_at_discovery=4.9s
+  12:43:00 snapshot 5877660016723314533 age_at_discovery=0.4s
+  12:43:30 snapshot 1680966640004998555 age_at_discovery=0.7s
+  12:44:01 snapshot 7808190192574590617 age_at_discovery=1.6s
+  12:44:32 snapshot 216708530140746997 age_at_discovery=2.2s
+  12:45:02 snapshot 3893438793575214250 age_at_discovery=2.8s
+  12:45:33 snapshot 6500313372299974934 age_at_discovery=3.0s
+  12:46:03 snapshot 7538980262263611683 age_at_discovery=3.9s
+  12:46:34 snapshot 297306268348436973 age_at_discovery=4.2s
+  12:47:05 snapshot 4337232179693986301 age_at_discovery=4.1s
+  12:47:31 snapshot 9137688850464586361 age_at_discovery=1.4s
+  12:48:03 snapshot 5485244570239204409 age_at_discovery=1.8s
+  12:48:33 snapshot 670659192456754983 age_at_discovery=3.9s
+  12:49:04 snapshot 3169501177908397173 age_at_discovery=4.4s
+  12:49:35 snapshot 480492939665759826 age_at_discovery=5.0s
+
+=== flinkcdc.customers — both definitions ===
+  snapshot age        : n=119 min=0.4s p50=14.6s p90=27.6s max=30.5s mean=15.3s
+  sentinel latency    : n=5 min=27.2s p50=29.5s p90=32.1s max=32.1s mean=29.6s
+  observed commit gap : n=20 min=28.5s p50=30.0s p90=31.0s max=31.5s mean=30.0s
+  ratio sentinel/age  : 2.02x (a sawtooth predicts ~2x; this is the number the series' comparison table was missing)
