@@ -1,0 +1,21 @@
+=== were the compaction params actually stored on the sink? ===
+   commit_checkpoint_interval = '30'
+   enable_compaction = 'true'
+   compaction_interval_sec = '120'
+   compaction.type = 'files-with-delete')
+
+=== is there an Iceberg compactor node? ===
+  WORKER_TYPE_COMPACTOR  is_iceberg_compactor=false
+  WORKER_TYPE_COMPUTE_NODE  is_iceberg_compactor=(null)
+  WORKER_TYPE_FRONTEND  is_iceberg_compactor=(null)
+  WORKER_TYPE_META  is_iceberg_compactor=(null)
+
+=== any warn/error naming compaction since the sinks were created ===
+  2026-08-18T07:42:01.791415424Z  WARN      rw-standalone-meta bootstrap_recovery:recovery_attempt: risingwave_meta::manager::metadata: notify to update an existing active worker prev_worker=WorkerNode 
+  2026-08-18T07:42:02.290510049Z ERROR rw-standalone-compactor risingwave_common::telemetry::report: Telemetry post error, failed to send telemetry report, err: error sending request for url (https://te
+  2026-08-18T07:42:38.683671927Z  WARN      rw-standalone-meta bootstrap_recovery:recovery_attempt: risingwave_hummock_sdk::compaction_group::hummock_version_ext: table change log dropped due to no furt
+  2026-08-18T07:44:06.229227842Z  WARN      rw-standalone-meta bootstrap_recovery:recovery_attempt: risingwave_hummock_sdk::compaction_group::hummock_version_ext: table change log dropped due to no furt
+  2026-08-18T07:44:08.59093201Z  WARN      rw-standalone-meta bootstrap_recovery:recovery_attempt: risingwave_hummock_sdk::compaction_group::hummock_version_ext: table change log dropped due to no furth
+  2026-08-18T07:44:10.770362636Z  WARN      rw-standalone-meta bootstrap_recovery:recovery_attempt: risingwave_hummock_sdk::compaction_group::hummock_version_ext: table change log dropped due to no furt
+  2026-08-18T07:44:12.964726262Z  WARN      rw-standalone-meta risingwave_hummock_sdk::compaction_group::hummock_version_ext: table change log dropped due to no further change log at newly committed epo
+  2026-08-18T08:11:06.606668342Z  WARN rw-standalone-compactor risingwave_rpc_client::meta_client: Failed to send_heartbeat: timeout

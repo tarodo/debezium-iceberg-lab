@@ -214,6 +214,42 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # A dedicated Iceberg compactor node.
+  #
+  # single_node ships a compactor, but rw_worker_nodes shows
+  # is_iceberg_compactor=false on it: that one serves Hummock. With only that
+  # node present, `enable_compaction = true` is accepted by DDL, the parameters
+  # are stored on the sink, the meta node's Iceberg GC loop enumerates the
+  # tables -- and no compaction task ever runs. No error, no warning, no metric
+  # says so. Measured: one hour, 0 replace snapshots of 22, data files 11 -> 469.
+  #
+  # `--compactor-mode dedicated-iceberg` is the node the documentation's
+  # prerequisite means. It shares risingwave's network namespace so that the
+  # meta address the cluster advertises (127.0.0.1:5690) resolves, and shares
+  # the state-store volume because the compactor initialises Hummock on start.
+  #
+  # This is the price: 6 services -> 7, to make a documented sink parameter do
+  # anything at all.
+  risingwave-iceberg-compactor:
+    image: risingwavelabs/risingwave:v3.0.2
+    profiles: [risingwave]
+    network_mode: "service:risingwave"
+    entrypoint: ["/risingwave/bin/risingwave", "compactor"]
+    command:
+      - --compactor-mode=dedicated-iceberg
+      - --listen-addr=127.0.0.1:6661
+      - --advertise-addr=127.0.0.1:6661
+      - --prometheus-listener-addr=127.0.0.1:1261
+      - --meta-address=http://127.0.0.1:5690
+    environment:
+      RUST_LOG: info
+    volumes:
+      - rw-data:/root/.risingwave
+    depends_on:
+      risingwave:
+        condition: service_healthy
+    restart: unless-stopped
+
   verify:
     build: ./dq
     profiles: [verify]
