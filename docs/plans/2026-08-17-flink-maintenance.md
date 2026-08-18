@@ -14,8 +14,17 @@ Four tool runs produced one shared diagnosis: compaction is the load-bearing
 component nobody advertises. Fluss committed 6 rewrite attempts out of 45 and
 **zero** on the hot table across 22 consecutive snapshots. ingestr left 1.25 M
 records behind 161 equality-delete files and neither reader would open the
-table. RisingWave has no compaction path at all and grew delete files 153 → 300
-in eighteen minutes.
+table. RisingWave grew delete files 153 → 300 in eighteen minutes.
+
+> **Correction, 2026-08-18.** The clause that stood here — "RisingWave has no
+> compaction path at all" — is false, and it was inherited from two sentences in
+> `docs/notes/2026-08-14-risingwave.md` rather than from anything this branch
+> measured. RisingWave v2.7.0 shipped `files-with-delete` Iceberg compaction and
+> the stand ran v3.0.2, so the feature was in the image. It defaults to
+> `enable_compaction = false` and `risingwave/setup.sql` never set it, so the
+> 153 → 300 curve is RisingWave **with its maintenance switched off**, not
+> RisingWave without maintenance. The measurement stands; the explanation did
+> not. Re-measured on branch `risingwave-defaults`.
 
 Not one of the four labs ran an external compaction. The diagnosis is measured;
 the treatment is untested. This branch tests the treatment.
@@ -122,8 +131,11 @@ Measurements 1, 3, 4 and 5 need a writer that keeps writing. RisingWave is it:
   using the **identical** writer, interval and window, or the two curves are not
   comparable;
 - measurement 3's targets are the RisingWave and ingestr namespaces;
-- RisingWave is the one product in the series with no compaction path at all,
-  which makes it the most honest target for an external rewrite;
+- RisingWave's own compaction was off in this stand (`enable_compaction`
+  defaults to false and `setup.sql` never set it), so its tables accumulate
+  delete files untreated, which makes them an honest target for an external
+  rewrite. **This is not the same as the product having no compaction** — see
+  the correction above;
 - it costs one container.
 
 The brief explicitly drops ZooKeeper, the Fluss coordinator, the tablet server
