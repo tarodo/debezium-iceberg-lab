@@ -1,0 +1,23 @@
+2026-08-18 14:49:22,215 ERROR [io.deb.emb.asy.AsyncEmbeddedEngine] (pool-8-thread-1) Engine has failed with : 
+java.util.concurrent.ExecutionException: io.debezium.DebeziumException: The connector is trying to read change
+ stream starting at PostgresOffsetContext [sourceInfoSchema=Schema{io.debezium.connector.postgresql.Source:STR
+UCT}, sourceInfo=source_info[server='dbz'db='postgres', lsn=LSN{0/6B3F180}, txId=22067, messageType=UPDATE, la
+stCommitLsn=LSN{0/6B3F180}, timestamp=2026-08-13T18:03:44.066392Z, snapshot=FALSE, schema=, table=], lastSnaps
+hotRecord=false, lastCompletelyProcessedLsn=LSN{0/6B3F1B8}, lastCommitLsn=LSN{0/6B3F180}, streamingStoppingLsn
+=null, transactionContext=TransactionContext [currentTransactionId=null, perTableEventCount={}, totalEventCoun
+t=0], incrementalSnapshotContext=IncrementalSnapshotContext [windowOpened=false, chunkEndPosition=null, dataCo
+llectionsToSnapshot=[], lastEventKeySent=null, maximumKey=null]], but this is no longer available on the serve
+r. Reconfigure the connector to use a snapshot mode when needed.
+	at java.base/java.util.concurrent.FutureTask.report(FutureTask.java:122)
+	at java.base/java.util.concurrent.FutureTask.get(FutureTask.java:191)
+	at io.debezium.embedded.async.AsyncEmbeddedEngine.startSourceTasks(AsyncEmbeddedEngine.java:471)
+--
+Caused by: io.debezium.DebeziumException: The connector is trying to read change stream starting at PostgresOf
+fsetContext [sourceInfoSchema=Schema{io.debezium.connector.postgresql.Source:STRUCT}, sourceInfo=source_info[s
+erver='dbz'db='postgres', lsn=LSN{0/6B3F180}, txId=22067, messageType=UPDATE, lastCommitLsn=LSN{0/6B3F180}, ti
+mestamp=2026-08-13T18:03:44.066392Z, snapshot=FALSE, schema=, table=], lastSnapshotRecord=false, lastCompletel
+yProcessedLsn=LSN{0/6B3F1B8}, lastCommitLsn=LSN{0/6B3F180}, streamingStoppingLsn=null, transactionContext=Tran
+sactionContext [currentTransactionId=null, perTableEventCount={}, totalEventCount=0], incrementalSnapshotConte
+xt=IncrementalSnapshotContext [windowOpened=false, chunkEndPosition=null, dataCollectionsToSnapshot=[], lastEv
+entKeySent=null, maximumKey=null]], but this is no longer available on the server. Reconfigure the connector t
+o use a snapshot mode when needed.

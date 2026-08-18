@@ -24,3 +24,10 @@ catalog down at 14:24:14Z
   14:32:21  restart=324 kB  flush=165 kB  xmin_age=44  active=true
   14:32:51  restart=224 kB  flush=69 kB  xmin_age=29  active=true
   14:33:22  restart=346 kB  flush=191 kB  xmin_age=44  active=true
+  14:33:53  restart=197 kB  flush=37 kB  xmin_age=28  active=true
+  14:34:06  restart=240 kB  flush=80 kB  xmin_age=35  active=true
+  14:34:37  restart=397 kB  flush=237 kB  xmin_age=50  active=true
+  14:35:08  restart=248 kB  flush=50 kB  xmin_age=35  active=true
+  14:35:38  restart=375 kB  flush=178 kB  xmin_age=51  active=true
+  14:36:09  restart=267 kB  flush=110 kB  xmin_age=36  active=true
+  14:36:40  restart=335 kB  flush=179 kB  xmin_age=51  active=true
