@@ -2,6 +2,7 @@ name: debezium-stream
 
 volumes:
   minio-data:
+  survival-pg-data:
   meta-pg-data:
   source-pg-data:
 
@@ -173,6 +174,62 @@ services:
         condition: service_healthy
       lakekeeper-init-warehouse:
         condition: service_completed_successfully
+    restart: unless-stopped
+
+  # ---- source-survival: a Postgres instance this task is allowed to destroy ----
+  # Never postgres-source (5433) which every comparison lab shares. Thresholds
+  # are lowered so the wraparound chain is reachable in a lab window; the scale
+  # factors are in postgres-survival/README.md and in the note.
+  postgres-survival:
+    image: quay.io/debezium/example-postgres:3.6
+    profiles: [survival]
+    environment:
+      POSTGRES_USER: ${SOURCE_PG_USER:-postgres}
+      POSTGRES_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
+      - -c
+      - autovacuum_freeze_max_age=100000
+      - -c
+      - vacuum_freeze_min_age=10000
+      - -c
+      - vacuum_freeze_table_age=50000
+      - -c
+      - vacuum_failsafe_age=800000
+      - -c
+      - max_slot_wal_keep_size=${SURVIVAL_MAX_SLOT_WAL_KEEP_SIZE:--1}
+      - -c
+      - log_autovacuum_min_duration=0
+      - -c
+      - logging_collector=off
+    volumes:
+      - survival-pg-data:/var/lib/postgresql
+    ports:
+      # 5433 is postgres-source; 5434 is taken by an unrelated container on this
+      # host, so the survival instance takes 5435. Override with SURVIVAL_PG_PORT.
+      - "${SURVIVAL_PG_PORT:-5435}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Load for the survival instance. Same generator, same interval, its own DSN.
+  datagen-survival:
+    build: ./datagen
+    profiles: [survival]
+    environment:
+      DATAGEN_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-survival:5432/postgres
+      DATAGEN_INTERVAL_SECONDS: ${DATAGEN_INTERVAL_SECONDS:-2}
+    depends_on:
+      postgres-survival:
+        condition: service_healthy
     restart: unless-stopped
 
   verify:
