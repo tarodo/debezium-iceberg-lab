@@ -1,0 +1,8 @@
+=== A3: both readers on risingwave.customers, compaction ON ===
+--- PyIceberg 0.11.1 ---
+format-version: 2
+ValueError: PyIceberg does not yet support equality deletes: https://github.com/apache/iceberg/issues/6568
+--- DuckDB 1.5.5 ---
+OK count = 81799
+--- source ---
+42145

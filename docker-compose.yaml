@@ -234,6 +234,11 @@ services:
     image: risingwavelabs/risingwave:v3.0.2
     profiles: [risingwave]
     network_mode: "service:risingwave"
+    # Pinned for the same reason risingwave is: the license key counts cluster
+    # CPU cores, and an unpinned compactor reports the host's 10, which puts the
+    # cluster back over the 4-core limit and makes every licensed feature fail
+    # again -- including the very compaction this node exists to perform.
+    cpuset: "${RW_CPUSET:-0-3}"
     entrypoint: ["/risingwave/bin/risingwave", "compactor"]
     command:
       - --compactor-mode=dedicated-iceberg

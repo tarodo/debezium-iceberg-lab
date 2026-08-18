@@ -217,10 +217,18 @@ Worth noting for the series: the Fluss chain reached the same answer through a
 different mechanism — no in-batch dedup at all. Same result, two different
 reasons, and only lab 1's original sink gets it wrong.
 
-## 5. Delete files grow, and nothing compacts them
+## 5. Delete files grow, and nothing compacted them **in this run**
 
-RisingWave documents no automatic Iceberg compaction. Sampled every three
-minutes for eighteen minutes, counting from the manifests:
+> **Correction, 2026-08-18.** The sentence that stood here — "RisingWave
+> documents no automatic Iceberg compaction" — is false. v2.7.0 shipped
+> `files-with-delete` Iceberg compaction and this stand ran v3.0.2, so the
+> feature was in the image. `setup.sql` never set `enable_compaction`, which
+> defaults to `false`, and the host had more cores than the built-in license key
+> permits, so it could not have been enabled here anyway. **The measurement
+> below stands and is relabelled "untreated"; the explanation was wrong.**
+> Re-measured in [2026-08-18-risingwave-defaults.md](2026-08-18-risingwave-defaults.md).
+
+Sampled every three minutes for eighteen minutes, counting from the manifests:
 
 ```
 elapsed  snaps   data  eq-del  pos-del   del-bytes  read_s    rows
@@ -253,9 +261,17 @@ The samples are noisy (0.44 at one point) and eighteen minutes is a short lever,
 so the honest statement is: the trend is upward and consistent with the file
 growth, and the effect size here is too small to quote as a rate.
 
-**No compaction path was run.** RisingWave exposes none for the Iceberg sink,
-which is the finding; whether an external Trino/Spark rewrite fixes it was not
-tested.
+**No compaction path was run**, and that is a property of this run rather than
+of the product.
+
+> **Correction, 2026-08-18.** "RisingWave exposes none for the Iceberg sink" is
+> false. It exposes `enable_compaction`, off by default, licensed, and requiring
+> a compactor node started with `--compactor-mode dedicated-iceberg` that
+> `single_node` does not provide. Enabled without that node it runs nothing and
+> reports nothing. Enabled with it, the delete-file curve goes flat (−0.1/min)
+> instead of climbing (+8.2/min here) — it holds the line rather than clearing
+> the backlog, and the table stays unreadable to PyIceberg either way. Measured
+> in [2026-08-18-risingwave-defaults.md](2026-08-18-risingwave-defaults.md).
 
 ## 6. What is running now
 
@@ -311,9 +327,16 @@ DQ runner cannot be pointed at all of these stands unchanged.
 - **Snapshot-age freshness**, the definition lab 1's DQ runner uses, as opposed
   to the end-to-end sentinel latency measured above. The two are different
   quantities and only the second was taken.
-- **Whether an external compaction fixes the growth in measurement 5.**
-  RisingWave offers no compaction path for the Iceberg sink; a Trino or Spark
-  rewrite was not attempted.
+- **Whether an external compaction fixes the growth in measurement 5.** A Trino
+  or Spark rewrite was not attempted here. Both halves of this have since been
+  answered: Iceberg's own `RewriteDataFiles` clears it at −6.9 files/min
+  ([2026-08-17-flink-maintenance.md](2026-08-17-flink-maintenance.md)), and
+  RisingWave's own `enable_compaction` — which this note wrongly said did not
+  exist — holds it flat at −0.1/min
+  ([2026-08-18-risingwave-defaults.md](2026-08-18-risingwave-defaults.md)).
+  The open question was never "does RisingWave have compaction" but "does its
+  compaction resolve equality deletes". It does not: they fall but never reach
+  zero, and PyIceberg still refuses the table.
 - **A longer window for the read-latency trend.** Eighteen minutes shows the
   direction but is too short to quote a rate.
 
