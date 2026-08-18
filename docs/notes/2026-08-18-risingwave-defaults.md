@@ -19,6 +19,9 @@ of code.
 
 # Phase A — the two-hour answer
 
+A companion report covers what it cost to run this and the two conclusions it
+nearly shipped wrong: [implementation report](../reports/2026-08-18-risingwave-defaults-implementation.md).
+
 ## What the correction actually is
 
 The note said RisingWave "documents no automatic Iceberg compaction" and
