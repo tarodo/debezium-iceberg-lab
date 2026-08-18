@@ -1,0 +1,20 @@
+=== autovacuum counters on the pinned catalog tables ===
+   relname    | autovacuum_count | frozen_age 
+--------------+------------------+------------
+ pg_attribute |               17 |     900219
+ pg_class     |               17 |     900219
+ pg_index     |               17 |     900219
+ pg_type      |               17 |     900219
+(4 rows)
+
+=== M4 recovery: drop the slot and watch the horizon release ===
+  dropped at 14:17:23Z
+  dead_slot dropped
+14:17:23  max_catalog_age=900220  datfrozen_age=900220  pg_wal=64 MB  slots=0
+14:17:54  max_catalog_age=217  datfrozen_age=217  pg_wal=64 MB  slots=0
+14:18:24  max_catalog_age=232  datfrozen_age=232  pg_wal=64 MB  slots=0
+14:18:54  max_catalog_age=248  datfrozen_age=248  pg_wal=64 MB  slots=0
+14:19:25  max_catalog_age=263  datfrozen_age=263  pg_wal=64 MB  slots=0
+14:19:55  max_catalog_age=278  datfrozen_age=278  pg_wal=64 MB  slots=0
+14:20:26  max_catalog_age=293  datfrozen_age=293  pg_wal=64 MB  slots=0
+14:20:56  max_catalog_age=310  datfrozen_age=310  pg_wal=64 MB  slots=0

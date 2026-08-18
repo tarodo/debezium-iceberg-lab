@@ -1,0 +1,12 @@
+2026-08-18 14:10:40.387 UTC [744] WARNING:  bypassing nonessential maintenance of table "postgres.inventory.customers" as a failsafe after 0 index scans
+2026-08-18 14:10:40.391 UTC [744] LOG:  automatic aggressive vacuum to prevent wraparound of table "postgres.inventory.customers": index scans: 0
+	index scan bypassed by failsafe: 1 pages from table (100.00% of total) have 17 dead item identifiers
+2026-08-18 14:10:40.391 UTC [744] WARNING:  bypassing nonessential maintenance of table "postgres.inventory.spatial_ref_sys" as a failsafe after 0 index scans
+2026-08-18 14:10:40.392 UTC [744] LOG:  automatic aggressive vacuum to prevent wraparound of table "postgres.inventory.spatial_ref_sys": index scans: 0
+	index scan bypassed by failsafe: 0 pages from table (0.00% of total) have 0 dead item identifiers
+2026-08-18 14:10:40.392 UTC [744] WARNING:  bypassing nonessential maintenance of table "postgres.inventory.orders" as a failsafe after 0 index scans
+2026-08-18 14:10:40.393 UTC [744] LOG:  automatic aggressive vacuum to prevent wraparound of table "postgres.inventory.orders": index scans: 0
+	index scan bypassed by failsafe: 0 pages from table (0.00% of total) have 0 dead item identifiers
+2026-08-18 14:10:40.394 UTC [744] WARNING:  bypassing nonessential maintenance of table "postgres.inventory.products" as a failsafe after 0 index scans
+2026-08-18 14:10:40.395 UTC [744] LOG:  automatic aggressive vacuum to prevent wraparound of table "postgres.inventory.products": index scans: 0
+	index scan bypassed by failsafe: 0 pages from table (0.00% of total) have 0 dead item identifiers

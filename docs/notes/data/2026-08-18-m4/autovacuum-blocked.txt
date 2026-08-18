@@ -1,0 +1,24 @@
+=== does autovacuum run, and does it advance anything? ===
+ERROR:  column reference "relname" is ambiguous
+LINE 1: SELECT relname, n_dead_tup, autovacuum_count, last_autovacuu...
+               ^
+=== thresholds crossed ===
+ av_freeze_max | failsafe | max_catalog_age | slot_xmin_age 
+---------------+----------+-----------------+---------------
+ 100000        | 800000   |          900209 |        900209
+(1 row)
+
+=== postgres log: warning / failsafe / autovacuum lines ===
+2026-08-18 14:16:50.588 UTC [1345] HINT:  Close open transactions soon to avoid wraparound problems.
+2026-08-18 14:16:50.588 UTC [1345] WARNING:  bypassing nonessential maintenance of table "postgres.pg_toast.pg_toast_3350" as a failsafe after 0 index scans
+2026-08-18 14:16:50.588 UTC [1345] LOG:  automatic aggressive vacuum to prevent wraparound of table "postgres.pg_toast.pg_toast_3350": index scans: 0
+	index scan bypassed by failsafe: 0 pages from table (100.00% of total) have 0 dead item identifiers
+2026-08-18 14:16:50.588 UTC [1345] HINT:  Close open transactions soon to avoid wraparound problems.
+2026-08-18 14:16:50.588 UTC [1345] WARNING:  bypassing nonessential maintenance of table "postgres.pg_toast.pg_toast_6106" as a failsafe after 0 index scans
+2026-08-18 14:16:50.588 UTC [1345] LOG:  automatic aggressive vacuum to prevent wraparound of table "postgres.pg_toast.pg_toast_6106": index scans: 0
+	index scan bypassed by failsafe: 0 pages from table (100.00% of total) have 0 dead item identifiers
+2026-08-18 14:16:50.588 UTC [1345] HINT:  Close open transactions soon to avoid wraparound problems.
+2026-08-18 14:16:50.588 UTC [1345] WARNING:  bypassing nonessential maintenance of table "postgres.pg_toast.pg_toast_6100" as a failsafe after 0 index scans
+2026-08-18 14:16:50.588 UTC [1345] LOG:  automatic aggressive vacuum to prevent wraparound of table "postgres.pg_toast.pg_toast_6100": index scans: 0
+	index scan bypassed by failsafe: 0 pages from table (100.00% of total) have 0 dead item identifiers
+  (empty means Postgres logged none of these)
