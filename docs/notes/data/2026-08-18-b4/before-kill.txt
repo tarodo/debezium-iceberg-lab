@@ -1,0 +1,3 @@
+  source rows: 42900
+  exactly-once OFF             rows=42900   distinct=42900   dup=0
+  exactly-once ON (default)    rows=42899   distinct=42899   dup=0

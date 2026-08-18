@@ -1,0 +1,17 @@
+=== B1: compaction against a live stream ===
+  plans completed            : 108
+  commit / success lines     : 0
+  errors / failures          : 7
+  ValidationException        : 0
+  "Cannot commit"            : 0
+  "found new delete"         : 0
+
+  --- distinct message shapes ---
+ 108 INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: Plan completed successfully task_id=N unique_ident=X elapsed_millis=N
+  76 INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: Created plan runners for iceberg compaction task task_id=N table=risi
+  73 INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: Created plan runners for iceberg compaction task task_id=N table=risi
+  61 INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: Created plan runners for iceberg compaction task task_id=N table=risi
+  51 INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: Created plan runners for iceberg compaction task task_id=N table=rwfr
+  35 INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: No files to compact, skip the task task_id=N table=risingwave.orders
+  33 INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: Iceberg compaction plan started task_id=N plan_index=N task_type=File
+  33 INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: Iceberg compaction plan started task_id=N plan_index=N task_type=File

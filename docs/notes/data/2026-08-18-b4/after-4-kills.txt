@@ -1,0 +1,3 @@
+  source rows: 42943
+  exactly-once OFF  live_rows=42944   distinct=42944   dup=0     | manifest: data_files=65   records=43052   eq_del=50   snaps=17
+  exactly-once ON   live_rows=42945   distinct=42945   dup=0     | manifest: data_files=793  records=44055   eq_del=619  snaps=205

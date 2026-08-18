@@ -1,0 +1,14 @@
+=== B4: SIGKILL of the RisingWave container ===
+# both sinks read the same rw_customers and die at the same instant;
+# the only difference between the two target tables is is_exactly_once.
+kill at 10:43:55Z
+  killed; restarting by hand (docker kill does not trip unless-stopped)
+  frontend back at +11s
+  cdc streaming again at +11s
+=== B4: three more SIGKILLs, timed to land inside the 30s commit window ===
+  kill 1 at 10:48:15Z
+    recovered
+  kill 2 at 10:48:42Z
+    recovered
+  kill 3 at 10:49:09Z
+    recovered
