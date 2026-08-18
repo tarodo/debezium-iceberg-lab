@@ -12,6 +12,7 @@ a claim no run produced. They also stay out of the `dq_` namespace: the
 
 Requires a role that can read pg_ls_waldir() — superuser or pg_monitor.
 """
+import time
 import traceback
 
 import psycopg
@@ -39,6 +40,50 @@ G_FROZEN_AGE = Gauge(
     "src_pg_datfrozenxid_age", "age(datfrozenxid) per database", ["datname"]
 )
 G_WALSENDERS = Gauge("src_pg_walsender_count", "walsender backends in pg_stat_activity")
+G_CATALOG_FROZEN_AGE = Gauge(
+    "src_pg_catalog_relfrozenxid_age",
+    "age(relfrozenxid) of the oldest catalog relation; what a pinned catalog_xmin blocks",
+)
+G_XMIN_AGE_RATE = Gauge(
+    "src_pg_slot_catalog_xmin_age_rate",
+    "growth of a slot's catalog_xmin age per second; >0 sustained means the slot is not advancing",
+    ["slot"],
+)
+
+# Catalog relations whose freeze horizon a stalled logical slot actually pins.
+# age(datfrozenxid) per database is the aggregate and moves later.
+CATALOG_RELS = ("pg_class", "pg_attribute", "pg_type", "pg_index")
+
+CATALOG_FROZEN_SQL = """
+SELECT COALESCE(max(age(relfrozenxid)), 0) FROM pg_class
+WHERE relname = ANY(%s) AND relkind IN ('r','t','m')
+"""
+
+# Previous (timestamp, catalog_xmin age) per slot, for the rate below.
+_last_xmin: dict = {}
+
+
+def xmin_age_rate(slot: str, age: int, now: float, history: dict) -> float | None:
+    """Growth of a slot's catalog_xmin age, per second.
+
+    This is the metric that would have caught the outage earliest, and the
+    reason is that it has no reason to move when everything is healthy: a
+    transport that keeps confirming its LSN holds catalog_xmin near the current
+    transaction, so the age stays flat no matter how much load runs. A rate at
+    or near 1.0 means the horizon is standing still while the database moves --
+    which is exactly the state a dead sink puts the source in, and it shows up
+    long before WAL size or slot lag look alarming.
+
+    Returns None on the first observation, when there is no previous point."""
+    prev = history.get(slot)
+    history[slot] = (now, age)
+    if prev is None:
+        return None
+    prev_t, prev_age = prev
+    dt = now - prev_t
+    if dt <= 0:
+        return None
+    return (age - prev_age) / dt
 
 SLOTS_SQL = """
 SELECT slot_name,
@@ -65,6 +110,7 @@ def _clear():
     G_SLOT_RESTART_LAG.clear()
     G_SLOT_FLUSH_LAG.clear()
     G_SLOT_XMIN_AGE.clear()
+    G_XMIN_AGE_RATE.clear()
     G_FROZEN_AGE.clear()
 
 
@@ -81,6 +127,9 @@ def collect(pg_conn) -> None:
                 G_SLOT_FLUSH_LAG.labels(name).set(flush_lag)
             if xmin_age is not None:
                 G_SLOT_XMIN_AGE.labels(name).set(xmin_age)
+                rate = xmin_age_rate(name, xmin_age, time.time(), _last_xmin)
+                if rate is not None:
+                    G_XMIN_AGE_RATE.labels(name).set(rate)
 
         cur.execute(WAL_SQL)
         G_WAL_BYTES.set(cur.fetchone()[0])
@@ -91,6 +140,9 @@ def collect(pg_conn) -> None:
 
         cur.execute(WALSENDER_SQL)
         G_WALSENDERS.set(cur.fetchone()[0])
+
+        cur.execute(CATALOG_FROZEN_SQL, (list(CATALOG_RELS),))
+        G_CATALOG_FROZEN_AGE.set(cur.fetchone()[0])
     pg_conn.commit()
 
 

@@ -1,0 +1,15 @@
+=== after invalidation: what did the slot release? ===
+ slot_name  | active | wal_status | invalidation_reason | restart_lsn | confirmed_flush_lsn | catalog_xmin | xmin_age 
+------------+--------+------------+---------------------+-------------+---------------------+--------------+----------
+ horn2_slot | f      | lost       | wal_removed         |             | 0/57850B0           |       901332 |       46
+(1 row)
+
+=== catalog freeze horizon, now that nothing pins it ===
+ max_catalog_age | pg_wal 
+-----------------+--------
+             392 | 96 MB
+(1 row)
+
+=== postgres log: the invalidation itself ===
+2026-08-18 14:22:40.548 UTC [35] LOG:  invalidating obsolete replication slot "horn2_slot"
+  (above is what an operator would see)

@@ -1,0 +1,26 @@
+=== M2: catalog down, RisingWave (buffers internally via sink decoupling) ===
+# postgres-source is only OBSERVED here, never damaged; the destructive work
+# in M4/M5 was on postgres-survival.
+baseline 14:24:12Z
+  14:24:13  restart=514 kB  flush=213 kB  xmin_age=57  active=true
+--- stopping lakekeeper ---
+catalog down at 14:24:14Z
+  14:24:14  restart=514 kB  flush=213 kB  xmin_age=57  active=true
+  14:24:45  restart=616 kB  flush=316 kB  xmin_age=73  active=true
+  14:25:15  restart=745 kB  flush=444 kB  xmin_age=88  active=true
+  14:25:46  restart=563 kB  flush=71 kB  xmin_age=77  active=true
+  14:26:16  restart=670 kB  flush=178 kB  xmin_age=92  active=true
+  14:26:46  restart=243 kB  flush=54 kB  xmin_age=31  active=true
+  14:27:17  restart=355 kB  flush=165 kB  xmin_age=46  active=true
+  14:27:47  restart=302 kB  flush=102 kB  xmin_age=30  active=true
+  14:28:18  restart=366 kB  flush=166 kB  xmin_age=45  active=true
+  14:28:48  restart=197 kB  flush=49 kB  xmin_age=30  active=true
+  14:29:18  restart=338 kB  flush=190 kB  xmin_age=45  active=true
+  14:29:49  restart=311 kB  flush=91 kB  xmin_age=29  active=true
+  14:30:19  restart=435 kB  flush=215 kB  xmin_age=44  active=true
+  14:30:50  restart=225 kB  flush=54 kB  xmin_age=30  active=true
+  14:31:20  restart=343 kB  flush=172 kB  xmin_age=45  active=true
+  14:31:51  restart=229 kB  flush=70 kB  xmin_age=29  active=true
+  14:32:21  restart=324 kB  flush=165 kB  xmin_age=44  active=true
+  14:32:51  restart=224 kB  flush=69 kB  xmin_age=29  active=true
+  14:33:22  restart=346 kB  flush=191 kB  xmin_age=44  active=true

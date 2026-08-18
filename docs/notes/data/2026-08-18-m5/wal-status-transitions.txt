@@ -1,0 +1,12 @@
+=== M5 horn two: wal_status transitions under max_slot_wal_keep_size = 64MB ===
+14:22:35  horn2_slot  wal_status=reserved  safe_wal=72 MB  restart_lag=314 kB  conflicting=false  reason=-
+14:22:37  horn2_slot  wal_status=reserved  safe_wal=29 MB  restart_lag=44 MB  conflicting=false  reason=-
+14:22:40  horn2_slot  wal_status=lost  safe_wal=-  restart_lag=-  conflicting=false  reason=wal_removed
+14:22:42  horn2_slot  wal_status=lost  safe_wal=-  restart_lag=-  conflicting=false  reason=wal_removed
+14:22:45  horn2_slot  wal_status=lost  safe_wal=-  restart_lag=-  conflicting=false  reason=wal_removed
+14:22:46  horn2_slot  wal_status=lost  safe_wal=-  restart_lag=-  conflicting=false  reason=wal_removed
+14:22:49  horn2_slot  wal_status=lost  safe_wal=-  restart_lag=-  conflicting=false  reason=wal_removed
+14:22:50  horn2_slot  wal_status=lost  safe_wal=-  restart_lag=-  conflicting=false  reason=wal_removed
+14:22:52  horn2_slot  wal_status=lost  safe_wal=-  restart_lag=-  conflicting=false  reason=wal_removed
+--- pg_wal total ---
+96 MB
