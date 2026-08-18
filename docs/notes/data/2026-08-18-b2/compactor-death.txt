@@ -1,0 +1,8 @@
+2026-08-18T11:03:32.677862929Z ERROR risingwave_storage::hummock::compactor: Iceberg plan runner rejected - parallelism exceeds max task_id=28236 required_parallelism=14 max_parallelism=12
+2026-08-18T11:03:32.677896346Z  INFO risingwave_storage::hummock::compactor: Enqueued 0 of 1 Iceberg plan runners task_id=28236 sink_id=72 total_plans=1 enqueued_count=0
+2026-08-18T11:03:33.671089388Z ERROR risingwave_storage::hummock::compactor: Iceberg plan runner rejected - parallelism exceeds max task_id=28237 required_parallelism=16 max_parallelism=12
+2026-08-18T11:03:33.671121346Z  INFO risingwave_storage::hummock::compactor: Enqueued 0 of 1 Iceberg plan runners task_id=28237 sink_id=66 total_plans=1 enqueued_count=0
+2026-08-18T11:03:33.970260638Z ERROR risingwave_storage::hummock::compactor: Iceberg plan runner rejected - parallelism exceeds max task_id=28238 required_parallelism=16 max_parallelism=12
+2026-08-18T11:03:33.970273971Z  INFO risingwave_storage::hummock::compactor: Enqueued 0 of 1 Iceberg plan runners task_id=28238 sink_id=84 total_plans=1 enqueued_count=0
+2026-08-18T11:06:52.977975041Z  WARN risingwave_common_service::observer_manager: Stream of notification terminated.
+2026-08-18T11:06:52.978828875Z ERROR risingwave_rpc_client::meta_client: worker expired Invalid worker: 6, worker not found

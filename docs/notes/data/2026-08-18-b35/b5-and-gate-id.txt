@@ -1,0 +1,18 @@
+=== which sink is 90? ===
+66 = s_customers
+69 = s_products
+72 = s_products_on_hand
+75 = s_orders
+90 = s_gate
+
+=== elapsed growth on the blocked commit ===
+committing elapsed=756.602474011s sink_id=90
+committing elapsed=761.604638014s sink_id=90
+committing elapsed=766.610806933s sink_id=90
+committing elapsed=771.614117893s sink_id=90
+
+=== B5: did snapshot expiration or manifest rewrite do anything? ===
+  (empty above means neither logged anything)
+
+=== S3 delete permission, the wall flink-maintenance hit ===
+  push-s3-delete-disabled: True

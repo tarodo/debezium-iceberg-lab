@@ -1,0 +1,30 @@
+=== does RisingWave consider the blocked sink healthy? ===
+--------+-------------------
+ s_gate | SINK_TYPE_RETRACT
+(1 row)
+
+--- streaming job state ---
+Caused by these errors (recent errors listed first):
+  1: Failed to bind expression: name
+  2: internal error: Ambiguous column name: name
+
+
+=== what the logs say about the gate ===
+2026-08-18T13:37:42.485620167Z  WARN      rw-standalone-meta risingwave_meta::manager::iceberg_compaction::schedule: Iceberg compaction task reported failure sink_id=66 task_id=32163 error_m
+2026-08-18T13:37:43.411719542Z  WARN      rw-standalone-meta risingwave_meta::manager::sink_coordination::coordinator_worker: committing elapsed=726.510499664s sink_id=90
+2026-08-18T13:37:47.559111127Z  WARN      rw-standalone-meta risingwave_meta::manager::iceberg_compaction::schedule: Iceberg compaction task reported failure sink_id=66 task_id=32165 error_m
+2026-08-18T13:37:48.493055628Z  WARN      rw-standalone-meta risingwave_meta::manager::sink_coordination::coordinator_worker: committing elapsed=731.591840958s sink_id=90
+2026-08-18T13:37:52.581153005Z  WARN      rw-standalone-meta risingwave_meta::manager::iceberg_compaction::schedule: Iceberg compaction task reported failure sink_id=66 task_id=32166 error_m
+2026-08-18T13:37:53.495324463Z  WARN      rw-standalone-meta risingwave_meta::manager::sink_coordination::coordinator_worker: committing elapsed=736.594106336s sink_id=90
+2026-08-18T13:37:57.43645434Z  WARN      rw-standalone-meta risingwave_meta::manager::iceberg_compaction::schedule: Iceberg compaction task reported failure sink_id=66 task_id=32167 error_me
+2026-08-18T13:37:58.497824799Z  WARN      rw-standalone-meta risingwave_meta::manager::sink_coordination::coordinator_worker: committing elapsed=741.59660338s sink_id=90
+2026-08-18T13:38:02.453817718Z  WARN      rw-standalone-meta risingwave_meta::manager::iceberg_compaction::schedule: Iceberg compaction task reported failure sink_id=66 task_id=32168 error_m
+2026-08-18T13:38:03.387646468Z ERROR  rw-standalone-frontend handle_query{mode="simple query" session_id=16 sql=SELECT name, job_status FROM rw_catalog.rw_streaming_jobs AS j JOIN rw_sinks A
+
+=== compactor view of rwgate ===
+2026-08-18T13:36:42.851076083Z  INFO risingwave_connector::connector_common::iceberg::jni_catalog: Table metadata location of rwgate.customers is s3://warehouse/lakehouse/01a01509-d54e-70d1-
+2026-08-18T13:36:42.863681292Z  INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: No files to compact, skip the task task_id=32086 table=rwgate.custo
+2026-08-18T13:37:12.56546725Z  INFO risingwave_connector::connector_common::iceberg::jni_catalog: Table metadata location of rwgate.customers is s3://warehouse/lakehouse/01a01509-d54e-70d1-b
+2026-08-18T13:37:12.585487792Z  INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: No files to compact, skip the task task_id=32157 table=rwgate.custo
+2026-08-18T13:37:42.4852845Z  INFO risingwave_connector::connector_common::iceberg::jni_catalog: Table metadata location of rwgate.customers is s3://warehouse/lakehouse/01a01509-d54e-70d1-bf
+2026-08-18T13:37:42.4929495Z  INFO risingwave_storage::hummock::compactor::iceberg_compaction::iceberg_compactor_runner: No files to compact, skip the task task_id=32164 table=rwgate.custome

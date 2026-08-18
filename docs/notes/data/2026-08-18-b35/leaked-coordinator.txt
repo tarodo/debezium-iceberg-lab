@@ -1,0 +1,3 @@
+committing elapsed=1284.934360127s sink_id=90
+committing elapsed=1289.937241296s sink_id=90
+committing elapsed=1294.940148424s sink_id=90

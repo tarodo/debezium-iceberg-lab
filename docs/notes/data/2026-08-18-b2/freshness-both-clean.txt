@@ -1,0 +1,35 @@
+sentinel: 5 rows into inventory.customers -> risingwave.customers
+  [1/5] id=58688 visible after 24.7s
+  [2/5] id=58695 visible after 30.3s
+  [3/5] id=58702 visible after 29.0s
+  [4/5] id=58710 visible after 28.3s
+  [5/5] id=58718 visible after 29.9s
+
+snapshot-age: sampling risingwave.customers every 5.0s for 10.0 min
+  13:06:18 snapshot 2990344714757197216 age_at_discovery=5.6s
+  13:06:49 snapshot 5973560869945459654 age_at_discovery=4.8s
+  13:07:15 snapshot 7854647624693476696 age_at_discovery=0.6s
+  13:07:46 snapshot 1840677643075953 age_at_discovery=1.3s
+  13:08:18 snapshot 5268230295910816708 age_at_discovery=2.4s
+  13:08:49 snapshot 9180384964782976404 age_at_discovery=3.2s
+  13:09:19 snapshot 5029860658458733621 age_at_discovery=4.0s
+  13:09:50 snapshot 7820968197182625932 age_at_discovery=4.9s
+  13:10:16 snapshot 2465485436665661197 age_at_discovery=0.6s
+  13:10:47 snapshot 2840806553859673249 age_at_discovery=1.8s
+  13:11:18 snapshot 3061753672458016004 age_at_discovery=2.9s
+  13:11:50 snapshot 8231370981148988973 age_at_discovery=3.6s
+  13:12:21 snapshot 2909322491717582422 age_at_discovery=4.5s
+  13:12:47 snapshot 4478020664876951567 age_at_discovery=1.1s
+  13:13:18 snapshot 1316187599974437918 age_at_discovery=2.7s
+  13:13:49 snapshot 4919842813639605143 age_at_discovery=3.6s
+  13:14:20 snapshot 3826570462694682045 age_at_discovery=4.0s
+  13:14:51 snapshot 8354032384639139769 age_at_discovery=5.3s
+  13:15:17 snapshot 5895931870023478545 age_at_discovery=1.1s
+  13:15:48 snapshot 8875045077538982621 age_at_discovery=1.9s
+  13:16:19 snapshot 622267928912207606 age_at_discovery=2.8s
+
+=== risingwave.customers — both definitions ===
+  snapshot age        : n=117 min=0.6s p50=15.3s p90=27.3s max=31.3s mean=15.3s
+  sentinel latency    : n=5 min=24.7s p50=29.0s p90=30.3s max=30.3s mean=28.4s
+  observed commit gap : n=20 min=29.5s p50=30.1s p90=30.6s max=31.6s mean=30.1s
+  ratio sentinel/age  : 1.89x (a sawtooth predicts ~2x; this is the number the series' comparison table was missing)

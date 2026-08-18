@@ -1,0 +1,6 @@
+compactor alive at start: running
+window start 13:03:53Z
+window end 13:16:20Z
+compactor alive at end: running exit=0
+iceberg compactor registered: 1
+plans completed during window: 0

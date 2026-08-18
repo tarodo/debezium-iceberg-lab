@@ -1,2 +1,23 @@
 sentinel: 5 rows into inventory.customers -> risingwave.customers
   [1/5] id=58443 visible after 19.3s
+  [2/5] id=58448 visible after 55.3s
+  [3/5] id=58455 visible after 127.7s
+  [4/5] id=58459 visible after 46.0s
+  [5/5] id=58467 visible after 34.5s
+
+snapshot-age: sampling risingwave.customers every 5.0s for 10.0 min
+  10:57:38 snapshot 2959254447027855612 age_at_discovery=26.4s
+  10:58:57 snapshot 5515704212157797927 age_at_discovery=13.8s
+  10:59:49 snapshot 1061080587111252232 age_at_discovery=2.0s
+  11:00:42 snapshot 275317421438578986 age_at_discovery=4.1s
+  11:01:23 snapshot 4058005604874767292 age_at_discovery=0.3s
+  11:01:56 snapshot 1958264862420424913 age_at_discovery=3.5s
+  11:02:28 snapshot 2019921356214250205 age_at_discovery=4.4s
+  11:03:15 snapshot 3124862350057073675 age_at_discovery=5.5s
+  11:07:12 snapshot 6696276236251748325 age_at_discovery=3.2s
+
+=== risingwave.customers — both definitions ===
+  snapshot age        : n=51 min=0.3s p50=22.4s p90=60.5s max=237.7s mean=37.1s
+  sentinel latency    : n=5 min=19.3s p50=46.0s p90=127.7s max=127.7s mean=56.6s
+  observed commit gap : n=8 min=29.8s p50=48.3s p90=239.8s max=239.8s mean=74.7s
+  ratio sentinel/age  : 2.05x (a sawtooth predicts ~2x; this is the number the series' comparison table was missing)

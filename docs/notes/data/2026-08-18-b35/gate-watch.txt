@@ -1,0 +1,15 @@
+=== B3: snapshot count against compaction.max_snapshots_num = 5 ===
+  13:22:58  snaps=0    data=0    eq=0    rec=0
+  13:24:01  snaps=2    data=7    eq=3    rec=43307
+  13:25:03  snaps=4    data=15   eq=9    rec=43327
+  13:26:06  snaps=5    data=19   eq=11   rec=43340
+  13:27:09  snaps=5    data=19   eq=11   rec=43340
+  13:28:12  snaps=5    data=19   eq=11   rec=43340
+  13:29:14  snaps=5    data=19   eq=11   rec=43340
+  13:30:18  snaps=5    data=19   eq=11   rec=43340
+  13:31:21  snaps=5    data=19   eq=11   rec=43340
+  13:32:24  snaps=5    data=19   eq=11   rec=43340
+  13:33:26  snaps=5    data=19   eq=11   rec=43340
+  13:34:29  snaps=5    data=19   eq=11   rec=43340
+  13:35:32  snaps=5    data=19   eq=11   rec=43340
+  13:36:35  snaps=5    data=19   eq=11   rec=43340

@@ -1,0 +1,2 @@
+debezium-stream-risingwave-1  cpu=17.37%  mem=1.073GiB / 7.654GiB
+debezium-stream-risingwave-iceberg-compactor-1  cpu=0.00%  mem=0B / 0B

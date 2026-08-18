@@ -1,0 +1,4 @@
+=== B5 + B3: expiration, manifest rewrite, and the write-stop snapshot gate ===
+--- defaults: enable_snapshot_expiration=false, enable_manifest_rewrite=false,
+---           compaction.max_snapshots_num=1000. Gate lowered to 5 to reach it in a lab window.
+CREATE_SINK

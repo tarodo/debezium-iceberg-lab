@@ -234,10 +234,13 @@ services:
     image: risingwavelabs/risingwave:v3.0.2
     profiles: [risingwave]
     network_mode: "service:risingwave"
-    # Pinned for the same reason risingwave is: the license key counts cluster
-    # CPU cores, and an unpinned compactor reports the host's 10, which puts the
-    # cluster back over the 4-core limit and makes every licensed feature fail
-    # again -- including the very compaction this node exists to perform.
+    # Pinned so the cluster stays inside the licence's 4-core limit; an unpinned
+    # compactor reports the host's 10 and every CREATE SINK with
+    # enable_compaction fails validation again. It does NOT change this node's
+    # capacity: max_parallelism is 12 pinned or unpinned. What exceeds that
+    # budget is the number of sinks being compacted concurrently -- with seven
+    # sinks the scheduled tasks needed 16 and every one was rejected, with four
+    # they fit. See the note; the rejection is silent at the sink.
     cpuset: "${RW_CPUSET:-0-3}"
     entrypoint: ["/risingwave/bin/risingwave", "compactor"]
     command:
