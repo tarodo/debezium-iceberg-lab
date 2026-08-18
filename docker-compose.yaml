@@ -185,6 +185,15 @@ services:
     image: risingwavelabs/risingwave:v3.0.2
     profiles: [risingwave]
     command: single_node
+    # Iceberg compaction is a licensed feature. The built-in license key is
+    # effective only up to 4 CPU cores, and this host has 10, so every licensed
+    # feature -- including rw_test_paid_tier() -- fails DDL validation with
+    #   feature IcebergCompaction is not available due to license error
+    #   ... the CPU core in the cluster (10) exceeds the maximum allowed (4)
+    # cpuset pins the container to 4 cores so the built-in key becomes
+    # effective. This changes the machine the numbers were taken on, and the
+    # note says so next to every timing figure.
+    cpuset: "${RW_CPUSET:-0-3}"
     environment:
       RUST_LOG: info
     volumes:

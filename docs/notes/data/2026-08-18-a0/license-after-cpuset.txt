@@ -1,0 +1,6 @@
+=== license effective now? ===
+t
+
+=== objects surviving the restart ===
+source: pg_source
+table: rw_customers

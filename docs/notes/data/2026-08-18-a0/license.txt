@@ -1,0 +1,29 @@
+=== license state ===
+ id |   host    | port |           type           |  state  | parallelism | is_streaming | is_serving | internal_rpc_host_addr | rw_version | system_total_memory_bytes | system_total_cpu_cores |        started_at         | resource_group | is_iceberg_compactor 
+----+-----------+------+--------------------------+---------+-------------+--------------+------------+------------------------+------------+---------------------------+------------------------+---------------------------+----------------+----------------------
+  2 | 127.0.0.1 | 5688 | WORKER_TYPE_COMPUTE_NODE | RUNNING |          10 | t            | t          |                        | 3.0.2      |                8217968640 |                     10 | 2026-08-18 07:40:06+00:00 | default        | 
+(1 row)
+
+--- paid tier / license system function ---
+  $ SELECT rw_test_paid_tier();
+    ERROR:  Failed to run the query
+    
+    Caused by these errors (recent errors listed first):
+      1: Expr error
+      2: error while evaluating expression `test_paid_tier()`
+      3: feature TestDummy is not available due to license error
+      4: a valid license key is set, but it is currently not effective because the CPU core in the cluster (10) exceeds the maximum allowed by the license key (4); consider removing some nodes or acquiring a new license key with a higher limit
+    
+  $ SHOW parameters;
+    barrier_interval_ms|1000|The interval of periodic barrier.|t
+    checkpoint_frequency|1|There will be a checkpoint for every n barriers.|t
+    sstable_size_mb|256|Target size of the Sstable.|f
+    parallel_compact_size_mb|512|The size of parallel task for one compact/flush job.|f
+    block_size_kb|64|Size of each block in bytes in SST.|f
+    bloom_false_positive|0.001|False positive probability of bloom filter.|f
+    state_store|hummock+fs:///root/.risingwave/state_store|URL for the state store|f
+    data_directory|hummock_001|Remote directory for storing data and metadata objects.|f
+    backup_storage_url|fs:///root/.risingwave/state_store|Remote storage url for storing snapshots.|t
+    backup_storage_directory|hummock_001/backup|Remote directory for storing snapshots.|t
+    max_concurrent_creating_streaming_jobs|1|Max number of concurrent creating streaming jobs.|t
+    pause_on_next_bootstrap|false|Whether to pause all data sources on next bootstrap.|t

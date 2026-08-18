@@ -1,0 +1,11 @@
+=== A0 probe: is enable_compaction accepted at DDL time? ===
+ERROR:  Failed to run the query
+
+Caused by these errors (recent errors listed first):
+  1: gRPC request to meta service (call `/ddl_service.DdlService/CreateSink`) failed: Internal error
+  2: failed to validate sink
+  3: feature IcebergCompaction is not available due to license error
+  4: a valid license key is set, but it is currently not effective because the CPU core in the cluster (10) exceeds the maximum allowed by the license key (4); consider removing some nodes or acquiring a new license key with a higher limit
+
+=== A0: sink with enable_compaction after the cpuset pin ===
+CREATE_SINK

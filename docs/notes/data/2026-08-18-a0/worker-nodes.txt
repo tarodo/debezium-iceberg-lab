@@ -1,0 +1,9 @@
+=== A0: worker nodes in single_node ===
+ id |   host    | port |           type           |  state  | parallelism | is_streaming | is_serving | internal_rpc_host_addr | rw_version | system_total_memory_bytes | system_total_cpu_cores |        started_at         | resource_group | is_iceberg_compactor 
+----+-----------+------+--------------------------+---------+-------------+--------------+------------+------------------------+------------+---------------------------+------------------------+---------------------------+----------------+----------------------
+  0 | 127.0.0.1 | 5690 | WORKER_TYPE_META         | RUNNING |             |              |            |                        | 3.0.2      |                8217968640 |                     10 | 2026-08-18 07:40:05+00:00 |                | 
+  1 | 127.0.0.1 | 6660 | WORKER_TYPE_COMPACTOR    | RUNNING |          30 |              |            |                        | 3.0.2      |                8217968640 |                     10 | 2026-08-18 07:40:06+00:00 |                | f
+  2 | 127.0.0.1 | 5688 | WORKER_TYPE_COMPUTE_NODE | RUNNING |          10 | t            | t          |                        | 3.0.2      |                8217968640 |                     10 | 2026-08-18 07:40:06+00:00 | default        | 
+  3 | 0.0.0.0   | 4566 | WORKER_TYPE_FRONTEND     | RUNNING |             |              |            | 0.0.0.0:6786           | 3.0.2      |                8217968640 |                     10 | 2026-08-18 07:40:06+00:00 |                | 
+(4 rows)
+
