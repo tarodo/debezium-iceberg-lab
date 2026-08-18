@@ -11,6 +11,10 @@ objection the series has received. **Egor Kuts**, under the 2026-08-06 post:
 > another hand if you set max keep bytes size, you would need to resnapshot
 > everything. Kafka is a super reliable buffer to address this problem.
 
+A companion report covers what it cost to run this, which part of the brief
+turned out unreachable, and why a measurement was abandoned:
+[implementation report](../reports/2026-08-18-source-survival-implementation.md).
+
 ## What this run establishes
 
 | | answer |
