@@ -1,0 +1,6 @@
+2026-08-19T09:36:42Z cell start: stop lakekeeper for 10 min after 60s, watch 4 min after, interval 10s
+2026-08-19T09:37:43Z stopping lakekeeper
+2026-08-19T09:37:48Z lakekeeper down
+2026-08-19T09:47:48Z starting lakekeeper
+2026-08-19T09:47:51Z lakekeeper back
+2026-08-19T09:52:09Z cell end

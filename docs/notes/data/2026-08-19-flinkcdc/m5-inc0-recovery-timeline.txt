@@ -1,0 +1,8 @@
+catalog down 10:31:56Z, back 10:41:58Z
+last completed checkpoint before the lake returned: #20 at 10:31:59Z (+4s after down)
+job RUNNING again +59s; restarts=19, counts={'restored': 76, 'total': 36, 'in_progress': 0, 'completed': 20, 'failed': 16}
+slot                        peak flush  peak xmin     active  flush<300kB   xmin<60   (seconds after the lake returned)
+flinkcdc_customers              1.78MB        345       +59s         +79s     +110s
+flinkcdc_orders                 1.77MB        345       +59s         +79s     +110s
+flinkcdc_products               1.77MB        345       +59s         +79s     +110s
+flinkcdc_products_on_hand       1.77MB        345       +59s         +79s     +110s

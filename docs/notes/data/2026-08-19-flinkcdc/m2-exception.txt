@@ -1,0 +1,18 @@
+=== M2: the exception that fails the job while the catalog is down (REST /jobs/<id>/exceptions, newest entry, verbatim head) ===
+timestamp 2026-08-19T09:38:46Z task IcebergFilesCommitter -> IcebergSink lake.flinkcdc_survival.products: Writer (1/1) - execution #3
+org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+	at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:362)
+	at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:299)
+	at org.apache.iceberg.rest.BaseHTTPClient.get(BaseHTTPClient.java:77)
+	at org.apache.iceberg.rest.RESTSessionCatalog.fetchConfig(RESTSessionCatalog.java:1337)
+	at org.apache.iceberg.rest.RESTSessionCatalog.initialize(RESTSessionCatalog.java:211)
+	at org.apache.iceberg.rest.RESTCatalog.initialize(RESTCatalog.java:96)
+	at org.apache.iceberg.CatalogUtil.loadCatalog(CatalogUtil.java:295)
+	at org.apache.iceberg.flink.CatalogLoader$CustomCatalogLoader.loadCatalog(CatalogLoader.java:201)
+	at org.apache.iceberg.flink.TableLoader$CatalogTableLoader.open(TableLoader.java:122)
+	at org.apache.iceberg.flink.sink.IcebergFilesCommitter.initializeState(IcebergFilesCommitter.java:149)
+	at org.apache.flink.streaming.api.operators.StreamOperatorStateHandler.initializeOperatorState(StreamOperatorStateHandler.java:147)
+	at org.apache.flink.streaming.api.operators.AbstractStreamOperator.initializeState(AbstractStreamOperator.java:294)
+	at org.apache.flink.streaming.runtime.tasks.RegularOperatorChain.initializeStateAndOpenOperators(RegularOperatorChain.java:106)
+...
+Caused by: java.net.UnknownHostException: lakekeeper

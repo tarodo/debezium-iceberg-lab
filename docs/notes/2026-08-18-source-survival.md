@@ -23,6 +23,7 @@ turned out unreachable, and why a measurement was abandoned:
 | **The refusal itself** | **Not reachable on this stand**, and not faked. The stop limit is not configurable and needs ~2.1 × 10⁹ XIDs. Arithmetic below |
 | **Horn two** — the `max_slot_wal_keep_size` trade | **Worse than described.** Not a slide through warning stages: `reserved → lost` in one step, five seconds, one log line |
 | **The third option Egor's dilemma does not name** | **Measured.** A transport that buffers internally keeps the slot advancing through a ten-minute catalog outage with no source-side harm at all |
+| **The transport whose docs point the other way — Flink CDC** (2026-08-19, [its own note](2026-08-19-flink-cdc-source.md)) | **The chain is real, measured end to end.** Checkpoints stopped completing 15 s into a ten-minute catalog outage and all four slots stopped with them; `catalog_xmin` age climbed 20 → ~400 at the generator's rate. Self-healing afterwards, 0 duplicates — but three of four slots took 3½ minutes to clear |
 | **Recovery** | Dropping the slot released 900 000 of accumulated freeze age in **31 seconds** |
 
 ## This task breaks the series contract, on purpose
@@ -258,6 +259,46 @@ what `is_exactly_once` depends on.
 The honest limit: ten minutes is the longest cell run. The 1-hour and 4-hour
 cells are unanswered, below.
 
+### Flink CDC, catalog down for ten minutes — the other answer
+
+Run on 2026-08-19 with the same procedure, the same interval and the same
+generator, on `postgres-survival` rather than `postgres-source` (the shared
+source's four-slot budget was held by RisingWave's live `rw_slot`; the
+deviation and its consequences are in
+[the Flink CDC note](2026-08-19-flink-cdc-source.md)). One process sampled the
+Flink checkpoints and the four slots in the same tick:
+
+```
+09:37:17  RUNNING     cp ok=27  last=#27@09:36:57    customers f=65k  x=16 A   orders f=97k  x=36 A   products f=57k  x=36 A   poh f=84k  x=16 A
+          --- 09:37:48Z lakekeeper stopped ---
+09:38:07  RESTARTING  cp ok=29  last=#29@09:38:02    customers f=20k  x=11 A   orders f=58k  x=39 A   products f=20k  x=11 A   poh f=110k x=29 A
+09:42:49  RESTARTING  cp ok=29  restarts=12          customers f=710k x=148 -  orders f=749k x=157 -  products f=711k x=148 -  poh f=801k x=166 -
+09:47:24  RESTARTING  cp ok=29  restarts=17          customers f=1.4M x=286 -  orders f=1.5M x=295 -  products f=1.4M x=286 -  poh f=1.5M x=304 -
+          --- 09:47:51Z lakekeeper back ---
+09:49:26  RUNNING     cp ok=30  last=#30@09:49:11    customers f=1.6M x=347 -  orders f=1.7M x=356 -  products f=20k  x=337 A  poh f=1.7M x=365 -
+09:51:58  RUNNING     cp ok=35  last=#35@09:51:41    customers f=84k  x=21 A   orders f=167k x=31 A   products f=155k x=21 A   poh f=105k x=21 A
+```
+
+**Checkpoints stopped completing fifteen seconds after the catalog went down,
+and the slots stopped with them.** The one checkpoint already in flight
+completed, every slot confirmed its LSN on it, the Iceberg commit that follows
+a completed checkpoint then failed (`UnknownHostException: lakekeeper`), and
+from there the job restarted 18 times in ten minutes without ever reaching a
+state a checkpoint could be triggered in. `catalog_xmin` age climbed on all
+four slots at the generator's transaction rate — the regime measurement 8's
+rate metric calls pegged — from ~20 to 357–412.
+
+**Time-to-first-harm for Flink CDC under a catalog outage: 15 seconds, on all
+four slots.** RisingWave's, above: none observed at ten minutes. The two
+transports sit at the two ends of the mechanism this task was built to
+measure, and both numbers are now measured rather than read off a design.
+
+The rest — recovery without operator action and with 0 duplicate live rows,
+three of four slots idle for 110 s while Flink reported RUNNING, the healthy
+cost per slot against RisingWave's 29–51, the `scan.lsn-commit` delay knob on
+the path where it exists, and the four-slot multiplier — is in the Flink CDC
+note.
+
 ### Lab 1's Debezium Server could not be measured, and the reason is the finding
 
 The other extreme — the transport whose own note records offsets confirmed
@@ -308,7 +349,7 @@ are labelled.
 |---|---|---|---|---|
 | **RisingWave** | 1 (`rw_slot`) | **before** the lake commit, buffered internally | **yes — 10 min catalog outage, no harm** | **measured, this run** |
 | lab 1 Debezium Server | 1 | after the Iceberg commit | **unanswered** | could not start; verbatim above |
-| Flink CDC | **4 — one per table** | on checkpoint | unanswered | slot count measured on `flink-cdc` |
+| **Flink CDC** | **4 — one per table** | on checkpoint completion, and the Iceberg commit comes *after* that | **no — stopped 15 s into a 10 min catalog outage, all four slots; `catalog_xmin` age 20 → ~400** | **measured 2026-08-19, on `postgres-survival`**: [the Flink CDC note](2026-08-19-flink-cdc-source.md) |
 | Fluss chain | 1 | after tiering | unanswered | not run here |
 | dlt replication | 1, left `active=f` between runs | per run | unanswered | prior branches |
 | **dlt cursor / ingestr SQL** | **none** | n/a | **structurally immune** | inspection: no slot exists for them |
@@ -383,11 +424,16 @@ the stale-offset problem first.
   needs ~2.1 × 10⁹ XIDs. Condition: tens of hours of synthetic burn, or a
   pre-aged cluster.
 - **The 1-hour and 4-hour outage cells.** Only 1-minute and 10-minute cells were
-  run. Condition: wall-clock time; the instrument and procedure are committed
-  and unchanged.
+  run, for RisingWave and for Flink CDC. Condition: wall-clock time; the
+  instrument and procedure are committed and unchanged. For Flink CDC the
+  brief's own rule skipped the hour once the ten minutes showed harm.
 - **The object-store-down, refusing-writes and slow-not-dead outage kinds.**
   Only catalog-down was run. Condition: the same cells with `minio` stopped,
-  with its credentials revoked, and with latency injected.
+  with its credentials revoked, and with latency injected. For Flink CDC the
+  MinIO kind is expected to be worse, not better: the checkpoint's own writes
+  go there, so it would fail the checkpoint itself and remove even the
+  fifteen-second grace the catalog kind showed
+  ([`flink-cdc/outage-cell.sh minio ...`](../../flink-cdc/outage-cell.sh)).
 - **Measurement 2 against lab 1's Debezium Server**, and measurement 3
   (how much a transport can absorb before the slot stops). Condition: a
   connector whose offset is inside the retained WAL.
@@ -411,6 +457,12 @@ the stale-offset problem first.
    confined to `postgres-survival`.
 5. **Lab 1's Debezium Server was started and stopped again** after 35 failed
    restarts. It wrote nothing and took no slot.
+6. **The Flink CDC cell (2026-08-19) ran on `postgres-survival`, not
+   `postgres-source`.** The shared source ships `max_replication_slots = 4`,
+   Flink CDC needs all four, and RisingWave's `rw_slot` was live on it. The
+   instance was returned to stock `max_slot_wal_keep_size = -1` first and its
+   lowered freeze thresholds play no part at ten minutes of outage. Detail in
+   [the Flink CDC note](2026-08-19-flink-cdc-source.md).
 
 ## Credit
 

@@ -1,0 +1,10 @@
+=== M4: rows after the catalog outage (catalog back 09:47:51Z, all four slots back in band by 09:51:41Z) ===
+at 09:53:21Z
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers              6905     6902      6902     0         32  09:53:11
+products                  9        9         9     0         31  09:53:11
+products_on_hand          9        9         9     0         25  09:52:11
+orders                 2264     2264      2264     0         31  09:53:11
+
+=== job, checkpoints and slots now ===
+09:53:30  job=RUNNING cp ok=38 fail=20 inprog=0 restarts=18 last=#38@09:53:11 0.5s  customers f=53k x=16 A | orders f=58k x=16 A | products f=95k x=46 A | products_on_hand f=215k x=46 A  wal=256M relfrozen=24341

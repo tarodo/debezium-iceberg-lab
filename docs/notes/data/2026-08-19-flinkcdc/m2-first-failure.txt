@@ -1,0 +1,22 @@
+=== M2: the first failure, taskmanager log, verbatim (catalog stopped 09:37:48Z) ===
+2026-08-19 09:38:03,708 INFO  org.apache.iceberg.flink.sink.IcebergFilesCommitter          [] - Checkpoint 29 completed. Attempting commit.
+2026-08-19 09:38:03,743 INFO  org.apache.iceberg.flink.sink.IcebergFilesCommitter          [] - Checkpoint 29 completed. Attempting commit.
+2026-08-19 09:38:03,703 INFO  org.apache.iceberg.flink.sink.IcebergFilesCommitter          [] - Checkpoint 29 completed. Attempting commit.
+2026-08-19 09:38:03,738 INFO  org.apache.iceberg.flink.sink.IcebergFilesCommitter          [] - Checkpoint 29 completed. Attempting commit.
+2026-08-19 09:38:03,804 INFO  org.apache.iceberg.flink.sink.IcebergFilesCommitter          [] - Skip commit for checkpoint 29 due to no data files or delete files.
+2026-08-19 09:38:04,398 INFO  org.apache.iceberg.flink.sink.IcebergFilesCommitter          [] - Committing rowDelta for checkpoint 29 to table lake.flinkcdc_survival.customers branch main with summary: CommitSummary{dataFilesCount=1, dataFilesRecordCount=7, dataFilesByteCount=1554, deleteFilesCount=1, deleteFilesRecordCount=8, deleteFilesByteCount=477}
+2026-08-19 09:38:04,407 INFO  org.apache.iceberg.flink.sink.IcebergFilesCommitter          [] - Committing rowDelta for checkpoint 29 to table lake.flinkcdc_survival.orders branch main with summary: CommitSummary{dataFilesCount=1, dataFilesRecordCount=1, dataFilesByteCount=1438, deleteFilesCount=1, deleteFilesRecordCount=1, deleteFilesByteCount=449}
+2026-08-19 09:38:04,398 INFO  org.apache.iceberg.flink.sink.IcebergFilesCommitter          [] - Committing rowDelta for checkpoint 29 to table lake.flinkcdc_survival.products branch main with summary: CommitSummary{dataFilesCount=1, dataFilesRecordCount=5, dataFilesByteCount=1699, deleteFilesCount=2, deleteFilesRecordCount=5, deleteFilesByteCount=2072}
+2026-08-19 09:38:05,252 WARN  org.apache.flink.runtime.taskmanager.Task                    [] - IcebergFilesCommitter -> IcebergSink lake.flinkcdc_survival.customers: Writer (1/1)#0 (24b4608929e268bfa48415510c109d3c_c9163c24752b52497cb9ec7547403a1e_0_0) switched from RUNNING to FAILED with failure cause:
+org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+	at org.apache.iceberg.flink.sink.IcebergFilesCommitter.commitUpToCheckpoint(IcebergFilesCommitter.java:278) ~[iceberg-flink-runtime-1.20-1.11.0.jar:?]
+	at org.apache.iceberg.flink.sink.IcebergFilesCommitter.notifyCheckpointComplete(IcebergFilesCommitter.java:240) ~[iceberg-flink-runtime-1.20-1.11.0.jar:?]
+Caused by: java.net.UnknownHostException: lakekeeper
+2026-08-19 09:38:05,255 WARN  org.apache.flink.runtime.taskmanager.Task                    [] - IcebergFilesCommitter -> IcebergSink lake.flinkcdc_survival.products: Writer (1/1)#0 (24b4608929e268bfa48415510c109d3c_95d808dd154e4f149fecbae9ed1d1073_0_0) switched from RUNNING to FAILED with failure cause:
+2026-08-19 09:38:05,258 WARN  org.apache.flink.runtime.taskmanager.Task                    [] - IcebergFilesCommitter -> IcebergSink lake.flinkcdc_survival.orders: Writer (1/1)#0 (24b4608929e268bfa48415510c109d3c_ada3c97b4c854c4b30011c016edc939c_0_0) switched from RUNNING to FAILED with failure cause:
+2026-08-19 09:38:05,255 WARN  org.apache.flink.runtime.taskmanager.Task                    [] - IcebergFilesCommitter -> IcebergSink lake.flinkcdc_survival.products_on_hand: Writer (1/1)#0 (24b4608929e268bfa48415510c109d3c_9105ca27de533359f6fdd609767a9a1f_0_0) switched from RUNNING to FAILED with failure cause:
+	at org.apache.iceberg.flink.sink.IcebergFilesCommitter.notifyCheckpointComplete(IcebergFilesCommitter.java:250) ~[iceberg-flink-runtime-1.20-1.11.0.jar:?]
+Caused by: java.net.UnknownHostException: lakekeeper: Name or service not known
+
+=== every restore attempt while the catalog was down: initializeState -> RESTCatalog.initialize -> GET /v1/config -> UnknownHostException ===
+(see m2-exception.txt; the restore count is in the JSONL as counts.restored)

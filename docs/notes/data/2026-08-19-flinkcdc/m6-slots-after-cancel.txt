@@ -1,0 +1,10 @@
+=== M6: slot state after the legacy-path job was cancelled (job CANCELED, slots left behind, inactive) ===
+         slot_name         | active | xmin_age | restart_lag | flush_lag | wal_status 
+---------------------------+--------+----------+-------------+-----------+------------
+ flinkcdc_customers        | f      |       16 | 121 kB      | 117 kB    | reserved
+ flinkcdc_orders           | f      |       50 | 222 kB      | 146 kB    | reserved
+ flinkcdc_products         | f      |       80 | 314 kB      | 221 kB    | reserved
+ flinkcdc_products_on_hand | f      |       39 | 174 kB      | 172 kB    | reserved
+(4 rows)
+
+(dropped by hand before the incremental-path variants start; the tool does not drop them)

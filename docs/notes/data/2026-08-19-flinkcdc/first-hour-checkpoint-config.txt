@@ -1,0 +1,31 @@
+=== first-hour check: checkpoint configuration in force (REST /jobs/<id>/checkpoints/config) ===
+{
+    "mode": "exactly_once",
+    "interval": 30000,
+    "timeout": 600000,
+    "min_pause": 0,
+    "max_concurrent": 1,
+    "externalization": {
+        "enabled": true,
+        "delete_on_cancellation": false
+    },
+    "state_backend": "HashMapStateBackend",
+    "checkpoint_storage": "FileSystemCheckpointStorage",
+    "unaligned_checkpoints": false,
+    "tolerable_failed_checkpoints": 0,
+    "aligned_checkpoint_timeout": 0,
+    "checkpoints_after_tasks_finish": true,
+    "state_changelog_enabled": false,
+    "changelog_periodic_materialization_interval": 600000,
+    "changelog_storage": "memory"
+}
+
+=== state backend / checkpoint storage (jobmanager config) ===
+state.checkpoints.num-retained = 5
+jobmanager.execution.failover-strategy = region
+state.checkpoint-storage = filesystem
+state.backend.type = hashmap
+state.checkpoints.dir = file:///flink-checkpoints/source-survival
+
+=== flink version ===
+flink-version 1.20.5 revision 0980485 @ 2026-06-08T09:21:06+02:00

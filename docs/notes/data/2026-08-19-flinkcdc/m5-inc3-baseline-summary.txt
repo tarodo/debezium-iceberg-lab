@@ -1,0 +1,23 @@
+window 09:56:56Z .. 10:05:03Z  (8.1 min, 49 ticks)
+jobs seen: ['cddd5461a8f93d43e6aa0cac49421b93']   states: {'RUNNING': 49}
+checkpoints: completed 1 -> 17 (+16), failed 0 -> 0 (+0), restarts 0 -> 0, end-to-end ms min/p50/max 321/415/933
+per slot (min/p50/max over the window; flush and restart lag in kB, xmin in transactions):
+  flinkcdc_customers         flush        141/270/412  restart        143/417/597  xmin_age      36/76/127  active 49/49
+  flinkcdc_orders            flush        143/281/500  restart        143/455/682  xmin_age      36/91/136  active 49/49
+  flinkcdc_products          flush        143/295/434  restart        143/467/735  xmin_age      36/96/142  active 49/49
+  flinkcdc_products_on_hand  flush        141/273/469  restart        143/435/647  xmin_age      36/81/127  active 49/49
+catalog relfrozenxid age min/p50/max 24460/24581/24701   pg_wal MB 256/256/256   walsenders 4/4/4
+timeline, every 4 ticks:
+  09:56:56  job=RUNNING cp ok=1 fail=0 inprog=0 restarts=0 last=#1@09:56:48 0.9s  customers f=143k x=36 A | orders f=143k x=36 A | products f=143k x=36 A | products_on_hand f=143k x=36 A  wal=256M relfrozen=24460
+  09:57:38  job=RUNNING cp ok=2 fail=0 inprog=0 restarts=0 last=#2@09:57:18 0.8s  customers f=273k x=56 A | orders f=273k x=56 A | products f=273k x=56 A | products_on_hand f=273k x=56 A  wal=256M relfrozen=24480
+  09:58:18  job=RUNNING cp ok=4 fail=0 inprog=0 restarts=0 last=#4@09:58:17 0.4s  customers f=259k x=71 A | orders f=255k x=71 A | products f=352k x=71 A | products_on_hand f=275k x=71 A  wal=256M relfrozen=24500
+  09:58:59  job=RUNNING cp ok=5 fail=0 inprog=0 restarts=0 last=#5@09:58:48 0.6s  customers f=200k x=91 A | orders f=280k x=91 A | products f=274k x=91 A | products_on_hand f=211k x=91 A  wal=256M relfrozen=24520
+  09:59:39  job=RUNNING cp ok=6 fail=0 inprog=0 restarts=0 last=#6@09:59:17 0.5s  customers f=193k x=111 A | orders f=199k x=111 A | products f=194k x=111 A | products_on_hand f=199k x=111 A  wal=256M relfrozen=24540
+  10:00:20  job=RUNNING cp ok=8 fail=0 inprog=0 restarts=0 last=#8@10:00:17 0.4s  customers f=151k x=54 A | orders f=161k x=54 A | products f=184k x=132 A | products_on_hand f=161k x=54 A  wal=256M relfrozen=24561
+  10:01:00  job=RUNNING cp ok=9 fail=0 inprog=0 restarts=0 last=#9@10:00:47 0.3s  customers f=288k x=74 A | orders f=298k x=74 A | products f=298k x=74 A | products_on_hand f=296k x=74 A  wal=256M relfrozen=24581
+  10:01:41  job=RUNNING cp ok=10 fail=0 inprog=0 restarts=0 last=#10@10:01:17 0.5s  customers f=398k x=94 A | orders f=399k x=94 A | products f=424k x=94 A | products_on_hand f=416k x=94 A  wal=256M relfrozen=24601
+  10:02:21  job=RUNNING cp ok=12 fail=0 inprog=0 restarts=0 last=#12@10:02:17 0.4s  customers f=323k x=56 A | orders f=426k x=114 A | products f=328k x=114 A | products_on_hand f=318k x=56 A  wal=256M relfrozen=24621
+  10:03:02  job=RUNNING cp ok=13 fail=0 inprog=0 restarts=0 last=#13@10:02:47 0.3s  customers f=321k x=76 A | orders f=392k x=76 A | products f=428k x=134 A | products_on_hand f=300k x=76 A  wal=256M relfrozen=24641
+  10:03:42  job=RUNNING cp ok=14 fail=0 inprog=0 restarts=0 last=#14@10:03:18 0.5s  customers f=285k x=96 A | orders f=284k x=96 A | products f=312k x=83 A | products_on_hand f=284k x=96 A  wal=256M relfrozen=24661
+  10:04:23  job=RUNNING cp ok=16 fail=0 inprog=0 restarts=0 last=#16@10:04:17 0.4s  customers f=153k x=52 A | orders f=158k x=116 A | products f=158k x=103 A | products_on_hand f=224k x=116 A  wal=256M relfrozen=24681
+  10:05:03  job=RUNNING cp ok=17 fail=0 inprog=0 restarts=0 last=#17@10:04:47 0.4s  customers f=154k x=72 A | orders f=194k x=136 A | products f=160k x=123 A | products_on_hand f=154k x=72 A  wal=256M relfrozen=24701

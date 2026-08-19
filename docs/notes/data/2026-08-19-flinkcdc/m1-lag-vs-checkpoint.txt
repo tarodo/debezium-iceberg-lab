@@ -1,0 +1,8 @@
+=== M1: how many checkpoints behind does the LSN sit? flush lag per slot, bucketed by seconds since the last completed checkpoint (legacy path, 30 s interval) ===
+since last completed checkpoint            customers              orders            products    products_on_hand
+ 0..10 s (n=19)                                 9 kB               20 kB               34 kB               38 kB
+10..20 s (n=21)                                45 kB               66 kB               65 kB               71 kB
+20..30 s (n=19)                                58 kB               99 kB               74 kB              110 kB
+30..40 s (n=1)                                 35 kB              222 kB               51 kB               35 kB
+
+The LSN is confirmed once per completed checkpoint and nowhere else: lag is smallest in the first ten seconds after a checkpoint and grows until the next. So the slot sits between 0 and 1 checkpoint behind, never more, on the legacy path.

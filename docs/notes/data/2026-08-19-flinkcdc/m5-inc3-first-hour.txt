@@ -1,0 +1,67 @@
+=== M5 variant A: incremental snapshot path, scan.lsn-commit.checkpoints-num-delay=3 (default), job cddd5461a8f93d43e6aa0cac49421b93 ===
+--- vertices ---
+   Source: src_customers[1] -> ConstraintEnforcer[2] | RUNNING
+   Source: src_products[3] -> ConstraintEnforcer[4] | RUNNING
+   Source: src_products_on_hand[5] -> ConstraintEnforcer[6] | RUNNING
+   Source: src_orders[7] -> ConstraintEnforcer[8] | RUNNING
+   IcebergStreamWriter | RUNNING
+   IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc3.customers: Writer | RUNNING
+   IcebergStreamWriter | RUNNING
+   IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc3.products: Writer | RUNNING
+   IcebergStreamWriter | RUNNING
+   IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc3.products_on_hand: Writer | RUNNING
+   IcebergStreamWriter | RUNNING
+   IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc3.orders: Writer | RUNNING
+--- which classes are running now (taskmanager log since 09:55:50Z) ---
+  16 IncrementalSourceReader
+  15 PostgresScanFetchTask
+  10 PostgresStreamFetchTask
+--- jobmanager log since 09:55:50Z ---
+  16 IncrementalSourceEnumerator
+  16 SnapshotSplitAssigner
+  16 SourceCoordinator
+--- slots on postgres-survival ---
+         slot_name         | active | temporary | xmin_age | flush_lag 
+---------------------------+--------+-----------+----------+-----------
+ flinkcdc_customers        | t      | f         |       27 | 91 kB
+ flinkcdc_orders           | t      | f         |       27 | 91 kB
+ flinkcdc_products         | t      | f         |       27 | 91 kB
+ flinkcdc_products_on_hand | t      | f         |       27 | 91 kB
+(4 rows)
+
+ walsenders 
+------------
+          4
+(1 row)
+
+--- slot-related log lines ---
+2026-08-19 09:56:19,995 WARN  io.debezium.connector.postgresql.PostgresTaskContext         Connector has enabled automated replication slot removal upon restart (slot.drop.on.stop = true). This setting is not recommended for production environments, as a new replication slot will be created after a connector restart, resulting in missed data change events.
+2026-08-19 09:56:19,996 WARN  io.debezium.connector.postgresql.PostgresTaskContext         Connector has enabled automated replication slot removal upon restart (slot.drop.on.stop = true). This setting is not recommended for production environments, as a new replication slot will be created after a connector restart, resulting in missed data change events.
+2026-08-19 09:56:19,999 WARN  io.debezium.connector.postgresql.PostgresTaskContext         Connector has enabled automated replication slot removal upon restart (slot.drop.on.stop = true). This setting is not recommended for production environments, as a new replication slot will be created after a connector restart, resulting in missed data change events.
+2026-08-19 09:56:20,037 INFO  io.debezium.connector.postgresql.connection.PostgresConnection Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=null, catalogXmin=null]
+2026-08-19 09:56:20,043 INFO  io.debezium.connector.postgresql.connection.PostgresConnection Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=null, catalogXmin=null]
+2026-08-19 09:56:20,089 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection Creating replication slot with command CREATE_REPLICATION_SLOT "flinkcdc_orders_0"  LOGICAL pgoutput
+2026-08-19 09:56:20,089 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection Creating replication slot with command CREATE_REPLICATION_SLOT "flinkcdc_products_0"  LOGICAL pgoutput
+2026-08-19 09:56:20,093 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection Creating replication slot with command CREATE_REPLICATION_SLOT "flinkcdc_customers_0"  LOGICAL pgoutput
+2026-08-19 09:56:20,095 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection Creating replication slot with command CREATE_REPLICATION_SLOT "flinkcdc_products_on_hand_0"  LOGICAL pgoutput
+2026-08-19 09:56:20,174 INFO  io.debezium.connector.postgresql.connection.PostgresConnection Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=LSN{0/34DD5B80}, catalogXmin=925620]
+2026-08-19 09:56:20,198 INFO  io.debezium.connector.postgresql.connection.PostgresConnection Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=LSN{0/34DD5BB8}, catalogXmin=925620]
+2026-08-19 09:56:20,203 INFO  io.debezium.connector.postgresql.connection.PostgresConnection Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=LSN{0/34DD5BF0}, catalogXmin=925620]
+2026-08-19 09:56:20,204 INFO  io.debezium.connector.postgresql.connection.PostgresConnection Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=LSN{0/34DD5BF0}, catalogXmin=925620]
+2026-08-19 09:56:20,587 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Snapshot step 1 - Determining low watermark Offset{lsn=LSN{0/34DD5D50}, txId=925621, lastCommitTs=-9223372036854775808} for split SnapshotSplit{tableId=inventory.customers, splitId='inventory.customers:0', splitKeyType=[`id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null}
+2026-08-19 09:56:20,589 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Snapshot step 1 - Determining low watermark Offset{lsn=LSN{0/34DD5D50}, txId=925623, lastCommitTs=-9223372036854775808} for split SnapshotSplit{tableId=inventory.orders, splitId='inventory.orders:0', splitKeyType=[`id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null}
+2026-08-19 09:56:20,587 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Snapshot step 1 - Determining low watermark Offset{lsn=LSN{0/34DD5D50}, txId=925622, lastCommitTs=-9223372036854775808} for split SnapshotSplit{tableId=inventory.products, splitId='inventory.products:0', splitKeyType=[`id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null}
+2026-08-19 09:56:20,597 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Snapshot step 2 - Snapshotting data
+2026-08-19 09:56:20,636 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Snapshot step 1 - Determining low watermark Offset{lsn=LSN{0/34DD5DE0}, txId=925624, lastCommitTs=-9223372036854775808} for split SnapshotSplit{tableId=inventory.products_on_hand, splitId='inventory.products_on_hand:0', splitKeyType=[`product_id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null}
+2026-08-19 09:56:20,637 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Snapshot step 2 - Snapshotting data
+2026-08-19 09:56:20,714 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Snapshot step 3 - Determining high watermark Offset{lsn=LSN{0/34DD5DE0}, txId=925625, lastCommitTs=-9223372036854775808} for split SnapshotSplit{tableId=inventory.products_on_hand, splitId='inventory.products_on_hand:0', splitKeyType=[`product_id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null}
+2026-08-19 09:56:20,717 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Skip the backfill StreamSplit{splitId='inventory.products_on_hand:0', offset=Offset{lsn=LSN{0/34DD5DE0}, txId=925624, lastCommitTs=-9223372036854775808}, endOffset=Offset{lsn=LSN{0/34DD5DE0}, txId=925625, lastCommitTs=-9223372036854775808}, isSuspended=false, isSnapshotCompleted=false} for split SnapshotSplit{tableId=inventory.products_on_hand, splitId='inventory.products_on_hand:0', splitKeyType=[`product_id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null}: low watermark >= high watermark
+2026-08-19 09:56:20,731 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Snapshot step 3 - Determining high watermark Offset{lsn=LSN{0/34DD5DE0}, txId=925626, lastCommitTs=-9223372036854775808} for split SnapshotSplit{tableId=inventory.products, splitId='inventory.products:0', splitKeyType=[`id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null}
+2026-08-19 09:56:20,734 INFO  org.apache.flink.cdc.connectors.postgres.source.fetch.PostgresScanFetchTask Execute backfillReadTask for split SnapshotSplit{tableId=inventory.products, splitId='inventory.products:0', splitKeyType=[`id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null} with slot name flinkcdc_products_0
+2026-08-19 09:56:20,786 INFO  io.debezium.connector.postgresql.connection.PostgresConnection Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=LSN{0/34DD5B80}, catalogXmin=925620]
+2026-08-19 09:56:20,874 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Snapshot step 3 - Determining high watermark Offset{lsn=LSN{0/34DDA000}, txId=925627, lastCommitTs=-9223372036854775808} for split SnapshotSplit{tableId=inventory.orders, splitId='inventory.orders:0', splitKeyType=[`id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null}
+2026-08-19 09:56:20,874 INFO  org.apache.flink.cdc.connectors.postgres.source.fetch.PostgresScanFetchTask Execute backfillReadTask for split SnapshotSplit{tableId=inventory.orders, splitId='inventory.orders:0', splitKeyType=[`id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null} with slot name flinkcdc_orders_0
+2026-08-19 09:56:20,894 INFO  io.debezium.connector.postgresql.connection.PostgresConnection Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=LSN{0/34DD5BF0}, catalogXmin=925620]
+2026-08-19 09:56:21,120 INFO  org.apache.flink.cdc.connectors.base.source.reader.external.AbstractScanFetchTask Snapshot step 3 - Determining high watermark Offset{lsn=LSN{0/34DDA7A0}, txId=925628, lastCommitTs=-9223372036854775808} for split SnapshotSplit{tableId=inventory.customers, splitId='inventory.customers:0', splitKeyType=[`id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null}
+2026-08-19 09:56:21,122 INFO  org.apache.flink.cdc.connectors.postgres.source.fetch.PostgresScanFetchTask Execute backfillReadTask for split SnapshotSplit{tableId=inventory.customers, splitId='inventory.customers:0', splitKeyType=[`id` INT NOT NULL], splitStart=null, splitEnd=null, highWatermark=null} with slot name flinkcdc_customers_0
+2026-08-19 09:56:21,157 INFO  io.debezium.connector.postgresql.connection.PostgresConnection Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=LSN{0/34DD5BB8}, catalogXmin=925620]

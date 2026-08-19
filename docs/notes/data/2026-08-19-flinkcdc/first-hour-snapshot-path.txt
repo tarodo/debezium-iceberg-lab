@@ -1,0 +1,39 @@
+=== first-hour check: which snapshot path is running ===
+# job.sql sets no scan.incremental.snapshot.enabled; the 3.6 default is false.
+# Evidence from the running TaskManager: the legacy SourceFunction classes are the
+# ones logging, and no incremental-snapshot class ever appears.
+--- taskmanager log, class names matched ---
+   2 DebeziumChangeFetcher
+  10 DebeziumSourceFunction
+--- jobmanager log, class names matched ---
+--- snapshot mode and engine, from the debezium engine lines ---
+2026-08-19 09:23:31,860 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    slot.name = flinkcdc_products_on_hand
+2026-08-19 09:23:31,860 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    publication.name = flinkcdc_pub
+2026-08-19 09:23:31,861 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    slot.name = flinkcdc_orders
+2026-08-19 09:23:31,861 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    publication.autocreate.mode = disabled
+2026-08-19 09:23:31,861 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    slot.name = flinkcdc_customers
+2026-08-19 09:23:31,861 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    publication.name = flinkcdc_pub
+2026-08-19 09:23:31,861 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    publication.name = flinkcdc_pub
+2026-08-19 09:23:31,861 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    slot.name = flinkcdc_products
+2026-08-19 09:23:31,862 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    publication.name = flinkcdc_pub
+2026-08-19 09:23:31,862 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    publication.autocreate.mode = disabled
+2026-08-19 09:23:31,862 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    heartbeat.interval.ms = 300000
+2026-08-19 09:23:31,862 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    publication.autocreate.mode = disabled
+2026-08-19 09:23:31,862 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    heartbeat.interval.ms = 300000
+2026-08-19 09:23:31,864 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    heartbeat.interval.ms = 300000
+2026-08-19 09:23:31,864 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    publication.autocreate.mode = disabled
+2026-08-19 09:23:31,864 INFO  io.debezium.connector.common.BaseSourceTask                  [] -    heartbeat.interval.ms = 300000
+2026-08-19 09:23:32,479 INFO  io.debezium.connector.postgresql.connection.PostgresConnection [] - Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=null, catalogXmin=null]
+2026-08-19 09:23:32,479 INFO  io.debezium.connector.postgresql.connection.PostgresConnection [] - Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=null, catalogXmin=null]
+2026-08-19 09:23:32,479 INFO  io.debezium.connector.postgresql.connection.PostgresConnection [] - Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=null, catalogXmin=null]
+2026-08-19 09:23:32,480 INFO  io.debezium.connector.postgresql.connection.PostgresConnection [] - Obtained valid replication slot ReplicationSlot [active=false, latestFlushedLsn=null, catalogXmin=null]
+2026-08-19 09:23:32,519 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection [] - Initializing PgOutput logical decoder publication
+2026-08-19 09:23:32,519 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection [] - Initializing PgOutput logical decoder publication
+2026-08-19 09:23:32,521 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection [] - Initializing PgOutput logical decoder publication
+2026-08-19 09:23:32,524 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection [] - Creating replication slot with command CREATE_REPLICATION_SLOT "flinkcdc_products"  LOGICAL pgoutput
+2026-08-19 09:23:32,525 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection [] - Creating replication slot with command CREATE_REPLICATION_SLOT "flinkcdc_orders"  LOGICAL pgoutput
+2026-08-19 09:23:32,526 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection [] - Creating replication slot with command CREATE_REPLICATION_SLOT "flinkcdc_products_on_hand"  LOGICAL pgoutput
+2026-08-19 09:23:32,528 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection [] - Initializing PgOutput logical decoder publication
+2026-08-19 09:23:32,530 INFO  io.debezium.connector.postgresql.connection.PostgresReplicationConnection [] - Creating replication slot with command CREATE_REPLICATION_SLOT "flinkcdc_customers"  LOGICAL pgoutput
+2026-08-19 09:23:32,592 INFO  io.debezium.relational.RelationalSnapshotChangeEventSource   [] - Snapshot step 1 - Preparing
+2026-08-19 09:23:32,673 INFO  io.debezium.relational.RelationalSnapshotChangeEventSource   [] - Snapshot step 2 - Determining captured tables

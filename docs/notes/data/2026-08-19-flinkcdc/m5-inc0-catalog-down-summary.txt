@@ -1,0 +1,42 @@
+window 10:30:57Z .. 10:46:19Z  (15.4 min, 92 ticks)
+jobs seen: ['6a65fbad084fb4af614f82ccd1890c75']   states: {'RUNNING': 28, 'RESTARTING': 64}
+checkpoints: completed 17 -> 27 (+10), failed 0 -> 16 (+16), restarts 0 -> 19, end-to-end ms min/p50/max 297/342/828
+  exception at 10:32:05Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.orders: Writer (1/1) - execution #3]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:32:14Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.orders: Writer (1/1) - execution #5]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:32:21Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.orders: Writer (1/1) - execution #6]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:32:33Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.products: Writer (1/1) - execution #7]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:32:51Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.products_on_hand: Writer (1/1) - execution #8]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:33:16Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.products: Writer (1/1) - execution #9]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:33:51Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.customers: Writer (1/1) - execution #10]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:34:50Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.customers: Writer (1/1) - execution #11]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:35:50Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.products: Writer (1/1) - execution #12]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:36:51Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.products_on_hand: Writer (1/1) - execution #13]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:37:51Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.orders: Writer (1/1) - execution #14]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:38:51Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.customers: Writer (1/1) - execution #15]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:39:52Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.products_on_hand: Writer (1/1) - execution #16]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:40:52Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.products: Writer (1/1) - execution #17]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+  exception at 10:41:53Z [IcebergFilesCommitter -> IcebergSink lake.flinkcdc_inc0.products_on_hand: Writer (1/1) - execution #18]: org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+per slot (min/p50/max over the window; flush and restart lag in kB, xmin in transactions):
+  flinkcdc_customers         flush         1/560/1824  restart        21/730/1868  xmin_age      9/130/345  active 28/92
+  flinkcdc_orders            flush        16/552/1816  restart        21/730/1868  xmin_age      9/130/345  active 28/92
+  flinkcdc_products          flush        16/552/1816  restart        21/730/1868  xmin_age     10/130/345  active 28/92
+  flinkcdc_products_on_hand  flush        17/552/1816  restart        21/730/1868  xmin_age     10/130/345  active 28/92
+catalog relfrozenxid age min/p50/max 25491/25722/25951   pg_wal MB 240/240/240   walsenders 0/0/4
+timeline, every 6 ticks:
+  10:30:57  job=RUNNING cp ok=17 fail=0 inprog=0 restarts=0 last=#17@10:30:29 0.4s  customers f=116k x=19 A | orders f=116k x=19 A | products f=116k x=19 A | products_on_hand f=116k x=19 A  wal=240M relfrozen=25491
+  10:31:58  job=RUNNING cp ok=19 fail=0 inprog=0 restarts=0 last=#19@10:31:29 0.6s  customers f=116k x=29 A | orders f=115k x=29 A | products f=115k x=29 A | products_on_hand f=115k x=29 A  wal=240M relfrozen=25521
+  10:32:59  job=RESTARTING cp ok=20 fail=3 inprog=0 restarts=8 last=#20@10:31:59 0.3s  customers f=217k x=39 - | orders f=209k x=39 - | products f=209k x=39 - | products_on_hand f=209k x=39 -  wal=240M relfrozen=25551
+  10:34:00  job=RESTARTING cp ok=20 fail=4 inprog=0 restarts=10 last=#20@10:31:59 0.3s  customers f=340k x=69 - | orders f=332k x=69 - | products f=332k x=69 - | products_on_hand f=332k x=69 -  wal=240M relfrozen=25581
+  10:35:00  job=RESTARTING cp ok=20 fail=6 inprog=0 restarts=12 last=#20@10:31:59 0.3s  customers f=457k x=100 - | orders f=448k x=100 - | products f=448k x=100 - | products_on_hand f=448k x=100 -  wal=240M relfrozen=25612
+  10:36:01  job=RESTARTING cp ok=20 fail=8 inprog=0 restarts=13 last=#20@10:31:59 0.3s  customers f=686k x=130 - | orders f=678k x=130 - | products f=678k x=130 - | products_on_hand f=678k x=130 -  wal=240M relfrozen=25642
+  10:37:02  job=RESTARTING cp ok=20 fail=8 inprog=0 restarts=14 last=#20@10:31:59 0.3s  customers f=896k x=160 - | orders f=888k x=160 - | products f=888k x=160 - | products_on_hand f=888k x=160 -  wal=240M relfrozen=25672
+  10:38:03  job=RESTARTING cp ok=20 fail=9 inprog=0 restarts=15 last=#20@10:31:59 0.3s  customers f=1.0M x=190 - | orders f=1.0M x=190 - | products f=1.0M x=190 - | products_on_hand f=1.0M x=190 -  wal=240M relfrozen=25702
+  10:39:04  job=RESTARTING cp ok=20 fail=10 inprog=0 restarts=16 last=#20@10:31:59 0.3s  customers f=1.2M x=220 - | orders f=1.1M x=220 - | products f=1.1M x=220 - | products_on_hand f=1.1M x=220 -  wal=240M relfrozen=25732
+  10:40:04  job=RESTARTING cp ok=20 fail=10 inprog=0 restarts=17 last=#20@10:31:59 0.3s  customers f=1.3M x=251 - | orders f=1.2M x=251 - | products f=1.2M x=251 - | products_on_hand f=1.2M x=251 -  wal=240M relfrozen=25763
+  10:41:05  job=RESTARTING cp ok=20 fail=12 inprog=0 restarts=18 last=#20@10:31:59 0.3s  customers f=1.5M x=281 - | orders f=1.5M x=281 - | products f=1.5M x=281 - | products_on_hand f=1.5M x=281 -  wal=240M relfrozen=25793
+  10:42:06  job=RESTARTING cp ok=20 fail=15 inprog=0 restarts=19 last=#20@10:31:59 0.3s  customers f=1.6M x=311 - | orders f=1.6M x=311 - | products f=1.6M x=311 - | products_on_hand f=1.6M x=311 -  wal=240M relfrozen=25823
+  10:43:06  job=RUNNING cp ok=20 fail=16 inprog=0 restarts=19 last=#20@10:31:59 0.3s  customers f=1.8M x=341 A | orders f=1.8M x=341 A | products f=1.8M x=341 A | products_on_hand f=1.8M x=341 A  wal=240M relfrozen=25853
+  10:44:07  job=RUNNING cp ok=22 fail=16 inprog=0 restarts=19 last=#22@10:43:45 0.4s  customers f=47k x=24 A | orders f=53k x=24 A | products f=52k x=24 A | products_on_hand f=54k x=24 A  wal=240M relfrozen=25883
+  10:45:08  job=RUNNING cp ok=24 fail=16 inprog=0 restarts=19 last=#24@10:44:45 0.3s  customers f=15k x=25 A | orders f=52k x=25 A | products f=40k x=36 A | products_on_hand f=61k x=36 A  wal=240M relfrozen=25915
+  10:46:09  job=RUNNING cp ok=26 fail=16 inprog=0 restarts=19 last=#26@10:45:45 0.4s  customers f=100k x=25 A | orders f=122k x=25 A | products f=95k x=25 A | products_on_hand f=95k x=25 A  wal=240M relfrozen=25946
+  10:46:19  job=RUNNING cp ok=27 fail=16 inprog=0 restarts=19 last=#27@10:46:15 0.3s  customers f=30k x=10 A | orders f=99k x=30 A | products f=30k x=10 A | products_on_hand f=30k x=10 A  wal=240M relfrozen=25951

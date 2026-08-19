@@ -1,0 +1,17 @@
+window 10:22:46Z .. 10:30:54Z  (8.1 min, 49 ticks)
+jobs seen: ['6a65fbad084fb4af614f82ccd1890c75']   states: {'RUNNING': 49}
+checkpoints: completed 1 -> 17 (+16), failed 0 -> 0 (+0), restarts 0 -> 0, end-to-end ms min/p50/max 270/406/764
+per slot (min/p50/max over the window; flush and restart lag in kB, xmin in transactions):
+  flinkcdc_customers         flush           1/30/123  restart          26/70/197  xmin_age        7/17/32  active 49/49
+  flinkcdc_orders            flush           1/39/123  restart          26/70/197  xmin_age        7/17/32  active 49/49
+  flinkcdc_products          flush           1/39/123  restart          26/70/197  xmin_age        7/17/32  active 49/49
+  flinkcdc_products_on_hand  flush           0/39/123  restart          26/70/197  xmin_age        7/17/29  active 49/49
+catalog relfrozenxid age min/p50/max 25246/25367/25489   pg_wal MB 240/240/256   walsenders 4/4/4
+timeline, every 8 ticks:
+  10:22:46  job=RUNNING cp ok=1 fail=0 inprog=0 restarts=0 last=#1@10:22:30 0.8s  customers f=65k x=27 A | orders f=57k x=27 A | products f=87k x=27 A | products_on_hand f=87k x=24 A  wal=256M relfrozen=25246
+  10:24:08  job=RUNNING cp ok=4 fail=0 inprog=0 restarts=0 last=#4@10:23:59 0.4s  customers f=40k x=9 A | orders f=45k x=9 A | products f=45k x=9 A | products_on_hand f=45k x=9 A  wal=256M relfrozen=25286
+  10:25:30  job=RUNNING cp ok=7 fail=0 inprog=0 restarts=0 last=#7@10:25:29 0.3s  customers f=30k x=10 A | orders f=30k x=10 A | products f=12k x=10 A | products_on_hand f=30k x=10 A  wal=256M relfrozen=25327
+  10:26:51  job=RUNNING cp ok=9 fail=0 inprog=0 restarts=0 last=#9@10:26:29 0.3s  customers f=48k x=20 A | orders f=48k x=20 A | products f=48k x=20 A | products_on_hand f=41k x=20 A  wal=240M relfrozen=25367
+  10:28:12  job=RUNNING cp ok=12 fail=0 inprog=0 restarts=0 last=#12@10:27:59 0.5s  customers f=27k x=18 A | orders f=27k x=18 A | products f=27k x=18 A | products_on_hand f=27k x=18 A  wal=240M relfrozen=25407
+  10:29:33  job=RUNNING cp ok=15 fail=0 inprog=0 restarts=0 last=#15@10:29:29 0.3s  customers f=1k x=7 A | orders f=5k x=7 A | products f=5k x=7 A | products_on_hand f=5k x=7 A  wal=240M relfrozen=25448
+  10:30:54  job=RUNNING cp ok=17 fail=0 inprog=0 restarts=0 last=#17@10:30:29 0.4s  customers f=89k x=17 A | orders f=89k x=17 A | products f=89k x=17 A | products_on_hand f=89k x=17 A  wal=240M relfrozen=25489

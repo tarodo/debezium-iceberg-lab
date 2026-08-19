@@ -1,0 +1,32 @@
+=== M4: why three of four sources started streaming 110 s after the job was RUNNING ===
+--- taskmanager log, 09:48:44Z .. 09:50:40Z, Debezium metrics registration ---
+1x  2026-08-19 09:48:44,876 INFO  io.debezium.pipeline.ChangeEventSourceCoordinator            Metrics registered
+3x  2026-08-19 09:48:44,876 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 1 out of 12)
+1x  2026-08-19 09:48:44,929 INFO  io.debezium.pipeline.ChangeEventSourceCoordinator            Starting streaming
+1x  2026-08-19 09:48:45,051 INFO  io.debezium.connector.postgresql.PostgresStreamingChangeEventSource Processing messages
+3x  2026-08-19 09:48:49,882 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 2 out of 12)
+3x  2026-08-19 09:48:54,893 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 3 out of 12)
+3x  2026-08-19 09:48:59,898 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 4 out of 12)
+3x  2026-08-19 09:49:04,902 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 5 out of 12)
+3x  2026-08-19 09:49:09,908 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 6 out of 12)
+3x  2026-08-19 09:49:14,918 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 7 out of 12)
+3x  2026-08-19 09:49:19,928 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 8 out of 12)
+3x  2026-08-19 09:49:24,934 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 9 out of 12)
+3x  2026-08-19 09:49:29,938 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 10 out of 12)
+3x  2026-08-19 09:49:34,946 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 11 out of 12)
+3x  2026-08-19 09:49:39,956 ERROR io.debezium.metrics.Metrics                                  Failed to register metrics MBean, metrics will not be available
+3x  2026-08-19 09:49:39,959 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 1 out of 12)
+3x  2026-08-19 09:49:44,966 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 2 out of 12)
+3x  2026-08-19 09:49:49,976 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 3 out of 12)
+3x  2026-08-19 09:49:54,980 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 4 out of 12)
+3x  2026-08-19 09:49:59,987 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 5 out of 12)
+3x  2026-08-19 09:50:05,000 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 6 out of 12)
+2x  2026-08-19 09:50:10,010 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 7 out of 12)
+1x  2026-08-19 09:50:10,011 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 7 out of 12)
+3x  2026-08-19 09:50:15,017 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 8 out of 12)
+3x  2026-08-19 09:50:20,022 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 9 out of 12)
+3x  2026-08-19 09:50:25,027 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 10 out of 12)
+2x  2026-08-19 09:50:30,031 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 11 out of 12)
+1x  2026-08-19 09:50:30,032 WARN  io.debezium.metrics.Metrics                                  Unable to register metrics as an old set with the same name exists, retrying in PT5S (attempt 11 out of 12)
+3x  2026-08-19 09:50:35,036 ERROR io.debezium.metrics.Metrics                                  Failed to register metrics MBean, metrics will not be available
+3x  2026-08-19 09:50:35,037 INFO  io.debezium.pipeline.ChangeEventSourceCoordinator            Metrics registered

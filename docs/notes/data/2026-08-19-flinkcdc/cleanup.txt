@@ -1,0 +1,53 @@
+=== cleanup, 2026-08-19T10:48:34Z ===
+--- flink jobs at the end ---
+   6a65fbad084fb4af614f82ccd1890c75 CANCELED
+   cddd5461a8f93d43e6aa0cac49421b93 CANCELED
+   938edc81667716464429d3bf03e1a309 CANCELED
+--- postgres-survival: slots left behind by the cancelled job, then dropped by hand, then the publication ---
+         slot_name         | active | xmin_age | flush_lag 
+---------------------------+--------+----------+-----------
+ flinkcdc_customers        | f      |       15 | 47 kB
+ flinkcdc_orders           | f      |       45 | 67 kB
+ flinkcdc_products         | f      |       15 | 56 kB
+ flinkcdc_products_on_hand | f      |       45 | 61 kB
+(4 rows)
+
+  dropped flinkcdc_orders
+  dropped flinkcdc_products
+  dropped flinkcdc_customers
+  dropped flinkcdc_products_on_hand
+DROP PUBLICATION
+--- postgres-survival after ---
+ slots 
+-------
+     0
+(1 row)
+
+ pubname 
+---------
+(0 rows)
+
+   relname    |  age  
+--------------+-------
+ pg_attribute | 26019
+ pg_class     | 26019
+ pg_index     | 26019
+ pg_type      | 26019
+(4 rows)
+
+ max_slot_wal_keep_size 
+------------------------
+ -1
+(1 row)
+
+--- postgres-source, never touched by this cell ---
+ slot_name |  plugin  | active | xmin_age | restart_lag | wal_status 
+-----------+----------+--------+----------+-------------+------------
+ rw_slot   | pgoutput | t      |       44 | 384 kB      | reserved
+(1 row)
+
+ max_replication_slots 
+-----------------------
+ 4
+(1 row)
+
