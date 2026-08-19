@@ -3,7 +3,7 @@ PROFILES_ALL = --profile core --profile flinkcdc --profile analysis --profile ob
 
 .PHONY: env up-core up-analysis up-obs up-all ps logs-debezium verify maintain verify-unit down clean \
         up-flinkcdc logs-flinkcdc logs-flink flink-ui cdc-count cdc-summary-check cdc-freshness \
-        cdc-checkpoints cdc-slots cdc-cancel
+        cdc-checkpoints cdc-slots cdc-cancel cdc-watch cdc-outage cdc-rows
 
 env:
 	@test -f .env || cp .env.example .env
@@ -54,6 +54,21 @@ cdc-slots:
 	@$(COMPOSE) exec -T postgres-source psql -U postgres -c \
 	  "SELECT slot_name, active, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS restart_lag, age(catalog_xmin) AS xmin_age FROM pg_replication_slots ORDER BY slot_name;"
 
+# ---- source-survival, Flink CDC cell: checkpoints and slots on one clock ----
+# SURVIVAL_DSN defaults to postgres-survival, the instance the cell ran on.
+SURVIVAL_DSN ?= postgresql://$(or $(SOURCE_PG_USER),postgres):$(or $(SOURCE_PG_PASSWORD),postgres)@postgres-survival:5432/postgres
+
+cdc-watch: env
+	$(COMPOSE) run --rm -v $(PWD)/docs/notes/data:/out verify python cdc_watch.py --dsn "$(SURVIVAL_DSN)" \
+	  watch --minutes $(or $(MINUTES),10) --interval $(or $(INTERVAL),10) $(if $(OUT),--out /out/$(OUT),)
+
+# one outage cell: make cdc-outage SERVICE=lakekeeper DOWN=10 AFTER=4 OUT=docs/notes/data/<dir>/<prefix>
+cdc-outage:
+	SURVIVAL_DSN="$(SURVIVAL_DSN)" ./flink-cdc/outage-cell.sh $(or $(SERVICE),lakekeeper) $(or $(DOWN),10) $(or $(AFTER),4) $(OUT)
+
+cdc-rows: env
+	$(COMPOSE) run --rm verify python cdc_rows.py --dsn "$(SURVIVAL_DSN)" --db $(or $(DB),flinkcdc_survival)
+
 # ---- measurement instruments (shared with flink-maintenance, unchanged) ----
 # Every delete-file count in the note comes from these, and they read manifests.
 
@@ -75,7 +90,8 @@ maintain: env
 verify-unit: env
 	$(COMPOSE) run --build --rm verify pytest -q tests/test_checks_unit.py \
 	    tests/test_delete_files_unit.py tests/test_freshness_unit.py \
-	    tests/test_operations_unit.py
+	    tests/test_operations_unit.py tests/test_survival_watch_unit.py \
+	    tests/test_xmin_rate_unit.py tests/test_cdc_watch_unit.py
 
 down:
 	$(COMPOSE) $(PROFILES_ALL) --profile verify down

@@ -36,6 +36,31 @@ SQL_CLIENT_OPTS=(-Drest.address="${JM_HOST}" -Drest.port="${JM_PORT}")
 
 log() { echo "[flinkcdc] $*"; }
 
+# ---- source-survival: three substitutions, applied to a copy of job.sql ----
+# The survival branch runs this same job against a Postgres it is allowed to
+# damage, into its own lake namespace, and once more with the incremental
+# snapshot path switched on so the LSN-commit delay knob exists. The SQL client
+# cannot parameterise WITH options, so the substitutions are sed on a copy and
+# the effective SQL is printed in full, so every run's real options are in the
+# log rather than implied by a variable.
+#
+#   CDC_SOURCE_HOST   hostname the four postgres-cdc sources dial   (postgres-source)
+#   CDC_LAKE_DB       Iceberg database the four sinks write into    (flinkcdc)
+#   CDC_SOURCE_OPTS   extra WITH clauses appended to every source, e.g.
+#                     ", 'scan.incremental.snapshot.enabled' = 'true'"  (empty)
+CDC_SOURCE_HOST="${CDC_SOURCE_HOST:-postgres-source}"
+CDC_LAKE_DB="${CDC_LAKE_DB:-flinkcdc}"
+CDC_SOURCE_OPTS="${CDC_SOURCE_OPTS:-}"
+if [ "${CDC_SOURCE_HOST}" != "postgres-source" ] || [ "${CDC_LAKE_DB}" != "flinkcdc" ] || [ -n "${CDC_SOURCE_OPTS}" ]; then
+  sed -e "s|'hostname' = 'postgres-source'|'hostname' = '${CDC_SOURCE_HOST}'|g" \
+      -e "s|lake\.flinkcdc\b|lake.${CDC_LAKE_DB}|g" \
+      -e "s|'debezium.publication.autocreate.mode' = 'disabled'|&${CDC_SOURCE_OPTS}|g" \
+      "${SQL}" > /tmp/job-effective.sql
+  SQL=/tmp/job-effective.sql
+  log "effective job sql (host=${CDC_SOURCE_HOST} db=${CDC_LAKE_DB} opts=${CDC_SOURCE_OPTS:-none}):"
+  grep -nE "hostname|lake\.|scan\.|slot\.name" "${SQL}" | sed 's/^/[flinkcdc]   /'
+fi
+
 until curl -sf "http://${JM}/overview" >/dev/null 2>&1; do
   log "waiting for the flink jobmanager at ${JM}"
   sleep 3

@@ -255,7 +255,7 @@ services:
         rest.bind-address: 0.0.0.0
         taskmanager.numberOfTaskSlots: 4
         state.backend.type: hashmap
-        state.checkpoints.dir: file:///flink-checkpoints
+        state.checkpoints.dir: file://${FLINK_CHECKPOINTS_DIR:-/flink-checkpoints}
         state.checkpoint-storage: filesystem
         state.checkpoints.num-retained: 5
         metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
@@ -288,7 +288,7 @@ services:
         taskmanager.numberOfTaskSlots: 4
         taskmanager.memory.process.size: ${FLINK_TM_MEMORY:-3g}
         state.backend.type: hashmap
-        state.checkpoints.dir: file:///flink-checkpoints
+        state.checkpoints.dir: file://${FLINK_CHECKPOINTS_DIR:-/flink-checkpoints}
         state.checkpoint-storage: filesystem
         metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
         metrics.reporter.prom.port: 9251
@@ -313,9 +313,21 @@ services:
         rest.address: flink-jobmanager
       FLINK_JOBMANAGER: flink-jobmanager:8081
       RESUME_FROM_CHECKPOINT: ${RESUME_FROM_CHECKPOINT:-true}
+      # where this run's checkpoints live and where a resume looks. A subdirectory of
+      # the volume keeps one lab's retained checkpoints out of another lab's resume.
+      CHECKPOINT_DIR: ${FLINK_CHECKPOINTS_DIR:-/flink-checkpoints}
       SUBMIT_ONLY: ${SUBMIT_ONLY:-false}
+      # source-survival: the same job against the instance this task may damage,
+      # into its own lake database, optionally on the incremental snapshot path.
+      # Defaults reproduce the flink-cdc branch exactly.
+      CDC_SOURCE_HOST: ${CDC_SOURCE_HOST:-postgres-source}
+      CDC_LAKE_DB: ${CDC_LAKE_DB:-flinkcdc}
+      CDC_SOURCE_OPTS: ${CDC_SOURCE_OPTS:-}
     volumes:
       - flink-checkpoints:/flink-checkpoints
+      # the repo copies, so a job.sql or submitter edit does not need an image rebuild
+      - ./flink-cdc/job.sql:/opt/jobs/job.sql:ro
+      - ./flink-cdc/submit-job.sh:/opt/jobs/submit-job.sh:ro
     depends_on:
       flink-jobmanager:
         condition: service_healthy
