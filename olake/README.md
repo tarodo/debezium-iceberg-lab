@@ -79,7 +79,14 @@ stand that poll finishes inside a single 5-second sample (Task 3) — a
 favorable, specific condition, not a general one. `relreplident` on
 `inventory`'s tables: `customers`, `orders`, `products`, `products_on_hand`
 are all `f` (`REPLICA IDENTITY FULL`); `geom` and `spatial_ref_sys` (not
-part of the OLake stream set) are `d` (default, PK-only).
+part of the OLake stream set) are `d` (default, PK-only). All four streamed
+tables carrying `FULL` (set by the source image, not by this branch) has a
+direct consequence: OLake documents two Postgres-source limits — deletes
+carrying only the primary key, and unchanged TOAST columns arriving as
+NULL — and both are conditioned on `REPLICA IDENTITY` **not** being `FULL`.
+Neither limit applies on this stand. This is a fact about the stand as
+measured, not a claim about what OLake would do here if the setting were
+`d`.
 
 ## The Lakekeeper warehouse ladder
 
