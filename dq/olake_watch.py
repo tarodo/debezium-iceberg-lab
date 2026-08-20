@@ -157,8 +157,29 @@ def sawtooth(points, slot: str) -> dict:
     }
 
 
-def format_point(point: dict) -> str:
-    base = sw.format_point(point)
+def format_point(point: dict, slot: str) -> str:
+    """The named slot's line, labelled by name — never the instance-wide worst
+    slot `survival_watch.format_point` picks by `catalog_xmin_age`.
+
+    This stand carries a second, unrelated slot (lab 1's `debezium`), and
+    whenever its age happens to exceed the named slot's, `worst_slot()` would
+    print its numbers under a line a reader takes for the named slot's. That is
+    exactly the aggregation-across-slots this module's other functions refuse
+    to do, so the live line must not do it either."""
+    s = next((x for x in point.get("slots") or [] if x.get("slot_name") == slot), None)
+    rel = sw.max_catalog_relfrozen_age(point)
+    wal_mb = (point.get("pg_wal_bytes") or 0) / 1024 / 1024
+    if s is None:
+        slot_part = f"{slot} absent"
+    else:
+        slot_part = (f"{slot} active={'t' if s.get('active') else 'f'} "
+                     f"restart={(s.get('restart_lag_bytes') or 0)/1024/1024:.1f}MB "
+                     f"flush={(s.get('flush_lag_bytes') or 0)/1024/1024:.1f}MB "
+                     f"xmin_age={s.get('catalog_xmin_age')} "
+                     f"wal_status={s.get('wal_status')}")
+    vac = len(point.get("vacuum_in_progress") or [])
+    base = (f"{time.strftime('%H:%M:%S', time.localtime(point['at']))}  "
+            f"{slot_part}  pg_wal={wal_mb:.0f}MB  catalog_relfrozen={rel}  vac_running={vac}")
     st = point.get("olake_state") or {}
     if not st:
         return base
@@ -176,7 +197,7 @@ def cmd_watch(args):
             try:
                 with psycopg.connect(args.dsn, connect_timeout=5) as conn:
                     p = sample(conn, args.state)
-                line = format_point(p)
+                line = format_point(p, args.slot)
             except Exception as exc:
                 p = {"at": time.time(), "error": f"{type(exc).__name__}: {exc}"}
                 line = f"{time.strftime('%H:%M:%S')}  UNREACHABLE  {type(exc).__name__}: {str(exc)[:120]}"
@@ -238,6 +259,7 @@ def main():
     w.add_argument("--minutes", type=float, default=30)
     w.add_argument("--interval", type=float, default=5)
     w.add_argument("--state", default=None, help="path to OLake's state.json")
+    w.add_argument("--slot", default="olake_slot", help="which slot the printed line reports")
     w.add_argument("--out")
     w.set_defaults(func=cmd_watch)
 

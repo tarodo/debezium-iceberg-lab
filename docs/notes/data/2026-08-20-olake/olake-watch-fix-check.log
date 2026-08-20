@@ -1,0 +1,13 @@
+17:27:39  olake_slot active=f restart=12.1MB flush=12.1MB xmin_age=1339 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524764  vac_running=0  state_lsn=1/AA9A7C8 state_age=2996s
+17:27:44  olake_slot active=f restart=12.2MB flush=12.2MB xmin_age=1342 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524767  vac_running=0  state_lsn=1/AA9A7C8 state_age=3002s
+17:27:50  olake_slot active=f restart=12.2MB flush=12.2MB xmin_age=1345 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524770  vac_running=0  state_lsn=1/AA9A7C8 state_age=3007s
+17:27:55  olake_slot active=f restart=12.2MB flush=12.2MB xmin_age=1347 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524772  vac_running=0  state_lsn=1/AA9A7C8 state_age=3012s
+17:28:00  olake_slot active=f restart=12.3MB flush=12.2MB xmin_age=1350 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524775  vac_running=0  state_lsn=1/AA9A7C8 state_age=3018s
+17:28:05  olake_slot active=f restart=12.3MB flush=12.2MB xmin_age=1352 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524777  vac_running=0  state_lsn=1/AA9A7C8 state_age=3023s
+17:28:11  olake_slot active=f restart=12.3MB flush=12.3MB xmin_age=1355 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524780  vac_running=0  state_lsn=1/AA9A7C8 state_age=3028s
+17:28:16  olake_slot active=f restart=12.3MB flush=12.3MB xmin_age=1357 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524782  vac_running=0  state_lsn=1/AA9A7C8 state_age=3033s
+17:28:21  olake_slot active=f restart=12.3MB flush=12.3MB xmin_age=1360 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524785  vac_running=0  state_lsn=1/AA9A7C8 state_age=3038s
+17:28:26  olake_slot active=f restart=12.4MB flush=12.3MB xmin_age=1362 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524787  vac_running=0  state_lsn=1/AA9A7C8 state_age=3043s
+17:28:31  olake_slot active=f restart=12.4MB flush=12.4MB xmin_age=1365 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524790  vac_running=0  state_lsn=1/AA9A7C8 state_age=3048s
+17:28:36  olake_slot active=f restart=12.4MB flush=12.4MB xmin_age=1367 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524792  vac_running=0  state_lsn=1/AA9A7C8 state_age=3053s
+17:28:41  olake_slot active=f restart=12.4MB flush=12.4MB xmin_age=1370 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524795  vac_running=0  state_lsn=1/AA9A7C8 state_age=3058s

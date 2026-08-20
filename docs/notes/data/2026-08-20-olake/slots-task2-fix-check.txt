@@ -1,0 +1,7 @@
+2026-08-20T17:27:31Z
+ slot_name  | active | wal_status | invalidation_reason | restart_lag | flush_lag | xmin_age 
+------------+--------+------------+---------------------+-------------+-----------+----------
+ debezium   | t      | reserved   |                     | 536 kB      | 212 kB    |       42
+ olake_slot | f      | reserved   |                     | 12 MB       | 12 MB     |     1336
+(2 rows)
+

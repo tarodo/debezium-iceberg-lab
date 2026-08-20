@@ -84,6 +84,33 @@ def test_sawtooth_of_a_flat_series_has_a_zero_rate():
     assert got == {"peak": 7, "trough": 7, "rising_rate": 0.0}
 
 
+def test_format_point_reports_the_named_slot_not_the_worst_one():
+    # debezium's age is far worse than olake_slot's; the printed line must
+    # still describe olake_slot, never silently switch to whichever slot is
+    # worst on the instance (survival_watch.format_point's worst_slot()).
+    point = {
+        "at": 1000.0,
+        "slots": [
+            {"slot_name": "debezium", "active": True, "catalog_xmin_age": 900000,
+             "flush_lag_bytes": 1024, "restart_lag_bytes": 1024, "wal_status": "reserved"},
+            {"slot_name": "olake_slot", "active": False, "catalog_xmin_age": 47,
+             "flush_lag_bytes": 2048, "restart_lag_bytes": 2048, "wal_status": "reserved"},
+        ],
+        "pg_wal_bytes": 0, "relfrozenxid_age": {}, "vacuum_in_progress": [],
+    }
+    line = ow.format_point(point, "olake_slot")
+    assert "olake_slot active=f" in line
+    assert "xmin_age=47" in line
+    assert "900000" not in line
+    assert "debezium" not in line
+
+
+def test_format_point_reports_absent_when_the_named_slot_is_missing():
+    point = {"at": 1000.0, "slots": [], "pg_wal_bytes": 0,
+             "relfrozenxid_age": {}, "vacuum_in_progress": []}
+    assert "olake_slot absent" in ow.format_point(point, "olake_slot")
+
+
 def test_read_state_of_a_missing_file_reports_the_error(tmp_path):
     got = ow.read_state(str(tmp_path / "nope.json"))
     assert "error" in got and got.get("lsn") is None
