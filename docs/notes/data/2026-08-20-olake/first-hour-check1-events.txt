@@ -1,0 +1,6 @@
+2026-08-20T17:37:05Z watcher start, 30 min, 5 s
+2026-08-20T17:37:35Z sync start
+2026-08-20T17:37:51Z sync ended rc=0
+2026-08-20T17:40:46Z NOTE: watcher's docker-compose-run client was killed by a bash-tool foreground timeout (my error, forgot run_in_background) at approx 17:39:53Z; the container debezium-stream-olake-verify-run-059682501a9d kept running detached (StartedAt=2026-08-20T17:37:05Z) and continued appending to first-hour-check1.jsonl directly via the volume mount; first-hour-check1.txt (live stdout transcript) stops early as a result, jsonl is the record of truth
+2026-08-20T18:08:17Z watcher container exited (confirmed by poll loop, gone from docker ps), jsonl has 335 lines
+2026-08-20T18:08:14Z watcher container ran to completion (poll-loop observed docker ps empty at this timestamp), first-hour-check1.jsonl holds 335 raw lines (333 valid olake_slot ticks after 2 ConnectionTimeout-only lines are excluded by summarize) — series is whole despite the truncated .txt transcript

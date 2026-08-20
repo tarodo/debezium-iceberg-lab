@@ -1,0 +1,29 @@
+docker compose run --rm -v /Users/roman/Projects/HP/debezium-iceberg-lab/docs/notes/data:/out olake-verify python olake_watch.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" \
+	  watch --minutes 31 --interval 5 \
+	  --state /mnt/config/state.json --out /out/2026-08-20-olake/first-hour-check1.jsonl
+17:37:06  olake_slot active=f restart=14.3MB flush=14.3MB xmin_age=1598 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525023  vac_running=0  state_lsn=1/AA9A7C8 state_age=3563s
+17:37:11  olake_slot active=f restart=14.3MB flush=14.3MB xmin_age=1600 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525025  vac_running=0  state_lsn=1/AA9A7C8 state_age=3568s
+17:37:16  olake_slot active=f restart=14.3MB flush=14.3MB xmin_age=1603 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525028  vac_running=0  state_lsn=1/AA9A7C8 state_age=3574s
+17:37:21  olake_slot active=f restart=14.4MB flush=14.3MB xmin_age=1605 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525030  vac_running=0  state_lsn=1/AA9A7C8 state_age=3579s
+17:37:26  olake_slot active=f restart=14.4MB flush=14.4MB xmin_age=1607 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525032  vac_running=0  state_lsn=1/AA9A7C8 state_age=3584s
+17:37:31  olake_slot active=f restart=14.4MB flush=14.4MB xmin_age=1610 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525035  vac_running=0  state_lsn=1/AA9A7C8 state_age=3589s
+17:37:36  olake_slot active=f restart=14.4MB flush=14.4MB xmin_age=1612 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525037  vac_running=0  state_lsn=1/AA9A7C8 state_age=3594s
+17:37:41  olake_slot active=t restart=14.4MB flush=14.4MB xmin_age=1615 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525040  vac_running=0  state_lsn=1/AA9A7C8 state_age=1s
+17:37:46  olake_slot active=f restart=14.3MB flush=0.0MB xmin_age=1601 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525042  vac_running=0  state_lsn=1/B8F9690 state_age=1s
+17:37:51  olake_slot active=f restart=14.3MB flush=0.0MB xmin_age=1604 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525045  vac_running=0  state_lsn=1/B8F9690 state_age=6s
+17:37:57  olake_slot active=f restart=14.3MB flush=0.1MB xmin_age=1606 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525047  vac_running=0  state_lsn=1/B8F9690 state_age=11s
+17:38:02  olake_slot active=f restart=14.4MB flush=0.1MB xmin_age=1609 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525050  vac_running=0  state_lsn=1/B8F9690 state_age=16s
+17:38:07  olake_slot active=f restart=14.4MB flush=0.1MB xmin_age=1611 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525052  vac_running=0  state_lsn=1/B8F9690 state_age=22s
+17:38:12  olake_slot active=f restart=14.4MB flush=0.2MB xmin_age=1613 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525054  vac_running=0  state_lsn=1/B8F9690 state_age=27s
+17:38:17  olake_slot active=f restart=14.5MB flush=0.2MB xmin_age=1615 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525056  vac_running=0  state_lsn=1/B8F9690 state_age=32s
+17:38:22  olake_slot active=f restart=14.5MB flush=0.2MB xmin_age=1618 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525059  vac_running=0  state_lsn=1/B8F9690 state_age=37s
+17:38:27  olake_slot active=f restart=14.5MB flush=0.3MB xmin_age=1620 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525061  vac_running=0  state_lsn=1/B8F9690 state_age=42s
+17:38:32  olake_slot active=f restart=14.5MB flush=0.3MB xmin_age=1623 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525064  vac_running=0  state_lsn=1/B8F9690 state_age=47s
+17:38:37  olake_slot active=f restart=14.5MB flush=0.3MB xmin_age=1625 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525066  vac_running=0  state_lsn=1/B8F9690 state_age=52s
+17:38:42  olake_slot active=f restart=14.6MB flush=0.3MB xmin_age=1628 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525069  vac_running=0  state_lsn=1/B8F9690 state_age=57s
+17:38:47  olake_slot active=f restart=14.6MB flush=0.3MB xmin_age=1630 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525071  vac_running=0  state_lsn=1/B8F9690 state_age=62s
+17:38:53  olake_slot active=f restart=14.6MB flush=0.3MB xmin_age=1633 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525074  vac_running=0  state_lsn=1/B8F9690 state_age=68s
+17:38:58  olake_slot active=f restart=14.6MB flush=0.3MB xmin_age=1634 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525075  vac_running=0  state_lsn=1/B8F9690 state_age=73s
+17:39:03  olake_slot active=f restart=14.6MB flush=0.4MB xmin_age=1636 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=525077  vac_running=0  state_lsn=1/B8F9690 state_age=78s
+
+make: *** [olake-watch] Error 130
