@@ -1,0 +1,4 @@
+2026-08-20T20:17:46Z pausing lakekeeper for 30s (hung, not refusing)
+2026-08-20T20:18:31Z unpaused
+2026-08-20T20:18:31Z sync job wait returned rc=0
+2026-08-20T20:20:19Z cell end

@@ -1,0 +1,36 @@
+=== m1-catalog-down-1 ===
+file            /out/2026-08-20-olake/m1-catalog-down-1.jsonl
+slot            olake_slot
+ticks           60 of 60
+cycles          1 (1 closed)
+cycle seconds   min 5  median 5  max 5
+duty cycle      0.017
+xmin age        peak 337  trough 222  rising 0.3987/s
+  cycle 19:25:28 -> 19:25:33  5s
+=== m1-catalog-down-10 ===
+file            /out/2026-08-20-olake/m1-catalog-down-10.jsonl
+slot            olake_slot
+ticks           155 of 155
+cycles          1 (1 closed)
+cycle seconds   min 5  median 5  max 5
+duty cycle      0.006
+xmin age        peak 593  trough 238  rising 0.3988/s
+  cycle 19:34:57 -> 19:35:02  5s
+=== m1-minio-down-1 ===
+file            /out/2026-08-20-olake/m1-minio-down-1.jsonl
+slot            olake_slot
+ticks           72 of 72
+cycles          1 (1 closed)
+cycle seconds   min 5  median 5  max 5
+duty cycle      0.014
+xmin age        peak 656  trough 404  rising 0.3989/s
+  cycle 19:51:16 -> 19:51:21  5s
+=== m1-minio-down-10 ===
+file            /out/2026-08-20-olake/m1-minio-down-10.jsonl
+slot            olake_slot
+ticks           168 of 168
+cycles          1 (1 closed)
+cycle seconds   min 5  median 5  max 5
+duty cycle      0.006
+xmin age        peak 587  trough 170  rising 0.3989/s
+  cycle 19:58:03 -> 19:58:08  5s

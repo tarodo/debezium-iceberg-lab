@@ -1,0 +1,11 @@
+docker compose run --rm -v /Users/roman/Projects/HP/debezium-iceberg-lab/docs/notes/data:/out olake-verify python olake_watch.py \
+	  summarize /out/2026-08-20-olake/m1-baseline.jsonl --slot olake_slot
+file            /out/2026-08-20-olake/m1-baseline.jsonl
+slot            olake_slot
+ticks           100 of 100
+cycles          2 (2 closed)
+cycle seconds   min 5  median 5  max 5
+duty cycle      0.020
+xmin age        peak 851  trough 40  rising 0.3991/s
+  cycle 19:14:20 -> 19:14:25  5s
+  cycle 19:16:35 -> 19:16:40  5s

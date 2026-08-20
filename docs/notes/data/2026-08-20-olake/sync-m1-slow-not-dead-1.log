@@ -1,0 +1,5 @@
+ Container debezium-stream-postgres-meta-1  Running
+ Container debezium-stream-minio-1  Running
+ Container debezium-stream-postgres-source-1  Running
+ Container debezium-stream-lakekeeper-1  Restart
+Error response from daemon: cannot start a paused container, try unpause instead

@@ -1,0 +1,37 @@
+docker compose run --rm -v /Users/roman/Projects/HP/debezium-iceberg-lab/docs/notes/data:/out olake-verify python olake_watch.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" \
+	  watch --minutes 3 --interval 5 \
+	  --state /mnt/config/state.json --out /out/2026-08-20-olake/m1-slow-not-dead.jsonl
+20:17:17  olake_slot active=f restart=5.9MB flush=4.3MB xmin_age=705 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529188  vac_running=0  state_lsn=1/D883A20 state_age=1154s
+20:17:22  olake_slot active=f restart=5.9MB flush=4.4MB xmin_age=707 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529190  vac_running=0  state_lsn=1/D883A20 state_age=1159s
+20:17:27  olake_slot active=f restart=5.9MB flush=4.4MB xmin_age=710 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529193  vac_running=0  state_lsn=1/D883A20 state_age=1164s
+20:17:32  olake_slot active=f restart=5.9MB flush=4.4MB xmin_age=712 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529195  vac_running=0  state_lsn=1/D883A20 state_age=1169s
+20:17:37  olake_slot active=f restart=5.9MB flush=4.4MB xmin_age=715 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529198  vac_running=0  state_lsn=1/D883A20 state_age=1174s
+20:17:43  olake_slot active=f restart=6.0MB flush=4.4MB xmin_age=717 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529200  vac_running=0  state_lsn=1/D883A20 state_age=1180s
+20:18:01  olake_slot active=f restart=6.0MB flush=4.5MB xmin_age=720 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529203  vac_running=0  state_lsn=1/D883A20 state_age=1198s
+20:18:06  olake_slot active=f restart=6.0MB flush=4.5MB xmin_age=722 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529205  vac_running=0  state_lsn=1/D883A20 state_age=1203s
+20:18:11  olake_slot active=f restart=6.1MB flush=4.5MB xmin_age=725 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529208  vac_running=0  state_lsn=1/D883A20 state_age=1208s
+20:18:16  olake_slot active=f restart=6.1MB flush=4.5MB xmin_age=727 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529210  vac_running=0  state_lsn=1/D883A20 state_age=1213s
+20:18:22  olake_slot active=f restart=6.1MB flush=4.6MB xmin_age=730 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529213  vac_running=0  state_lsn=1/D883A20 state_age=1218s
+20:18:27  olake_slot active=f restart=6.1MB flush=4.6MB xmin_age=732 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529215  vac_running=0  state_lsn=1/D883A20 state_age=1223s
+20:18:32  olake_slot active=f restart=6.2MB flush=4.6MB xmin_age=735 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529218  vac_running=0  state_lsn=1/D883A20 state_age=1228s
+20:18:37  olake_slot active=f restart=6.2MB flush=4.6MB xmin_age=737 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529220  vac_running=0  state_lsn=1/D883A20 state_age=1233s
+20:18:42  olake_slot active=f restart=6.2MB flush=4.7MB xmin_age=739 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529222  vac_running=0  state_lsn=1/D883A20 state_age=1238s
+20:18:47  olake_slot active=f restart=6.2MB flush=4.7MB xmin_age=742 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529225  vac_running=0  state_lsn=1/D883A20 state_age=1243s
+20:18:52  olake_slot active=f restart=6.2MB flush=4.7MB xmin_age=744 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529227  vac_running=0  state_lsn=1/D883A20 state_age=1248s
+20:18:57  olake_slot active=f restart=6.2MB flush=4.7MB xmin_age=747 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529230  vac_running=0  state_lsn=1/D883A20 state_age=1253s
+20:19:02  olake_slot active=f restart=6.3MB flush=4.7MB xmin_age=750 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529233  vac_running=0  state_lsn=1/D883A20 state_age=1259s
+20:19:07  olake_slot active=f restart=6.3MB flush=4.8MB xmin_age=752 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529235  vac_running=0  state_lsn=1/D883A20 state_age=1264s
+20:19:12  olake_slot active=f restart=6.3MB flush=4.8MB xmin_age=754 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529237  vac_running=0  state_lsn=1/D883A20 state_age=1269s
+20:19:17  olake_slot active=f restart=6.4MB flush=4.8MB xmin_age=757 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529240  vac_running=0  state_lsn=1/D883A20 state_age=1274s
+20:19:22  olake_slot active=f restart=6.4MB flush=4.8MB xmin_age=759 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529242  vac_running=0  state_lsn=1/D883A20 state_age=1279s
+20:19:27  olake_slot active=f restart=6.4MB flush=4.8MB xmin_age=762 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529245  vac_running=0  state_lsn=1/D883A20 state_age=1284s
+20:19:32  olake_slot active=f restart=6.4MB flush=4.9MB xmin_age=764 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529247  vac_running=0  state_lsn=1/D883A20 state_age=1289s
+20:19:38  olake_slot active=f restart=6.4MB flush=4.9MB xmin_age=767 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529250  vac_running=0  state_lsn=1/D883A20 state_age=1294s
+20:19:43  olake_slot active=f restart=6.4MB flush=4.9MB xmin_age=769 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529252  vac_running=0  state_lsn=1/D883A20 state_age=1299s
+20:19:48  olake_slot active=f restart=6.5MB flush=4.9MB xmin_age=772 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529255  vac_running=0  state_lsn=1/D883A20 state_age=1305s
+20:19:53  olake_slot active=f restart=6.5MB flush=4.9MB xmin_age=774 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529257  vac_running=0  state_lsn=1/D883A20 state_age=1310s
+20:19:58  olake_slot active=f restart=6.5MB flush=4.9MB xmin_age=776 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529259  vac_running=0  state_lsn=1/D883A20 state_age=1315s
+20:20:03  olake_slot active=f restart=6.5MB flush=5.0MB xmin_age=779 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529262  vac_running=0  state_lsn=1/D883A20 state_age=1320s
+20:20:08  olake_slot active=f restart=6.5MB flush=5.0MB xmin_age=781 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529264  vac_running=0  state_lsn=1/D883A20 state_age=1325s
+20:20:13  olake_slot active=f restart=6.6MB flush=5.0MB xmin_age=784 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529267  vac_running=0  state_lsn=1/D883A20 state_age=1330s
+20:20:19  olake_slot active=f restart=6.6MB flush=5.1MB xmin_age=786 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=529269  vac_running=0  state_lsn=1/D883A20 state_age=1335s

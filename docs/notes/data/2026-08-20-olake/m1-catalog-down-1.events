@@ -1,0 +1,8 @@
+2026-08-20T19:23:44Z cell start: stop lakekeeper for 1 min after 60s, watch 4 min after
+2026-08-20T19:24:44Z stopping lakekeeper
+2026-08-20T19:24:45Z lakekeeper down
+2026-08-20T19:24:45Z starting a sync into the outage
+2026-08-20T19:25:45Z starting lakekeeper
+2026-08-20T19:25:47Z lakekeeper back
+2026-08-20T19:25:47Z sync exited rc=0
+2026-08-20T19:30:05Z cell end
