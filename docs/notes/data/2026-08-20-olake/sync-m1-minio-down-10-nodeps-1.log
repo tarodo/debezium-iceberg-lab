@@ -1,0 +1,47 @@
+[90m2026-08-20T21:04:36Z[0m [32mINFO[0m Ruuning OLake sync with version v0.9.3
+[90m2026-08-20T21:04:36Z[0m [32mINFO[0m Running sync with state: {"type":"STREAM","version":7,"global":{"state":{"lsn":"1/D883A20"},"streams":["inventory.products_on_hand","inventory.products","inventory.customers","inventory.orders"]},"streams":[{"stream":"customers","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"orders","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products_on_hand","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products","namespace":"inventory","sync_mode":"","state":{"chunks":[]}}]}
+[90m2026-08-20T21:04:36Z[0m [32mINFO[0m Found CDC Configuration
+[90m2026-08-20T21:04:36Z[0m [32mINFO[0m CDC initial wait time set to: 120
+[90m2026-08-20T21:04:36Z[0m [36mDEBUG[0m replication slot[olake_slot] with pluginType[pgoutput] found
+[90m2026-08-20T21:04:36Z[0m [32mINFO[0m Starting discover for Postgres database postgres
+[90m2026-08-20T21:04:36Z[0m [32mINFO[0m Schema filter applied, discovering only schemas: [inventory]
+[90m2026-08-20T21:04:36Z[0m [36mDEBUG[0m Skipping stream inventory.spatial_ref_sys; not in selected streams.
+[90m2026-08-20T21:04:36Z[0m [36mDEBUG[0m Skipping stream inventory.geom; not in selected streams.
+[90m2026-08-20T21:04:36Z[0m [32mINFO[0m Valid selected streams are inventory.customers, inventory.orders, inventory.products_on_hand, inventory.products
+[90m2026-08-20T21:04:36Z[0m [32mINFO[0m Iceberg JAR file found in base directory: /home/olake-iceberg-java-writer.jar
+[90m2026-08-20T21:04:37Z[0m [32mINFO[0m Iceberg[50051] 21:04:37.169 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Logs will be output to console only
+[90m2026-08-20T21:04:37Z[0m [32mINFO[0m Iceberg[50051] 21:04:37.241 [main] WARN  org.apache.iceberg.rest.auth.AuthManagers - The property rest.sigv4-enabled is deprecated and will be removed in a future release. Please use the property rest.auth.type=sigv4 instead.
+[90m2026-08-20T21:04:37Z[0m [32mINFO[0m Iceberg[50051] 21:04:37.242 [main] INFO  org.apache.iceberg.rest.auth.AuthManagers - Loading AuthManager implementation: org.apache.iceberg.rest.auth.NoopAuthManager
+[90m2026-08-20T21:04:37Z[0m [32mINFO[0m Iceberg[50051] 21:04:37.480 [main] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-20T21:04:37Z[0m [32mINFO[0m Iceberg[50051] 21:04:37.528 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Legacy writer enabled - registered OlakeRowsIngester service
+[90m2026-08-20T21:04:37Z[0m [32mINFO[0m Iceberg[50051] 21:04:37.603 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Server started on port 50051 with max message size: 2047MB
+[90m2026-08-20T21:04:37Z[0m [32mINFO[0m Started shared Iceberg JVM on port 50051
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 21:04:39.481 [grpc-default-executor-0] ERROR io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1471888870092938] Failed to process request: Unable to process: Failed to create short-term credential: Failed to assume role via STS: DispatchFailure(DispatchFailure { source: ConnectorError { kind: Io, source: hyper_util::client::legacy::Error(Connect, ConnectError("dns error", Custom { kind: Uncategorized, error: "failed to lookup address information: Name or service not known" })), connection: Unknown } })
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] org.apache.iceberg.exceptions.RESTException: Unable to process: Failed to create short-term credential: Failed to assume role via STS: DispatchFailure(DispatchFailure { source: ConnectorError { kind: Io, source: hyper_util::client::legacy::Error(Connect, ConnectError("dns error", Custom { kind: Uncategorized, error: "failed to lookup address information: Name or service not known" })), connection: Unknown } })
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:271)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:128)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:112)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:240)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:336)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:297)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.BaseHTTPClient.get(BaseHTTPClient.java:77)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.RESTSessionCatalog.loadInternal(RESTSessionCatalog.java:375)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.RESTSessionCatalog.loadTable(RESTSessionCatalog.java:399)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.catalog.BaseSessionCatalog$AsCatalog.loadTable(BaseSessionCatalog.java:99)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.RESTCatalog.loadTable(RESTCatalog.java:106)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at io.debezium.server.iceberg.IcebergUtil.loadIcebergTable(IcebergUtil.java:173)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at io.debezium.server.iceberg.rpc.OlakeRowsIngester.loadOrCreateTable(OlakeRowsIngester.java:209)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at io.debezium.server.iceberg.rpc.OlakeRowsIngester.lambda$sendRecords$0(OlakeRowsIngester.java:127)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Unknown Source)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at io.debezium.server.iceberg.rpc.OlakeRowsIngester.sendRecords(OlakeRowsIngester.java:124)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at io.debezium.server.iceberg.rpc.RecordIngestServiceGrpc$MethodHandlers.invoke(RecordIngestServiceGrpc.java:205)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:356)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:861)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source)
+[90m2026-08-20T21:04:39Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.lang.Thread.run(Unknown Source)
+[90m2026-08-20T21:04:39Z[0m [31mFATAL[0m failed to test destination: failed to create or get table: rpc error: code = Internal desc = [Thread-21-1471888870092938] Failed to process request: Unable to process: Failed to create short-term credential: Failed to assume role via STS: DispatchFailure(DispatchFailure { source: ConnectorError { kind: Io, source: hyper_util::client::legacy::Error(Connect, ConnectError("dns error", Custom { kind: Uncategorized, error: "failed to lookup address information: Name or service not known" })), connection: Unknown } })
+

@@ -2,3 +2,4 @@
 2026-08-20T20:18:31Z unpaused
 2026-08-20T20:18:31Z sync job wait returned rc=0
 2026-08-20T20:20:19Z cell end
+2026-08-20T20:49:25Z CORRECTION: the 'sync job wait returned rc=0' line above is wrong -- same wait/job-control quirk as m1-minio-readonly.events. sync-runs.tsv is authoritative: m1-slow-not-dead 2026-08-20T20:18:01Z 2026-08-20T20:18:02Z 1 1 -- the sync failed (rc=1, 1s), matching sync-m1-slow-not-dead-1.log's 'cannot start a paused container, try unpause instead'. Do not trust the rc value on the line above; trust sync-runs.tsv.

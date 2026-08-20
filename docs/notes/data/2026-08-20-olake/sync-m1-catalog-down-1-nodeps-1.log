@@ -1,0 +1,54 @@
+[90m2026-08-20T20:49:57Z[0m [32mINFO[0m Ruuning OLake sync with version v0.9.3
+[90m2026-08-20T20:49:57Z[0m [32mINFO[0m Running sync with state: {"type":"STREAM","version":7,"global":{"state":{"lsn":"1/D883A20"},"streams":["inventory.customers","inventory.orders","inventory.products_on_hand","inventory.products"]},"streams":[{"stream":"customers","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"orders","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products_on_hand","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products","namespace":"inventory","sync_mode":"","state":{"chunks":[]}}]}
+[90m2026-08-20T20:49:57Z[0m [32mINFO[0m Found CDC Configuration
+[90m2026-08-20T20:49:57Z[0m [32mINFO[0m CDC initial wait time set to: 120
+[90m2026-08-20T20:49:57Z[0m [36mDEBUG[0m replication slot[olake_slot] with pluginType[pgoutput] found
+[90m2026-08-20T20:49:57Z[0m [32mINFO[0m Starting discover for Postgres database postgres
+[90m2026-08-20T20:49:57Z[0m [32mINFO[0m Schema filter applied, discovering only schemas: [inventory]
+[90m2026-08-20T20:49:57Z[0m [36mDEBUG[0m Skipping stream inventory.spatial_ref_sys; not in selected streams.
+[90m2026-08-20T20:49:57Z[0m [36mDEBUG[0m Skipping stream inventory.geom; not in selected streams.
+[90m2026-08-20T20:49:57Z[0m [32mINFO[0m Valid selected streams are inventory.customers, inventory.orders, inventory.products_on_hand, inventory.products
+[90m2026-08-20T20:49:58Z[0m [32mINFO[0m Iceberg JAR file found in base directory: /home/olake-iceberg-java-writer.jar
+[90m2026-08-20T20:49:59Z[0m [32mINFO[0m Iceberg[50051] 20:49:59.243 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Logs will be output to console only
+[90m2026-08-20T20:49:59Z[0m [32mINFO[0m Iceberg[50051] 20:49:59.468 [main] WARN  org.apache.iceberg.rest.auth.AuthManagers - The property rest.sigv4-enabled is deprecated and will be removed in a future release. Please use the property rest.auth.type=sigv4 instead.
+[90m2026-08-20T20:49:59Z[0m [32mINFO[0m Iceberg[50051] 20:49:59.474 [main] INFO  org.apache.iceberg.rest.auth.AuthManagers - Loading AuthManager implementation: org.apache.iceberg.rest.auth.NoopAuthManager
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] Exception in thread "main" org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:359)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:297)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.BaseHTTPClient.get(BaseHTTPClient.java:77)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.RESTSessionCatalog.fetchConfig(RESTSessionCatalog.java:1023)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.RESTSessionCatalog.initialize(RESTSessionCatalog.java:205)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.RESTCatalog.initialize(RESTCatalog.java:82)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.CatalogUtil.loadCatalog(CatalogUtil.java:280)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.CatalogUtil.buildIcebergCatalog(CatalogUtil.java:337)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at io.debezium.server.iceberg.OlakeRpcServer.main(OlakeRpcServer.java:61)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] Caused by: java.net.UnknownHostException: lakekeeper: Name or service not known
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Native Method)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.net.InetAddress$PlatformNameService.lookupAllHostAddr(Unknown Source)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.net.InetAddress.getAddressesFromNameService(Unknown Source)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.net.InetAddress$NameServiceAddresses.get(Unknown Source)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.net.InetAddress.getAllByName0(Unknown Source)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.net.InetAddress.getAllByName(Unknown Source)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at java.base/java.net.InetAddress.getAllByName(Unknown Source)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.SystemDefaultDnsResolver.resolve(SystemDefaultDnsResolver.java:61)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.DnsResolver.resolve(DnsResolver.java:77)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.io.DefaultHttpClientConnectionOperator.connect(DefaultHttpClientConnectionOperator.java:202)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager.connect(PoolingHttpClientConnectionManager.java:547)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.InternalExecRuntime.connectEndpoint(InternalExecRuntime.java:164)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.InternalExecRuntime.connectEndpoint(InternalExecRuntime.java:174)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.ConnectExec.execute(ConnectExec.java:144)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.ExecChainElement.execute(ExecChainElement.java:51)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.ProtocolExec.execute(ProtocolExec.java:192)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.ExecChainElement.execute(ExecChainElement.java:51)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.ContentCompressionExec.execute(ContentCompressionExec.java:138)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.ExecChainElement.execute(ExecChainElement.java:51)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.HttpRequestRetryExec.execute(HttpRequestRetryExec.java:112)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.ExecChainElement.execute(ExecChainElement.java:51)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.RedirectExec.execute(RedirectExec.java:110)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.ExecChainElement.execute(ExecChainElement.java:51)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.InternalHttpClient.doExecute(InternalHttpClient.java:186)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.hc.client5.http.impl.classic.CloseableHttpClient.execute(CloseableHttpClient.java:106)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:318)
+[90m2026-08-20T20:49:59Z[0m [31mERROR[0m Iceberg[50051] 	... 8 more
+[90m2026-08-20T20:49:59Z[0m [31mFATAL[0m failed to initialize destination: failed to start iceberg server: failed to start iceberg java writer and setup logger: failed to start iceberg writer: Iceberg[50051] exited before ready: exit status 1: Exception in thread "main" org.apache.iceberg.exceptions.RESTException: Error occurred while processing GET request
+

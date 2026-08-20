@@ -8,3 +8,4 @@ Access permission for `local/warehouse` is set to `private`
 2026-08-20T20:14:58Z minio unpaused
 2026-08-20T20:14:58Z sync exited rc=0
 2026-08-20T20:16:58Z cell end
+2026-08-20T20:49:25Z CORRECTION: the 'sync exited rc=0' line above is wrong -- a wait/job-control quirk in the wrapper's { ... } | tee pipeline subshell. sync-runs.tsv is authoritative: m1-minio-readonly 2026-08-20T20:14:28Z 2026-08-20T20:14:28Z 0 1 -- the sync failed (rc=1, 0s), matching sync-m1-minio-readonly-1.log's 'cannot start a paused container, try unpause instead'. Do not trust the rc value on the line above; trust sync-runs.tsv.

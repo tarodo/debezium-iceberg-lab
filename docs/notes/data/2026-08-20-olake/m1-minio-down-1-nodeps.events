@@ -1,0 +1,8 @@
+2026-08-20T20:56:52Z cell start: stop minio for 1 min after 60s, watch 4 min after
+2026-08-20T20:57:52Z stopping minio
+2026-08-20T20:57:53Z minio down
+2026-08-20T20:57:53Z starting a sync into the outage
+2026-08-20T20:58:53Z starting minio
+2026-08-20T20:58:53Z minio back
+2026-08-20T20:58:53Z sync exited rc=1
+2026-08-20T21:03:12Z cell end

@@ -8,6 +8,13 @@
 # window instead of assuming a stream is already running. What that sync does
 # while the lake is gone is the measurement.
 #
+# The sync is launched with NO_DEPS=1 (see olake/run-sync.sh): without it,
+# `docker compose run --rm olake sync` re-resolves the whole `olake`
+# depends_on chain on every call and silently restarts a stopped lakekeeper
+# or minio before OLake's own code runs, which defeats the outage this cell
+# exists to hold open. --no-deps skips that resolution so a stopped service
+# stays stopped.
+#
 #   olake/outage-cell.sh lakekeeper 10 4 docs/notes/data/2026-08-20-olake/m1-catalog-down-10
 #   olake/outage-cell.sh minio       1 4 docs/notes/data/2026-08-20-olake/m1-minio-down-1
 #
@@ -42,7 +49,7 @@ docker compose --profile olake stop "${SERVICE}" >/dev/null 2>&1
 ev "${SERVICE} down"
 
 ev "starting a sync into the outage"
-OUT_DIR="${OUT_DIR}" ./olake/run-sync.sh "${NAME}" >/dev/null 2>&1 &
+NO_DEPS=1 OUT_DIR="${OUT_DIR}" ./olake/run-sync.sh "${NAME}" >/dev/null 2>&1 &
 SYNC=$!
 
 sleep "$((DOWN_MIN * 60))"
