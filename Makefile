@@ -4,7 +4,7 @@ PROFILES_ALL = --profile core --profile flinkcdc --profile analysis --profile ob
 .PHONY: env up-core up-analysis up-obs up-all ps logs-debezium verify maintain verify-unit down clean \
         up-flinkcdc logs-flinkcdc logs-flink flink-ui cdc-count cdc-summary-check cdc-freshness \
         cdc-checkpoints cdc-slots cdc-cancel cdc-watch cdc-outage cdc-rows \
-        up-olake olake-discover olake-sync olake-rows olake-slots olake-watch olake-summarize
+        up-olake olake-discover olake-sync olake-rows olake-slots olake-watch olake-summarize olake-state
 
 env:
 	@test -f .env || cp .env.example .env
@@ -103,6 +103,12 @@ olake-summarize: env
 	$(COMPOSE) run --rm -v $(PWD)/docs/notes/data:/out olake-verify python olake_watch.py \
 	  summarize /out/$(F) --slot $(or $(SLOT),olake_slot)
 
+# STATE is a parameter from the start: the survival arm has its own state file
+# (state-survival.json), and task 9 runs this same target against it.
+olake-state: env
+	$(COMPOSE) run --rm olake-verify python olake_state.py --db $(or $(DB),olake) \
+	  --state /mnt/config/$(or $(STATE),state.json) $(if $(RAW),--raw,)
+
 # ---- measurement instruments (shared with flink-maintenance, unchanged) ----
 # Every delete-file count in the note comes from these, and they read manifests.
 
@@ -126,7 +132,7 @@ verify-unit: env
 	    tests/test_delete_files_unit.py tests/test_freshness_unit.py \
 	    tests/test_operations_unit.py tests/test_survival_watch_unit.py \
 	    tests/test_xmin_rate_unit.py tests/test_cdc_watch_unit.py \
-	    tests/test_olake_watch_unit.py
+	    tests/test_olake_watch_unit.py tests/test_olake_state_unit.py
 
 down:
 	$(COMPOSE) $(PROFILES_ALL) --profile verify down
