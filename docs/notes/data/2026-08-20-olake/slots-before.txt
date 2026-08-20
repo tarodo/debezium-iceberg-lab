@@ -1,0 +1,20 @@
+DROP PUBLICATION
+CREATE PUBLICATION
+  pubname  | puballtables 
+-----------+--------------
+ olake_pub | f
+(1 row)
+
+ schemaname |    tablename     
+------------+------------------
+ inventory  | customers
+ inventory  | orders
+ inventory  | products
+ inventory  | products_on_hand
+(4 rows)
+
+ slot_name |   plugin    | slot_type | active | wal_status | invalidation_reason | restart_lsn | confirmed_flush_lsn | catalog_xmin_age 
+-----------+-------------+-----------+--------+------------+---------------------+-------------+---------------------+------------------
+ debezium  | decoderbufs | logical   | t      | extended   |                     | 0/23A13860  | 0/27CDB020          |           431767
+(1 row)
+

@@ -10,3 +10,9 @@ __pycache__/
 .vscode
 
 docs/superpowers
+
+# OLake's own runtime bookkeeping in the mounted config dir — not measurement
+# inputs (those are streams.json and state.json, which are committed).
+olake/logs/
+olake/user_id.txt
+olake/stats.json

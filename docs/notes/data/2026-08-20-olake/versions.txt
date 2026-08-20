@@ -1,0 +1,69 @@
+== image ==
+[olakego/source-postgres@sha256:768d0685b1c934d7fbc16a569a896f1f7c92bfe168945c2129c308f789494620] arch=arm64 os=linux created=2026-08-19T06:31:03.663367819Z
+== host ==
+arm64
+== olake version ==
+root command
+
+Usage:
+  olake [flags]
+
+Flags:
+      --catalog string                       Path to the streams file for the connector
+      --config string                        (Required) Config for connector (default "not-set")
+      --destination string                   (Required) Destination config for connector (default "not-set")
+      --destination-buffer-size int          (Optional) Batch size for destination (default 10000)
+      --destination-database-prefix string   (Optional) Destination database prefix is used as prefix for destination database name
+      --destination-type string              Destination type for spec (default "not-set")
+      --difference string                    new streams.json file path to be compared. Generates a difference_streams.json file.
+      --encryption-key string                (Optional) Decryption key. Provide the ARN of a KMS key, a UUID, or a custom string based on your encryption configuration.
+  -h, --help                                 help for olake
+      --max-discover-threads int             (Optional) Max number of parallel threads for discovery of table in database (default 50)
+      --no-save                              (Optional) Flag to skip logging artifacts in file
+      --state string                         (Required) State for connector
+      --streams string                       Path to the streams file for the connector
+      --timeout int                          (Optional) Timeout to override default timeouts (in seconds) (default -1)
+
+== manifest list (arm64 platform digest confirms de042e00... from brief) ==
+{
+   "schemaVersion": 2,
+   "mediaType": "application/vnd.oci.image.index.v1+json",
+   "manifests": [
+      {
+         "mediaType": "application/vnd.oci.image.manifest.v1+json",
+         "size": 2954,
+         "digest": "sha256:e813631f82e430aa4f77a9918b0a3e0a4e4af2a188df858918d8de7b62126dae",
+         "platform": {
+            "architecture": "amd64",
+            "os": "linux"
+         }
+      },
+      {
+         "mediaType": "application/vnd.oci.image.manifest.v1+json",
+         "size": 2954,
+         "digest": "sha256:de042e008fd3b1b63fc40efd86e4c504ce1307ed522297020a6c9d0b207992c1",
+         "platform": {
+            "architecture": "arm64",
+            "os": "linux"
+         }
+      },
+      {
+         "mediaType": "application/vnd.oci.image.manifest.v1+json",
+         "size": 838,
+         "digest": "sha256:e3ac6c81685c645bf2cef2e7d8b2c6def2fea6461fe1763381154d2b9cfef557",
+         "platform": {
+            "architecture": "unknown",
+            "os": "unknown"
+         }
+      },
+      {
+         "mediaType": "application/vnd.oci.image.manifest.v1+json",
+         "size": 838,
+         "digest": "sha256:de325d4370f608b740ccc38ee58780c7d8fd8abd1d66f36dc43c767563104a20",
+         "platform": {
+            "architecture": "unknown",
+            "os": "unknown"
+         }
+      }
+   ]
+}

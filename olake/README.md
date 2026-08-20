@@ -1,0 +1,139 @@
+# OLake stand (branch `olake`)
+
+Seventh CDC transport in this lab's comparison: Postgres (`postgres-source`,
+port 5433) -> OLake -> Apache Iceberg on MinIO via the Lakekeeper REST
+catalog, warehouse `lakehouse`, lake database `olake`.
+
+## OLake is one-shot, not a service
+
+`olakego/source-postgres:v0.9.3` is a Go binary that forks a JVM over gRPC
+for the Iceberg writer, drains the WAL up to the LSN it captured at start,
+acknowledges the replication slot once, and exits. There is no long-running
+`olake` daemon in this stand. It is only ever invoked as
+`docker compose run --rm olake <command>` (`discover`, `sync`), which is why
+the compose service carries `restart: "no"` and its own profile,
+`olake-run`, kept separate from `olake` (the infrastructure profile). If the
+CLI service shared the `olake` profile, `make up-olake` would start a
+container whose entrypoint (no arguments) exits immediately and, under
+`restart: unless-stopped`-style policies, loops re-snapshotting; keeping it
+on its own profile avoids that entirely.
+
+`make up-olake` brings up only the infrastructure (Postgres, MinIO,
+Lakekeeper). `make olake-discover` / `make olake-sync` / `olake/run-sync.sh`
+run the CLI itself.
+
+## Slot and publication: one each, never shared
+
+`olake_pub` (four `inventory` tables) and `olake_slot` (`pgoutput` plugin)
+belong to this branch alone. OLake's own docs: "Do not reuse the same
+replication slot and publication across multiple OLake Go jobs. Sharing them
+will result in data loss and inconsistencies." `olake_pub` is created by
+`olake/setup-source.sql`. `debezium`'s slot (lab 1, stalled) and any other
+branch's slot/publication (`flinkcdc_pub`, `rw_pub`, ...) are never touched.
+
+**`olake_slot` must exist before `discover` runs.** OLake v0.9.3's `discover`
+validates the configured `update_method.replication_slot` and fails outright
+if it is missing:
+
+```
+FATAL failed to validate cdc configuration for slot olake_slot: no record found
+```
+
+This contradicts the assumption written into `setup-source.sql`'s comment
+("OLake creates olake_slot itself on the first sync") — that may still be
+true for `sync` in isolation, but the normal workflow always runs `discover`
+first to produce `streams.json`, and `discover` blocks unconditionally on a
+missing slot. In practice the slot has to be created by hand before the
+first `discover`:
+
+```sql
+SELECT pg_create_logical_replication_slot('olake_slot', 'pgoutput');
+```
+
+After that, both `discover` and `sync` work normally and OLake never creates
+a second slot — one `olake_slot` throughout, confirmed in
+`docs/notes/data/2026-08-20-olake/slots-after-first.txt`.
+
+## The Lakekeeper warehouse ladder
+
+`destination.json`'s `iceberg_s3_path` is deliberately the bare string
+`"lakehouse"`, not an `s3://...` URL: `java_client.go` sends this value as
+the Iceberg `warehouse` property, and Lakekeeper resolves warehouses by
+*name*. **Rung 1 worked as-is** — no `CatalogBackendError`, no warehouse
+lookup failure, in either `discover` or `sync`. The ladder's rungs 2-4 were
+never needed.
+
+## Lake database per arm
+
+Each transport writes to its own Iceberg database/namespace in the same
+`lakehouse` warehouse:
+
+| Arm                | Lake database (namespace) |
+|--------------------|----------------------------|
+| Debezium Server     | `cdc`                      |
+| Flink CDC            | `flinkcdc`                 |
+| OLake (this branch) | `olake`                    |
+
+`destination.json`'s `iceberg_db: "olake"` is *not* what actually routes
+tables there — see the finding below. The four target tables:
+`olake.customers`, `olake.products`, `olake.products_on_hand`,
+`olake.orders`.
+
+### Finding: `destination_database` lives on the *stream*, not on `selected_streams`
+
+The first sync attempt (`sync-first-1.log`) completed successfully — exit 0,
+four tables, one slot — but wrote into namespace `postgres_postgres_inventory`
+instead of `olake`. OLake's discover output carries a
+`destination_database` field in *two* places in `streams.json`:
+
+- `streams[].stream.destination_database` — the field OLake's Go source
+  (`types.Stream.DestinationDatabase`) actually reads at sync time to pick
+  the target database. `discover` fills it with an auto-generated default
+  (`"<sourcetype>_<database>:<schema>"`, e.g. `"postgres_postgres:inventory"`,
+  sanitized to `postgres_postgres_inventory` for Iceberg).
+- `selected_streams[ns][i].destination_database` — the key the brief's
+  editing step set to `"olake"`. It is silently accepted (no validation
+  error) but not read by the sync path in v0.9.3.
+
+The fix: set `destination_database` to `"olake"` on the four wanted entries
+in `streams[].stream` (not `selected_streams`), delete the stale
+`state.json` so the corrected run does a fresh full snapshot into the right
+namespace, and re-sync. `sync-first-2.log` is the corrected, canonical first
+sync; `sync-first-1.log` is kept as a record of the dead end. The four
+tables its wrong run created under `postgres_postgres_inventory` were left
+in place (a destructive cleanup command was declined by the permission
+system) — they are inert leftovers, not read by anything downstream.
+
+OLake also writes an empty connectivity-probe table, `test_olake.test_olake`
+(zero snapshots, no data) — this reappears on every run and is not an
+artifact of the finding above.
+
+## Environment note: `docker compose run` and profiles
+
+`docker compose run --rm olake ...` only auto-activates the target
+service's own profile (`olake-run`); it does not activate the `olake`
+profile that `olake`'s `depends_on` (`postgres-source`,
+`lakekeeper-init-warehouse`) need to even resolve — observed as
+`no such service: lakekeeper-init-warehouse` with Docker Compose
+v2.40.3-desktop.1. `.env.example` sets `COMPOSE_PROFILES=olake`, which
+Compose reads automatically from `.env`, so every `docker compose run --rm
+olake ...` invocation (the Makefile targets, `run-sync.sh`) resolves without
+changing those commands themselves.
+
+## `state.json` and `streams.json` are measurement inputs
+
+`olake/streams.json` (generated by `discover`, edited to select the four
+tables and set their `destination_database`) and `olake/state.json`
+(written by the first `sync`, holding the WAL position and per-stream
+checkpoint) are committed. Downstream measurements read/reuse them; they are
+not regenerated per run. OLake's own bookkeeping byproducts in the mounted
+config dir — `logs/`, `user_id.txt`, `stats.json` — are not measurement
+inputs and are gitignored.
+
+## Image
+
+Pinned to `olakego/source-postgres:v0.9.3`. On this host (Docker 28.5.1,
+arm64/aarch64): manifest digest `sha256:768d0685b1c934d7fbc16a569a896f1f7c92bfe168945c2129c308f789494620`,
+arm64 platform manifest `sha256:de042e008fd3b1b63fc40efd86e4c504ce1307ed522297020a6c9d0b207992c1`
+— both match what was expected going in; no emulation. Full detail in
+`docs/notes/data/2026-08-20-olake/versions.txt`.

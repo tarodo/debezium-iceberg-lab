@@ -1,9 +1,10 @@
 COMPOSE = docker compose
-PROFILES_ALL = --profile core --profile flinkcdc --profile analysis --profile observability
+PROFILES_ALL = --profile core --profile flinkcdc --profile analysis --profile observability --profile olake --profile olake-run
 
 .PHONY: env up-core up-analysis up-obs up-all ps logs-debezium verify maintain verify-unit down clean \
         up-flinkcdc logs-flinkcdc logs-flink flink-ui cdc-count cdc-summary-check cdc-freshness \
-        cdc-checkpoints cdc-slots cdc-cancel cdc-watch cdc-outage cdc-rows
+        cdc-checkpoints cdc-slots cdc-cancel cdc-watch cdc-outage cdc-rows \
+        up-olake olake-discover olake-sync olake-rows
 
 env:
 	@test -f .env || cp .env.example .env
@@ -68,6 +69,26 @@ cdc-outage:
 
 cdc-rows: env
 	$(COMPOSE) run --rm verify python cdc_rows.py --dsn "$(SURVIVAL_DSN)" --db $(or $(DB),flinkcdc_survival)
+
+# ---- lab: OLake -> Iceberg (branch olake) ----
+# OLake is one-shot: `run`, never `up`. up-olake brings up the infrastructure
+# only; the CLI itself lives in the `olake-run` profile, which `run` enables.
+OLAKE_DSN ?= postgresql://$(or $(SOURCE_PG_USER),postgres):$(or $(SOURCE_PG_PASSWORD),postgres)@postgres-source:5432/postgres
+
+up-olake: env
+	$(COMPOSE) --profile olake up -d --build
+
+olake-discover: env
+	$(COMPOSE) run --rm olake discover --config /mnt/config/source.json
+
+olake-sync: env
+	./olake/run-sync.sh $(or $(TAG),manual)
+
+# cdc_rows.py already maps exactly these four lake tables to their source tables
+# and keys, so it works against the OLake database unchanged. `dup` is lake rows
+# minus distinct keys — the reconcile-by-key column measurements 4 and 5 quote.
+olake-rows: env
+	$(COMPOSE) run --rm verify python cdc_rows.py --dsn "$(OLAKE_DSN)" --db $(or $(DB),olake)
 
 # ---- measurement instruments (shared with flink-maintenance, unchanged) ----
 # Every delete-file count in the note comes from these, and they read manifests.

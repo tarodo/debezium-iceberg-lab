@@ -1,0 +1,6 @@
+ slot_name  |   plugin    | active | wal_status | restart_lsn | confirmed_flush_lsn | xmin_age 
+------------+-------------+--------+------------+-------------+---------------------+----------
+ debezium   | decoderbufs | t      | reserved   | 1/56E0128   | 1/9C15D88           |     9419
+ olake_slot | pgoutput    | f      | reserved   | 1/AA962A8   | 1/AA9A7C8           |       16
+(2 rows)
+
