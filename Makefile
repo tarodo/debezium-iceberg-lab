@@ -4,7 +4,7 @@ PROFILES_ALL = --profile core --profile flinkcdc --profile analysis --profile ob
 .PHONY: env up-core up-analysis up-obs up-all ps logs-debezium verify maintain verify-unit down clean \
         up-flinkcdc logs-flinkcdc logs-flink flink-ui cdc-count cdc-summary-check cdc-freshness \
         cdc-checkpoints cdc-slots cdc-cancel cdc-watch cdc-outage cdc-rows \
-        up-olake olake-discover olake-sync olake-rows
+        up-olake olake-discover olake-sync olake-rows olake-slots olake-watch olake-summarize
 
 env:
 	@test -f .env || cp .env.example .env
@@ -90,6 +90,19 @@ olake-sync: env
 olake-rows: env
 	$(COMPOSE) run --rm verify python cdc_rows.py --dsn "$(OLAKE_DSN)" --db $(or $(DB),olake)
 
+olake-slots:
+	@$(COMPOSE) exec -T postgres-source psql -U postgres -c \
+	  "SELECT slot_name, active, wal_status, invalidation_reason, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS restart_lag, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn)) AS flush_lag, age(catalog_xmin) AS xmin_age FROM pg_replication_slots ORDER BY slot_name;"
+
+olake-watch: env
+	$(COMPOSE) run --rm -v $(PWD)/docs/notes/data:/out olake-verify python olake_watch.py --dsn "$(OLAKE_DSN)" \
+	  watch --minutes $(or $(MINUTES),30) --interval $(or $(INTERVAL),5) \
+	  --state /mnt/config/state.json $(if $(OUT),--out /out/$(OUT),)
+
+olake-summarize: env
+	$(COMPOSE) run --rm -v $(PWD)/docs/notes/data:/out olake-verify python olake_watch.py \
+	  summarize /out/$(F) --slot $(or $(SLOT),olake_slot)
+
 # ---- measurement instruments (shared with flink-maintenance, unchanged) ----
 # Every delete-file count in the note comes from these, and they read manifests.
 
@@ -112,7 +125,8 @@ verify-unit: env
 	$(COMPOSE) run --build --rm verify pytest -q tests/test_checks_unit.py \
 	    tests/test_delete_files_unit.py tests/test_freshness_unit.py \
 	    tests/test_operations_unit.py tests/test_survival_watch_unit.py \
-	    tests/test_xmin_rate_unit.py tests/test_cdc_watch_unit.py
+	    tests/test_xmin_rate_unit.py tests/test_cdc_watch_unit.py \
+	    tests/test_olake_watch_unit.py
 
 down:
 	$(COMPOSE) $(PROFILES_ALL) --profile verify down

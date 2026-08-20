@@ -382,6 +382,25 @@ services:
       MAINT_MAX_AGE_HOURS: ${MAINT_MAX_AGE_HOURS:-2}
       MAINT_RETAIN_LAST: ${MAINT_RETAIN_LAST:-20}
 
+  # `verify` with OLake's config directory mounted: the watcher reads state.json
+  # in the same tick as the slots, and that file lives with the configs.
+  olake-verify:
+    build: ./dq
+    profiles: [olake-run]
+    volumes:
+      - ./tests:/app/tests:ro
+      - ./olake:/mnt/config:ro
+    environment:
+      DQ_PG_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-source:5432/postgres
+      DQ_ICEBERG_URI: http://lakekeeper:8181/catalog
+      DQ_ICEBERG_WAREHOUSE: lakehouse
+      DQ_ICEBERG_NAMESPACE: olake
+      DQ_S3_ENDPOINT: http://minio:9000
+      DQ_S3_KEY: ${MINIO_ROOT_USER:-minio}
+      DQ_S3_SECRET: ${MINIO_ROOT_PASSWORD:-minio12345}
+      DQ_S3_REGION: local-01
+      DQ_TABLES: inventory.customers,inventory.products,inventory.products_on_hand,inventory.orders
+
   dq-runner:
     build: ./dq
     profiles: [observability]

@@ -1,0 +1,12 @@
+17:12:15  olake_slot active=f restart=8.2MB flush=8.1MB xmin_age=908 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524333  vac_running=0  state_lsn=1/AA9A7C8 state_age=2073s
+17:12:20  olake_slot active=f restart=8.2MB flush=8.2MB xmin_age=911 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524336  vac_running=0  state_lsn=1/AA9A7C8 state_age=2078s
+17:12:25  olake_slot active=f restart=8.2MB flush=8.2MB xmin_age=913 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524338  vac_running=0  state_lsn=1/AA9A7C8 state_age=2083s
+17:12:30  olake_slot active=f restart=8.2MB flush=8.2MB xmin_age=916 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524341  vac_running=0  state_lsn=1/AA9A7C8 state_age=2088s
+17:12:35  olake_slot active=f restart=8.3MB flush=8.2MB xmin_age=919 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524344  vac_running=0  state_lsn=1/AA9A7C8 state_age=2093s
+17:12:40  olake_slot active=f restart=8.3MB flush=8.3MB xmin_age=922 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524347  vac_running=0  state_lsn=1/AA9A7C8 state_age=2098s
+17:12:51  olake_slot active=f restart=8.3MB flush=8.3MB xmin_age=924 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524349  vac_running=0  state_lsn=1/AA9A7C8 state_age=2108s
+17:12:56  olake_slot active=f restart=8.3MB flush=8.3MB xmin_age=926 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524351  vac_running=0  state_lsn=1/AA9A7C8 state_age=2113s
+17:13:01  olake_slot active=f restart=8.3MB flush=8.3MB xmin_age=929 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524354  vac_running=0  state_lsn=1/AA9A7C8 state_age=2118s
+17:13:06  olake_slot active=f restart=8.3MB flush=8.3MB xmin_age=931 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524356  vac_running=0  state_lsn=1/AA9A7C8 state_age=2124s
+17:13:11  olake_slot active=f restart=8.3MB flush=8.3MB xmin_age=934 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524359  vac_running=0  state_lsn=1/AA9A7C8 state_age=2129s
+17:13:16  olake_slot active=f restart=8.3MB flush=8.3MB xmin_age=936 wal_status=reserved  pg_wal=80MB  catalog_relfrozen=524361  vac_running=0  state_lsn=1/AA9A7C8 state_age=2134s
