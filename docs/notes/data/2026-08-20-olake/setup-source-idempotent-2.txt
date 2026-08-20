@@ -1,0 +1,22 @@
+DO
+DROP PUBLICATION
+CREATE PUBLICATION
+  pubname  | puballtables 
+-----------+--------------
+ olake_pub | f
+(1 row)
+
+ schemaname |    tablename     
+------------+------------------
+ inventory  | customers
+ inventory  | orders
+ inventory  | products
+ inventory  | products_on_hand
+(4 rows)
+
+ slot_name  |   plugin    | slot_type | active | wal_status | invalidation_reason | restart_lsn | confirmed_flush_lsn | catalog_xmin_age 
+------------+-------------+-----------+--------+------------+---------------------+-------------+---------------------+------------------
+ debezium   | decoderbufs | logical   | t      | reserved   |                     | 1/AF5B4F8   | 1/AFCB900           |               58
+ olake_slot | pgoutput    | logical   | f      | reserved   |                     | 1/AA962A8   | 1/AA9A7C8           |              592
+(2 rows)
+

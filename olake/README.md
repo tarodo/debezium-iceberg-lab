@@ -31,27 +31,28 @@ will result in data loss and inconsistencies." `olake_pub` is created by
 `olake/setup-source.sql`. `debezium`'s slot (lab 1, stalled) and any other
 branch's slot/publication (`flinkcdc_pub`, `rw_pub`, ...) are never touched.
 
-**`olake_slot` must exist before `discover` runs.** OLake v0.9.3's `discover`
-validates the configured `update_method.replication_slot` and fails outright
-if it is missing:
+**`olake_slot` must exist before `discover` runs, so `setup-source.sql`
+creates it.** OLake v0.9.3's `discover` validates the configured
+`update_method.replication_slot` and fails outright if it is missing:
 
 ```
 FATAL failed to validate cdc configuration for slot olake_slot: no record found
 ```
 
-This contradicts the assumption written into `setup-source.sql`'s comment
-("OLake creates olake_slot itself on the first sync") — that may still be
-true for `sync` in isolation, but the normal workflow always runs `discover`
-first to produce `streams.json`, and `discover` blocks unconditionally on a
-missing slot. In practice the slot has to be created by hand before the
-first `discover`:
+An earlier version of `setup-source.sql`'s comment assumed OLake creates
+`olake_slot` itself on the first sync — running it disproved that: `discover`
+always runs before `sync` (it produces `streams.json`), and `discover`
+blocks unconditionally on a missing slot, so in practice the slot has to
+exist before either command works. `setup-source.sql` now creates it,
+guarded on `pg_replication_slots` so the script stays safe to re-run against
+a stand that already has the slot — needed because the survival-instance
+measurements (tasks 3, 6-9, 11) run this same script against
+`postgres-survival`. Verified idempotent: two consecutive runs against the
+live stand left `olake_slot`'s `restart_lsn`/`confirmed_flush_lsn`
+unchanged (only `catalog_xmin_age` ticked up, as expected).
 
-```sql
-SELECT pg_create_logical_replication_slot('olake_slot', 'pgoutput');
-```
-
-After that, both `discover` and `sync` work normally and OLake never creates
-a second slot — one `olake_slot` throughout, confirmed in
+After the slot exists, both `discover` and `sync` work normally and OLake
+never creates a second slot — one `olake_slot` throughout, confirmed in
 `docs/notes/data/2026-08-20-olake/slots-after-first.txt`.
 
 ## The Lakekeeper warehouse ladder

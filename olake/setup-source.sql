@@ -1,12 +1,31 @@
--- One publication for the four inventory tables, created before the first sync.
+-- One publication and one replication slot for the four inventory tables,
+-- created before the first sync.
 --
 -- OLake's docs: "Do not reuse the same replication slot and publication across
 -- multiple OLake Go jobs. Sharing them will result in data loss and
 -- inconsistencies." So this branch owns exactly one of each, named for itself,
 -- and never touches flinkcdc_pub or rw_pub.
 --
--- The replication slot is NOT created here. OLake creates olake_slot itself on
--- the first sync, and how many slots it ends up with is a first-hour check.
+-- olake_slot IS created here, ahead of everything else. Desk research (and an
+-- earlier version of this comment) assumed OLake creates it on the first sync;
+-- running it disproved that. OLake v0.9.3's `discover` validates
+-- update_method.replication_slot up front and dies immediately if it doesn't
+-- already exist:
+--   FATAL failed to validate cdc configuration for slot olake_slot: no record found
+-- `discover` always runs before `sync` (it produces streams.json), so in
+-- practice the slot must exist before either command works. Guarded on
+-- pg_replication_slots so this script stays safe to re-run against a stand
+-- that already has the slot (needed for the survival-instance measurements,
+-- which run this same script against postgres-survival).
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_replication_slots WHERE slot_name = 'olake_slot'
+  ) THEN
+    PERFORM pg_create_logical_replication_slot('olake_slot', 'pgoutput');
+  END IF;
+END
+$$;
 
 DROP PUBLICATION IF EXISTS olake_pub;
 

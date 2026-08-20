@@ -1,5 +1,5 @@
 COMPOSE = docker compose
-PROFILES_ALL = --profile core --profile flinkcdc --profile analysis --profile observability --profile olake --profile olake-run
+PROFILES_ALL = --profile core --profile flinkcdc --profile analysis --profile observability --profile olake
 
 .PHONY: env up-core up-analysis up-obs up-all ps logs-debezium verify maintain verify-unit down clean \
         up-flinkcdc logs-flinkcdc logs-flink flink-ui cdc-count cdc-summary-check cdc-freshness \
