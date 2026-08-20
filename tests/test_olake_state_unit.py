@@ -5,7 +5,16 @@ the Iceberg transaction agree with the position it wrote to state.json. Getting
 that comparison wrong in either direction invents or hides the window the whole
 measurement exists to find, so the comparison is a pure function with tests.
 """
+import json
+
 import olake_state as os_
+
+# Verbatim from docs/notes/data/2026-08-20-olake/m5-state-after-clean-sync.txt.
+# olake_2pc double-encodes: "state" is a JSON *string* holding another JSON
+# document, not a nested object. The pre-fix find_lsns returned [] on exactly
+# this payload — this is real data that broke the pure function, not a
+# simplified stand-in.
+REAL_OLAKE_2PC = r"""{"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/C80CDB8\"}"}"""
 
 
 def test_lsn_to_int_is_the_postgres_encoding():
@@ -65,3 +74,34 @@ def test_verdict_with_no_file_state_is_not_agreement():
     got = os_.verdict({"olake.customers": "0/1000"}, None)
     assert got["agree"] is False
     assert got["ahead"] == ["olake.customers"]
+
+
+def test_find_lsns_sees_through_olakes_double_encoded_state():
+    # Fails against the pre-fix find_lsns, which returns [] here: it tests the
+    # unparsed "state" string against the LSN regex directly and never tries
+    # to parse it as the JSON document it actually is.
+    assert os_.find_lsns(json.loads(REAL_OLAKE_2PC)) == ["1/C80CDB8"]
+
+
+def test_verdict_agrees_on_the_captured_clean_sync():
+    # All four tables and state.json held "1/C80CDB8" in the same capture —
+    # the healthy case, and the one the pre-fix find_lsns reported as agree:
+    # False / all four missing.
+    tables = ("customers", "products", "products_on_hand", "orders")
+    table_lsns = {f"olake.{t}": "1/C80CDB8" for t in tables}
+    got = os_.verdict(table_lsns, "1/C80CDB8")
+    assert got == {"agree": True, "ahead": [], "behind": [], "missing": []}
+
+
+def test_find_lsns_on_json_ish_but_invalid_string_does_not_raise():
+    assert os_.find_lsns({"note": "{not valid json"}) == []
+
+
+def test_find_lsns_bounds_runaway_double_encoding():
+    # Each layer re-quotes the last as a JSON string, same shape as OLake's
+    # single layer of double-encoding but stacked past FIND_LSNS_MAX_DEPTH.
+    # find_lsns must stop rather than recurse without bound.
+    payload = "0/1000"
+    for _ in range(os_.FIND_LSNS_MAX_DEPTH + 5):
+        payload = json.dumps(payload)
+    assert os_.find_lsns(payload) == []

@@ -5,16 +5,13 @@ state.json      /mnt/config/state.json
   bytes         522
 
 table                 2pc bytes  snapshots  lsns in olake_2pc
-customers                   153          5  []
+customers                   153          5  ['1/C80CDB8']
   olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/C80CDB8\"}"}
-products                    152          6  []
+products                    152          6  ['1/C80CDB8']
   olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/C80CDB8\"}"}
-products_on_hand            160          5  []
+products_on_hand            160          5  ['1/C80CDB8']
   olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/C80CDB8\"}"}
-orders                      150          6  []
+orders                      150          6  ['1/C80CDB8']
   olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/C80CDB8\"}"}
 
-agree           False
-missing         olake.customers, olake.products, olake.products_on_hand, olake.orders
-
-make: *** [olake-state] Error 1
+agree           True

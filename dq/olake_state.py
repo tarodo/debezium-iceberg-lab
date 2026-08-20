@@ -44,18 +44,41 @@ def lsn_to_int(lsn):
     return (int(hi, 16) << 32) | int(lo, 16)
 
 
-def find_lsns(obj):
-    """Every LSN-shaped string in the parsed payload, in traversal order."""
+FIND_LSNS_MAX_DEPTH = 10
+
+
+def find_lsns(obj, _depth=0):
+    """Every LSN-shaped string in the parsed payload, in traversal order.
+
+    OLake double-encodes: `olake_2pc.state` is not a nested object, it is a
+    JSON *string* holding another JSON document
+    (`"state":"{\\"lsn\\":\\"1/C80CDB8\\"}"`). A string that is not itself an
+    LSN is given one chance to parse as JSON and, if it parses, is walked the
+    same way — still by value shape, never by key path, so a further layout
+    change still surfaces as a different LSN rather than a silent `None`. A
+    string that merely looks JSON-ish but does not parse is left as a plain
+    string that yields no LSN, not an error. `_depth` bounds the recursion so
+    a pathological or self-referential payload cannot spin.
+    """
     out = []
+    if _depth > FIND_LSNS_MAX_DEPTH:
+        return out
     if isinstance(obj, str):
         if LSN_RE.match(obj):
             out.append(obj)
+        else:
+            try:
+                parsed = json.loads(obj)
+            except (json.JSONDecodeError, ValueError):
+                parsed = None
+            if isinstance(parsed, (dict, list, str)):
+                out.extend(find_lsns(parsed, _depth + 1))
     elif isinstance(obj, dict):
         for v in obj.values():
-            out.extend(find_lsns(v))
+            out.extend(find_lsns(v, _depth + 1))
     elif isinstance(obj, list):
         for v in obj:
-            out.extend(find_lsns(v))
+            out.extend(find_lsns(v, _depth + 1))
     return out
 
 
