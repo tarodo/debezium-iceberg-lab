@@ -1,0 +1,56 @@
+== before the first run (from Task 1) ==
+DROP PUBLICATION
+CREATE PUBLICATION
+  pubname  | puballtables 
+-----------+--------------
+ olake_pub | f
+(1 row)
+
+ schemaname |    tablename     
+------------+------------------
+ inventory  | customers
+ inventory  | orders
+ inventory  | products
+ inventory  | products_on_hand
+(4 rows)
+
+ slot_name |   plugin    | slot_type | active | wal_status | invalidation_reason | restart_lsn | confirmed_flush_lsn | catalog_xmin_age 
+-----------+-------------+-----------+--------+------------+---------------------+-------------+---------------------+------------------
+ debezium  | decoderbufs | logical   | t      | extended   |                     | 0/23A13860  | 0/27CDB020          |           431767
+(1 row)
+
+
+== after the first run (from Task 1) ==
+ slot_name  |   plugin    | active | wal_status | restart_lsn | confirmed_flush_lsn | xmin_age 
+------------+-------------+--------+------------+-------------+---------------------+----------
+ debezium   | decoderbufs | t      | reserved   | 1/56E0128   | 1/9C15D88           |     9419
+ olake_slot | pgoutput    | f      | reserved   | 1/AA962A8   | 1/AA9A7C8           |       16
+(2 rows)
+
+
+== between runs, 2026-08-20T18:42:29Z ==
+ slot_name  |   plugin    | slot_type | active | wal_status | invalidation_reason | safe_wal_size | restart_lsn | confirmed_flush_lsn | catalog_xmin_age 
+------------+-------------+-----------+--------+------------+---------------------+---------------+-------------+---------------------+------------------
+ debezium   | decoderbufs | logical   | t      | reserved   |                     |               | 1/C825D30   | 1/C83F1B0           |               44
+ olake_slot | pgoutput    | logical   | f      | reserved   |                     |               | 1/C7DDEE8   | 1/C80CDB8           |               73
+(2 rows)
+
+== publications ==
+  pubname
+-----------
+ olake_pub
+(1 row)
+
+== answer: does OLake create more than one slot? ==
+No. olake_slot does not exist in the "before the first run" listing (it is
+created by setup-source.sql ahead of discover, after that snapshot was
+taken in Task 1) but is present, singular, in both the "after the first
+run" and this "between runs" listing, and it is the same slot in both:
+restart_lsn advances from 1/AA962A8 to 1/C7DDEE8 and confirmed_flush_lsn
+from 1/AA9A7C8 to 1/C80CDB8 (monotonic, not a reset), and slot_name stays
+olake_slot throughout. Across three stock60 syncs, no second OLake slot
+appeared. The other slot visible in every listing, debezium (plugin
+decoderbufs, active=t), is lab 1's co-tenant slot; it was not created by
+OLake, was not touched, and is listed here only because the query has no
+filter on slot_name. OLake holds one slot.
+

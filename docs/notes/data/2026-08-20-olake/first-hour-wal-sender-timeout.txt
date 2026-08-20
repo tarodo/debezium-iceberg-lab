@@ -1,0 +1,50 @@
+== postgres-source, stock, untouched ==
+ wal_sender_timeout 
+--------------------
+ 1min
+(1 row)
+
+ wal_level 
+-----------
+ logical
+(1 row)
+
+ max_replication_slots 
+-----------------------
+ 4
+(1 row)
+
+     relname      | relreplident 
+------------------+--------------
+ customers        | f
+ geom             | d
+ orders           | f
+ products         | f
+ products_on_hand | f
+ spatial_ref_sys  | d
+(6 rows)
+
+== grep for documented failure strings across sync-stock60-*.log ==
+grep -n 'LSN not updated\|non retryable\|terminating walsender\|timeout' docs/notes/data/2026-08-20-olake/sync-stock60-*.log
+grep exit code: 1 (no matches in any of the three logs)
+
+== sync-runs.tsv (tag, started, ended, seconds, exit code) ==
+first	2026-08-20T16:29:46Z	2026-08-20T16:30:51Z	65	0
+first	2026-08-20T16:37:26Z	2026-08-20T16:37:48Z	22	0
+check1	2026-08-20T17:37:35Z	2026-08-20T17:37:51Z	16	0
+stock60	2026-08-20T18:38:00Z	2026-08-20T18:38:43Z	43	0
+stock60	2026-08-20T18:39:13Z	2026-08-20T18:39:52Z	39	0
+stock60	2026-08-20T18:40:22Z	2026-08-20T18:40:40Z	18	0
+
+== verdict ==
+Three consecutive syncs against the stock 60 s wal_sender_timeout on
+postgres-source (5433, untouched) all exited 0 (43s, 39s, 18s); no line in
+any of the three logs matched the documented failure strings. postgres-source
+was not modified. This is a price-list line with a plus sign: three runs on
+this stand did not need wal_sender_timeout=0, so postgres-survival and the
+modified-source arm were not opened for this check. This says "three runs
+here exited 0," not "OLake works against any stock Postgres" — the ack-path
+poll (pg_replication_slots every 3s, up to 5 min) is what the documented
+failure depends on, and this stand's slot caught up inside a single 5s
+sample (established in Task 1), which is a specific, favorable condition,
+not a general one.

@@ -52,8 +52,34 @@ live stand left `olake_slot`'s `restart_lsn`/`confirmed_flush_lsn`
 unchanged (only `catalog_xmin_age` ticked up, as expected).
 
 After the slot exists, both `discover` and `sync` work normally and OLake
-never creates a second slot — one `olake_slot` throughout, confirmed in
-`docs/notes/data/2026-08-20-olake/slots-after-first.txt`.
+never creates a second slot — one `olake_slot` throughout, confirmed across
+three listings (before the first run, after the first run, and between
+three later `stock60` syncs) in
+`docs/notes/data/2026-08-20-olake/slots-between-runs.txt`: `olake_slot`'s
+`restart_lsn`/`confirmed_flush_lsn` advance monotonically between the two
+listings it appears in, never resetting or duplicating. `debezium`'s slot
+(lab 1's co-tenant, `active=t`) shows up in the same unfiltered query every
+time and is not touched.
+
+## `wal_sender_timeout`: three stock-Postgres syncs, no failure
+
+**Verdict: three consecutive syncs against `postgres-source`'s stock 60 s
+`wal_sender_timeout` all exited 0, with none of OLake's documented failure
+strings (`LSN not updated`, `non retryable`, `terminating walsender`,
+`timeout`) in any of the three logs; `postgres-source` was not modified, and
+the modified-source arm (`postgres-survival` with `wal_sender_timeout=0`)
+was not opened.** Full transcript, the `SHOW`/`relreplident` capture, and
+the grep result are in
+`docs/notes/data/2026-08-20-olake/first-hour-wal-sender-timeout.txt`. This
+reads as "three runs on this stand exited 0", not as a general claim about
+OLake against any stock Postgres: OLake's own docs warn about
+`wal_sender_timeout` because its ack path polls `pg_replication_slots`
+every 3 s for up to 5 minutes waiting for the slot to catch up, and on this
+stand that poll finishes inside a single 5-second sample (Task 3) — a
+favorable, specific condition, not a general one. `relreplident` on
+`inventory`'s tables: `customers`, `orders`, `products`, `products_on_hand`
+are all `f` (`REPLICA IDENTITY FULL`); `geom` and `spatial_ref_sys` (not
+part of the OLake stream set) are `d` (default, PK-only).
 
 ## The Lakekeeper warehouse ladder
 
