@@ -23,11 +23,14 @@ agree           True
 Full before/after/diff captured in `m5-properties.txt`; the essentials, quoted from there
 verbatim, not retyped:
 
-`olake_2pc` bytes per table are unchanged by an extra sync: 154/153/161/151 for
-customers/products/products_on_hand/orders, same as this file's original capture. It lives
-where this file already found it (each table's own Iceberg properties, key `olake_2pc`), and it
-does not grow with syncs -- only its embedded `state.lsn` and the table's own snapshot count
-change.
+`olake_2pc` bytes per table are unchanged by an extra sync: 154/153/161/151 both before and
+after the extra sync in `m5-properties.txt` (sync-m5clean-1 vs sync-m5clean-2). This file's own
+original capture above reads one byte less per table (153/152/160/150) -- not a discrepancy to
+explain away, just a longer LSN hex string (`11F919A0`, 8 hex digits, against `C80CDB8`, 7) by
+the time of the later capture; the growth claim rests on the within-task before/after, not on a
+comparison against this older capture. `olake_2pc` lives where this file already found it (each
+table's own Iceberg properties, key `olake_2pc`), and it does not grow with syncs -- only its
+embedded `state.lsn` and the table's own snapshot count change.
 
 Per-table snapshot counts before -> after one more sync: customers 57->58, products 55->56,
 orders 54->55 -- each +1, as expected. `products_on_hand` stayed at 57 (no snapshot, no LSN

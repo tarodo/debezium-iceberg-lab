@@ -123,11 +123,20 @@ key-set diff:
      missing (below horizon): 4  -> [58659, 58660, 58661, 58662]
      gaps in the full lake id sequence: (10296,10296), (57375,57399), (58659,58662)
 
-Two of those three gaps are NOT this test's doing -- verified by reading the actual rows'
-`_op_type`/`_cdc_lsn` columns (present in the lake schema, not retyped): ids around 10296 and
-57375-57399 all carry `_op_type='r'` and `_cdc_lsn=NULL`, i.e. they are boundary artifacts of
-the very first full-refresh backfill (hours before this session), not anything from today's
-kills. The third gap, 58659-58662, is different: id 58658 carries `_cdc_lsn='1/12147A18'`
+Two of those three gaps are NOT this test's doing, and (CORRECTION, post-review) are not lake
+losses at all. My first pass only looked at the *neighbouring present* rows' `_op_type`/`_cdc_lsn`
+(ids around 10296 and 57375-57399 have neighbours carrying `_op_type='r'`, `_cdc_lsn=NULL`, i.e.
+backfill-era rows) and inferred these two gaps were "backfill boundary artifacts" without ever
+checking whether the *missing* ids exist in postgres-source at all. Checked directly:
+
+    SELECT count(*) FROM inventory.orders WHERE id = 10296;                  -> 0
+    SELECT count(*) FROM inventory.orders WHERE id BETWEEN 57375 AND 57399;  -> 0
+
+Both are 0. These 26 ids never existed as committed rows in `postgres-source` -- they are gaps in
+`orders_id_seq` from aborted transactions (`datagen/gen.py` only ever inserts into
+`inventory.orders`, never deletes from it), not a backfill-boundary loss and not anything this
+task caused. `olake.orders` is complete for these 26 ids; they do not belong in this
+measurement's loss figure. The third gap, 58659-58662, is different: id 58658 carries `_cdc_lsn='1/12147A18'`
 (op_type='c', a real CDC insert, LSN below this test's window) and id 58663 carries
 `_cdc_lsn='1/121D48C8'` (op_type='c', LSN above 1/121BD4B0, i.e. captured by the *next* sync
 after this one) -- ids 58659-58662 are simply absent from the lake, with no _cdc_lsn at all.
@@ -151,14 +160,15 @@ deleted row:
 == Verdict for Step 4 ==
 
 Deleting state.json entirely and restarting does NOT trigger a full re-snapshot (the per-table
-olake_2pc full_refresh_committed_ids marker is read back and every backfill chunk is skipped,
-correctly). But it also does not resume CDC from the tables' own last-committed 2PC LSN --
-OLake's connectivity self-test silently re-anchors the global CDC position to "now", and the
-gap between the true last-committed LSN and "now" is never read. On this stand that gap held
-exactly 4 real order rows (58659-58662), permanently absent from the lake after three
-subsequent normal syncs, while present and live in postgres-source. This is a genuine,
-verified (row-level, LSN-bounded, three-sync-persistent) loss caused by an operator action the
-brief explicitly asked to test (rm state.json), not by a kill mid-flight -- and it is the
+olake_2pc full_refresh_committed_ids marker is read back and every backfill chunk is skipped).
+But it also does not resume CDC from the tables' own last-committed 2PC LSN -- OLake's
+connectivity self-test silently re-anchors the global CDC position to "now", and the gap
+between the true last-committed LSN and "now" is never read. On this stand that gap held
+exactly 4 real order rows (58659-58662), permanently absent from the lake after two subsequent
+normal syncs (sync-m5nostate-2, sync-m5nostate-3), while present and live in postgres-source.
+This is a genuine, verified (row-level, LSN-bounded, two-sync-persistent) loss caused by an
+operator action the brief explicitly asked to test (rm state.json), not by a kill mid-flight --
+and it is the
 opposite failure direction from Steps 2/3's self-healing "ahead" case: there the tables were
 briefly ahead of a stale state.json and healed forward; here state.json ended up ahead of what
 the tables actually held, and nothing ever went back for the difference.

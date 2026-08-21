@@ -10,9 +10,16 @@ for i in 1 2 3 4; do ./olake/run-sync.sh m5idle; sleep 60; done
   cycle 4: m5idle 2026-08-21T01:34:30Z 2026-08-21T01:34:51Z 21s exit=0
 (all four exit 0, no kill involved in this part of the step -- the fault is the deselection
 itself, run for four ordinary sync cycles with orders left out)
-Confirmed via psql that postgres-source kept accepting new orders rows throughout (count moved
-48662 -> 48666 -> ... over this window), so the "idle" is entirely OLake's own selection, not
-source starvation.
+NOTE on the loop's own timing: cycles 1->2 and 3->4 show the intended ~60s gap
+(01:31:29->01:32:29, 01:33:30->01:34:30). Cycle 2->3 does not (01:32:52->01:33:14, 22s): the
+foreground Bash call hit its own timeout partway through the loop's second `sleep 60`, and
+cycles 3-4 were resumed in a new backgrounded shell immediately, without waiting out the rest
+of that sleep. Recorded here rather than smoothed over, per the brief's own warning about timing
+methods being a condition of the measurement.
+Confirmed via psql that postgres-source kept accepting new orders rows during this window:
+count queried at 48662, unchanged 5s and 15s later (48662, 48662), then 48666 twenty seconds
+after that -- so the "idle" is entirely OLake's own selection, not source starvation (datagen
+does not insert into every table on every 2s tick, hence the flat stretch before the jump).
 
 == two checkpoints, right after the 4th idle cycle ==
 docker compose run --rm olake-verify python olake_state.py --db olake \
@@ -92,18 +99,40 @@ orders                48673    48651     48651     0         61  01:36:34
 
 Row count and dup=0 alone say "healed." They did NOT, by themselves, rule out issue #1000's
 hole -- as in Step 4, count/dup cannot see a gap sitting below the lake's own horizon. Ran the
-same key-set diff (checks.key_diff, dq/checks.py) used in Step 4, against olake.orders, right
-after sync-m5idleback-1:
+same key-set diff (checks.key_diff, dq/checks.py -- compares against actual SOURCE keys, not
+against the lake's own id sequence) used in Step 4, against olake.orders, right after
+sync-m5idleback-1:
 
     source rows: 48676, lake rows: 48651, horizon: 58695
-    missing (below horizon): 18 -> [58659..58662, 58676..58689]
-    gaps in the full lake id sequence: (10296,10296) (57375,57399) (58659,58662) (58676,58689)
+    key_diff missing (below horizon, exist in source, absent from lake): 18
+      -> [58659..58662, 58676..58689]
 
-Three of those four gaps are already accounted for (10296 and 57375-57399 are the pre-existing
-full-refresh-boundary artifact from hours before this session; 58659-58662 is Step 4's
-state.json-deletion loss, confirmed above). The NEW one, (58676, 58689) -- 14 consecutive order
-ids -- is this step's own finding. Read the actual rows either side of it (`_cdc_lsn` column,
-not retyped):
+Separately, and only as a way to *locate* candidate gaps (not to count losses -- see the
+correction below), I also enumerated non-consecutive ids in the lake's own id sequence:
+
+    (10296,10296) (57375,57399) (58659,58662) (58676,58689)
+
+CORRECTION (post-review): I initially treated all four of those ranges as losses (44 rows) and
+attributed the first two to "the full-refresh boundary." That was wrong on both counts. A gap in
+the *lake's own* id sequence cannot distinguish a row the lake failed to capture from an id
+Postgres itself never committed (a serial sequence advances on aborted transactions too, leaving
+permanent holes in `inventory.orders` that no CDC tool could ever fill, because the row never
+existed). Checked directly against the source, which is what should have been done the first
+time:
+
+    SELECT count(*) FROM inventory.orders WHERE id = 10296;                  -> 0
+    SELECT count(*) FROM inventory.orders WHERE id BETWEEN 57375 AND 57399;  -> 0
+
+Both are 0 -- these 26 ids never existed in postgres-source. `datagen/gen.py` only ever inserts
+into `inventory.orders` (never deletes from it; its one `DELETE FROM` targets `customers`), so
+this can only be a sequence gap, not a delete this task or OLake caused. **`olake.orders` is
+complete for those 26 ids** -- they are not part of this measurement's loss figure, and
+`checks.key_diff`'s own count (18, not 26 or 44) was right all along; the inflated 44 came only
+from my own supplementary, source-unchecked enumeration.
+
+The real, source-confirmed loss is the 18 `key_diff` reported: 4 from Step 4 (58659-58662) and
+**14 new here** (58676-58689). Read the actual rows either side of the new range (`_cdc_lsn`
+column, not retyped):
 
     58675 -> ('1/12391948', 'c')      <- last id captured *before* the idle cycles started
     58690 -> ('1/12532710', 'c')      <- first id captured *after* orders was restored
@@ -113,20 +142,43 @@ idle loop's own end-of-cycle-4 LSN (1/12529738, captured above). Every order id 
 inserted into postgres-source while `orders` was excluded from `selected_streams` -- is absent
 from the lake, with no `_cdc_lsn` recorded for it at all, and it survived the restore sync
 untouched (the restore only wrote 6 *new* records, ids 58690-58695, which arrived after the
-restore, not the 14 that arrived during the idle window). Row count check:
-48695 (58695-10001+1) - 44 (1+25+4+14 known-gap rows) = 48651, matching the reported lake count
-exactly.
+restore, not the 14 that arrived during the idle window). Row count identity, keeping the two
+kinds of gap distinct: 48695 (58695-10001+1, the full id range) - 26 (ids that never existed in
+source) - 18 (real losses) = 48651, matching the reported lake count exactly; source rows at or
+below the same horizon: 48695 - 26 = 48669, and 48669 - 48651 = 18.
+
+== Confirming sync (post-review, Important #2) ==
+
+The 14-row loss above was measured immediately after sync-m5idleback-1, the same sync that ended
+the idle window -- `sync-runs.tsv` had no sync after it and the lake's max id was still 58695,
+so the original write said "still missing" without having actually tested persistence across a
+subsequent sync. Ran one more normal sync to close that gap in the evidence:
+
+    ./olake/run-sync.sh m5idleback   -> sync-m5idleback-2.log, 2026-08-21T01:57:51Z-01:58:08Z, exit 0
+
+Re-ran the same key_diff check against olake.orders afterward:
+
+    source rows: 48725, lake rows: 48706
+    key_diff missing (below horizon): 18 -> [58659..58662, 58676..58689]   (identical set)
+    58675 present: True, 58676 present: False, 58689 present: False, 58690 present: True
+
+Same 18 ids, unchanged, after one additional ordinary sync that read well past the gap
+(`make olake-rows` afterward: orders dup=0; `make olake-state RAW=1`: agree=True at
+1/12AA5438). The 14 from this step have now been confirmed missing across one subsequent sync,
+not "multiple" as originally (incorrectly) written.
 
 == Verdict for Step 5 ==
 
-Issue #1000's hole reproduces here, and more sharply than the issue's own description implies:
-it is not merely that per-table state metadata goes unwritten on a sync that changed nothing
-for that stream (Step 1 already showed that shape, safely, self-healing every time a later
-sync touched the table again) -- it is that the single, table-agnostic replication position
-(the LSN in state.json and in every table's own olake_2pc) advances on the *other* tables'
-activity regardless of which streams are selected, and re-selecting an idled stream resumes it
-from *that* shared "now," never from where the stream itself last left off. Every row a
-deselected stream would have received during the gap is gone, permanently, the moment the
-global LSN moves past it -- confirmed here for orders (14 rows, ids 58676-58689), and for the
-same underlying reason as Step 4's loss (an operator action moves the recorded position ahead
-of what a specific table actually captured, and nothing ever goes back for the difference).
+The shape here is different from, and stronger than, what Step 1 showed. Step 1's
+`products_on_hand` fell one sync behind because that particular sync had no changed rows for it
+-- table-agnostic metadata simply wasn't written that round, and it healed the moment a later
+sync touched the table again. Here, `orders` was not merely unwritten-to; it was excluded from
+`selected_streams` entirely across four cycles, and on re-selection it resumed from the shared
+global position (the same LSN in state.json and in every table's own olake_2pc, driven forward
+by the *other* tables' activity) rather than from where it itself had last left off. Every order
+row inserted during the excluded window is gone, permanently, the moment the global LSN moved
+past it -- confirmed here for 14 rows (ids 58676-58689), persisting across the sync that ended
+the idle window and one further ordinary sync after it. This is this repo's own issue #1000
+description (metadata unwritten on an unchanged sync) taken to its stronger, unrecoverable case
+(a stream absent from selection entirely) -- worth naming as related, not as the identical
+mechanism Step 1 already showed healing safely.
