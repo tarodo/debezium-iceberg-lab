@@ -1,0 +1,43 @@
+14e455bd18b8
+== timing method ==
+wait_for_line.sh poll loop (0.1s interval, 30s timeout), pattern: 'sent standby status message'
+trigger found at 2026-08-21T01:15:45Z, 14s after sync start
+kill issued immediately after trigger (same second, 01:15:45Z)
+log sync-m5kill-1.log ends at the ack line (117 lines total) -- no 'Sync completed' or 'Shutting down' lines follow
+=> kill landed AFTER all 4 Iceberg commits and the slot ack, BEFORE state.json write: the intended window
+
+== state.json after the kill ==
+{"type":"STREAM","version":7,"global":{"state":{"lsn":"1/1202AC18"},"streams":["inventory.customers","inventory.orders","inventory.products_on_hand","inventory.products"]},"streams":[{"stream":"customers","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"orders","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products_on_hand","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products","namespace":"inventory","sync_mode":"","state":{"chunks":[]}}]}
+== state before ==
+{"type":"STREAM","version":7,"global":{"state":{"lsn":"1/1202AC18"},"streams":["inventory.customers","inventory.orders","inventory.products_on_hand","inventory.products"]},"streams":[{"stream":"customers","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"orders","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products_on_hand","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products","namespace":"inventory","sync_mode":"","state":{"chunks":[]}}]}
+== two checkpoints ==
+docker compose run --rm olake-verify python olake_state.py --db olake \
+	  --state /mnt/config/state.json --raw
+state.json      /mnt/config/state.json
+  lsn           1/1202AC18
+  bytes         523
+
+table                 2pc bytes  snapshots  lsns in olake_2pc
+customers                   154         60  ['1/120D7CD0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/120D7CD0\"}"}
+products                    153         58  ['1/120D7CD0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/120D7CD0\"}"}
+products_on_hand            161         59  ['1/120D7CD0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/120D7CD0\"}"}
+orders                      151         57  ['1/120D7CD0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/120D7CD0\"}"}
+
+agree           False
+ahead           olake.customers, olake.products, olake.products_on_hand, olake.orders
+
+make: *** [olake-state] Error 1
+
+== recovery sync log grep ==
+74:[90m2026-08-21T01:16:24Z[0m [32mINFO[0m all streams already committed in destination, skipping state LSN validation
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake
+at 01:17:13Z
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            145856   147148    147148     0         60  01:15:44
+products                  9        9         9     0         58  01:15:44
+products_on_hand          9        9         9     0         59  01:15:39
+orders                48630    48621     48621     0         57  01:15:37

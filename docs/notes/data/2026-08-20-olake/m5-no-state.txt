@@ -1,0 +1,164 @@
+== setup ==
+cp olake/state.json /tmp/state-backup.json
+rm olake/state.json
+./olake/run-sync.sh m5nostate
+-> m5nostate	2026-08-21T01:19:41Z	2026-08-21T01:19:59Z	18	0
+   log: docs/notes/data/2026-08-20-olake/sync-m5nostate-1.log  exit: 0
+
+== log (tail -40 docs/notes/data/2026-08-20-olake/sync-m5nostate-1.log) ==
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.011 [grpc-default-executor-3] WARN  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - no writer to complete
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.011 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - No files to commit for thread: inventory.products_min['(0,0)']-max['(4294967295,0)']
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.011 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-32-1487202124937025] Total time taken: 1 ms
+2026-08-21T01:19:51Z DEBUG Thread[inventory.products_min['(0,0)']-max['(4294967295,0)']]: Sent commit message: [Thread-32-1487202124937025] Successfully committed data for thread inventory.products_min['(0,0)']-max['(4294967295,0)']
+2026-08-21T01:19:51Z INFO finished chunk min['(0,0)'] and max['(4294967295,0)'] of stream inventory.products
+2026-08-21T01:19:51Z DEBUG Thread[inventory.customers_01M0GYE8QFR1ANH0NB21DTY8J8]: setting up iceberg writer for table[olake.customers]
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.045 [grpc-default-executor-3] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.060 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-32-1487202140577525] Total time taken: 34 ms
+2026-08-21T01:19:51Z DEBUG Thread[inventory.orders_01M0GYE8RNYSZBZNWA5T8AM7QZ]: setting up iceberg writer for table[olake.orders]
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.075 [grpc-default-executor-3] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.088 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-32-1487202176921567] Total time taken: 26 ms
+2026-08-21T01:19:51Z DEBUG Thread[inventory.products_on_hand_01M0GYE8SJM924WPH26DJB1EVZ]: setting up iceberg writer for table[olake.products_on_hand]
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.106 [grpc-default-executor-3] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.126 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-32-1487202205960817] Total time taken: 35 ms
+2026-08-21T01:19:51Z DEBUG Thread[inventory.products_01M0GYE8TQ8EYMV1SAE2DKE8R7]: setting up iceberg writer for table[olake.products]
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.146 [grpc-default-executor-3] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.171 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-32-1487202242804525] Total time taken: 43 ms
+2026-08-21T01:19:51Z INFO SystemID:7670067648608018475 Timeline:1 XLogPos:1/121BD4B0 Database:postgres
+2026-08-21T01:19:51Z INFO pgoutput starting from lsn=1/121BD4B0 target=1/121BD4B0
+2026-08-21T01:19:51Z INFO finishing sync, reached wal position: 1/121BD4B0
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.197 [grpc-default-executor-3] WARN  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - no writer to complete
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.198 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - No files to commit for thread: inventory.customers_01M0GYE8QFR1ANH0NB21DTY8J8
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.198 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-32-1487202311787484] Total time taken: 1 ms
+2026-08-21T01:19:51Z DEBUG Thread[inventory.customers_01M0GYE8QFR1ANH0NB21DTY8J8]: Sent commit message: [Thread-32-1487202311787484] Successfully committed data for thread inventory.customers_01M0GYE8QFR1ANH0NB21DTY8J8
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.206 [grpc-default-executor-3] WARN  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - no writer to complete
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.206 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - No files to commit for thread: inventory.orders_01M0GYE8RNYSZBZNWA5T8AM7QZ
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.206 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-32-1487202320052151] Total time taken: 0 ms
+2026-08-21T01:19:51Z DEBUG Thread[inventory.orders_01M0GYE8RNYSZBZNWA5T8AM7QZ]: Sent commit message: [Thread-32-1487202320052151] Successfully committed data for thread inventory.orders_01M0GYE8RNYSZBZNWA5T8AM7QZ
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.213 [grpc-default-executor-3] WARN  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - no writer to complete
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.213 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - No files to commit for thread: inventory.products_on_hand_01M0GYE8SJM924WPH26DJB1EVZ
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.213 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-32-1487202327031901] Total time taken: 1 ms
+2026-08-21T01:19:51Z DEBUG Thread[inventory.products_on_hand_01M0GYE8SJM924WPH26DJB1EVZ]: Sent commit message: [Thread-32-1487202327031901] Successfully committed data for thread inventory.products_on_hand_01M0GYE8SJM924WPH26DJB1EVZ
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.219 [grpc-default-executor-3] WARN  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - no writer to complete
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.219 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - No files to commit for thread: inventory.products_01M0GYE8TQ8EYMV1SAE2DKE8R7
+2026-08-21T01:19:51Z INFO Iceberg[50051] 01:19:51.220 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-32-1487202333663067] Total time taken: 1 ms
+2026-08-21T01:19:51Z DEBUG Thread[inventory.products_01M0GYE8TQ8EYMV1SAE2DKE8R7]: Sent commit message: [Thread-32-1487202333663067] Successfully committed data for thread inventory.products_01M0GYE8TQ8EYMV1SAE2DKE8R7
+2026-08-21T01:19:51Z DEBUG sent standby status message at LSN#1/121BD4B0
+2026-08-21T01:19:54Z INFO Total records read: 0 | Total bytes read: 0 B
+2026-08-21T01:19:54Z INFO Sync completed, wait 5 seconds cleanup in progress...
+2026-08-21T01:19:59Z INFO Shutting down shared Iceberg JVM on port 50051
+
+Key lines earlier in the same log (not in the tail-40 window, quoted separately because they
+are the whole finding):
+  01:19:46Z DEBUG replication slot[olake_slot] with pluginType[pgoutput] found
+  01:19:50Z DEBUG advanced LSN to 1/121BD4B0    <- OLake's own connectivity self-test
+  01:19:50Z INFO  Starting backfill for stream[customers] with 1 chunks   (x4, one per stream)
+  01:19:50Z INFO  Thread[inventory.customers_min['(0,0)']-max['(4294967295,0)']]: chunk
+                  min['(0,0)'] and max['(4294967295,0)'] already committed, skipping   (x4)
+
+With no state.json at all, OLake did NOT re-run the full-refresh backfill (each stream's
+full_refresh_committed_ids chunk marker, read back out of the table's own olake_2pc property,
+told it the chunk was already done) -- so Step 4's first question is answered: full re-snapshot
+does NOT happen. But it also did not resume CDC from the last table-committed LSN (1/1215CB58,
+the value recorded in every table's own olake_2pc.state at the time). Instead "pgoutput starting
+from lsn=1/121BD4B0 target=1/121BD4B0" shows OLake picked *lsn=now* (established by its own
+connectivity self-test, which writes/reads one throwaway row in an internal `test` table) as
+BOTH the start and the target -- i.e. it read nothing, and silently treated everything between
+1/1215CB58 and 1/121BD4B0 as already handled, without ever decoding it.
+
+== state after (freshly created, no prior state.json existed) ==
+{"type":"STREAM","version":7,"global":{"state":{"lsn":"1/121BD4B0"},"streams":["inventory.products_on_hand","inventory.orders","inventory.products","inventory.customers"]},"streams":[{"stream":"customers","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"orders","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products_on_hand","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products","namespace":"inventory","sync_mode":"","state":{"chunks":[]}}]}
+
+== two checkpoints (make olake-state RAW=1, captured right after sync-m5nostate-1) ==
+  lsn           1/121BD4B0
+table                 2pc bytes  snapshots  lsns in olake_2pc
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/1215CB58\"}"}
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/1215CB58\"}"}
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/1215CB58\"}"}
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/1215CB58\"}"}
+agree           False
+behind          olake.customers, olake.products, olake.products_on_hand, olake.orders
+
+state.json now claims 1/121BD4B0 -- NEWER than every table's own committed 2PC checkpoint
+(1/1215CB58). This is the mirror image of Steps 2/3's "ahead" result: there, the tables were
+ahead of state.json (safe -- the tables' own committed data was real, state.json just hadn't
+caught up on paper yet, and the next sync healed it from the table side). Here, state.json is
+ahead of the tables, and state.json's claim is *not backed by anything the tables actually
+processed*: nothing was read or committed for the (1/1215CB58, 1/121BD4B0] range. The next
+sync will start CDC from state.json's optimistic 1/121BD4B0, never going back for that window.
+
+== olake-rows after sync-m5nostate-1 ==
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            145907   147198    147198     0         61  01:15:44
+products                  9        9         9     0         59  01:18:52
+products_on_hand          9        9         9     0         60  01:18:52
+orders                48645   48632     48632     0         58  01:18:52
+
+(dup=0 everywhere, as before -- but dup/count alone cannot see the hole this step opened,
+because count and dup both compare aggregate totals, not which keys are present. See below.)
+
+---
+
+== Follow-up: does the (1/1215CB58, 1/121BD4B0] window actually contain lost rows? ==
+
+cdc_rows.py's row counts cannot answer this (a gap and ordinary sync lag both show up as "lake
+< source"). checks.key_diff (dq/checks.py, already used by the always-on dq-runner for the
+Debezium pipeline) compares key SETS, excluding source keys above the lake's own max key (which
+would just be normal not-yet-synced lag, not loss). Run once, right after sync-m5nostate-1,
+against olake.orders (monotonic serial id, insert-only, easiest table to reason about a hole in):
+
+    docker compose run --rm olake-verify python -c "
+    ... checks.key_diff(source_keys, live, pk='id') ..."
+  -> source rows: 48642, lake rows: 48632, missing (below horizon): 0, extra: 0
+
+Read alone this says "no hole" -- but it can't distinguish a real hole from ordinary lag when
+the hole happens to sit above the lake's current horizon (which it did: orders committed
+nothing in sync-m5nostate-1, so the horizon hadn't moved past the gap yet). Ran one more normal
+sync (sync-m5nostate-2.log) to let the horizon move well past the window, then reran the
+key-set diff:
+
+    ./olake/run-sync.sh m5nostate    # -> sync-m5nostate-2.log, checkpoints re-agree at 1/122E1300
+    (checks.key_diff against olake.orders again)
+  -> source rows: 48645, lake rows: 48640, lake id range: 10001-58670
+     missing (below horizon): 4  -> [58659, 58660, 58661, 58662]
+     gaps in the full lake id sequence: (10296,10296), (57375,57399), (58659,58662)
+
+Two of those three gaps are NOT this test's doing -- verified by reading the actual rows'
+`_op_type`/`_cdc_lsn` columns (present in the lake schema, not retyped): ids around 10296 and
+57375-57399 all carry `_op_type='r'` and `_cdc_lsn=NULL`, i.e. they are boundary artifacts of
+the very first full-refresh backfill (hours before this session), not anything from today's
+kills. The third gap, 58659-58662, is different: id 58658 carries `_cdc_lsn='1/12147A18'`
+(op_type='c', a real CDC insert, LSN below this test's window) and id 58663 carries
+`_cdc_lsn='1/121D48C8'` (op_type='c', LSN above 1/121BD4B0, i.e. captured by the *next* sync
+after this one) -- ids 58659-58662 are simply absent from the lake, with no _cdc_lsn at all.
+Their LSN neighbours straddle exactly the (1/1215CB58, 1/121BD4B0] window this test skipped.
+
+Ran a THIRD normal sync (sync-m5nostate-3.log, horizon moves to 58675) to rule out "just very
+recent, not yet synced": the same 4 ids are still missing after two more full syncs read past
+them. Confirmed the 4 rows are real and live in postgres-source right now, not a phantom or a
+deleted row:
+
+    docker compose exec -T postgres-source psql -U postgres -c \
+      "SELECT id, purchaser, product_id, quantity, order_date FROM inventory.orders \
+       WHERE id IN (58659,58660,58661,58662);"
+  ->   id   | purchaser | product_id | quantity | order_date
+      -------+-----------+------------+----------+------------
+       58659 |      1001 |        104 |        2 | 2026-08-21
+       58660 |      1004 |        108 |        4 | 2026-08-21
+       58661 |      1002 |        103 |        3 | 2026-08-21
+       58662 |      1002 |        105 |        4 | 2026-08-21
+
+== Verdict for Step 4 ==
+
+Deleting state.json entirely and restarting does NOT trigger a full re-snapshot (the per-table
+olake_2pc full_refresh_committed_ids marker is read back and every backfill chunk is skipped,
+correctly). But it also does not resume CDC from the tables' own last-committed 2PC LSN --
+OLake's connectivity self-test silently re-anchors the global CDC position to "now", and the
+gap between the true last-committed LSN and "now" is never read. On this stand that gap held
+exactly 4 real order rows (58659-58662), permanently absent from the lake after three
+subsequent normal syncs, while present and live in postgres-source. This is a genuine,
+verified (row-level, LSN-bounded, three-sync-persistent) loss caused by an operator action the
+brief explicitly asked to test (rm state.json), not by a kill mid-flight -- and it is the
+opposite failure direction from Steps 2/3's self-healing "ahead" case: there the tables were
+briefly ahead of a stale state.json and healed forward; here state.json ended up ahead of what
+the tables actually held, and nothing ever went back for the difference.

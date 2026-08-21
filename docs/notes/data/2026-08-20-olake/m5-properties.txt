@@ -1,0 +1,69 @@
+== after sync N (m5clean-1) ==
+docker compose run --rm olake-verify python olake_state.py --db olake \
+	  --state /mnt/config/state.json --raw
+state.json      /mnt/config/state.json
+  lsn           1/11F919A0
+  bytes         523
+
+table                 2pc bytes  snapshots  lsns in olake_2pc
+customers                   154         57  ['1/11F919A0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11F919A0\"}"}
+products                    153         55  ['1/11F919A0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11F919A0\"}"}
+products_on_hand            161         57  ['1/11F919A0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11F919A0\"}"}
+orders                      151         54  ['1/11F919A0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11F919A0\"}"}
+
+agree           True
+
+== after sync N+1 (m5clean-2) ==
+docker compose run --rm olake-verify python olake_state.py --db olake \
+	  --state /mnt/config/state.json --raw
+state.json      /mnt/config/state.json
+  lsn           1/11FBA788
+  bytes         523
+
+table                 2pc bytes  snapshots  lsns in olake_2pc
+customers                   154         58  ['1/11FBA788']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11FBA788\"}"}
+products                    153         56  ['1/11FBA788']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11FBA788\"}"}
+products_on_hand            161         57  ['1/11F919A0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11F919A0\"}"}
+orders                      151         55  ['1/11FBA788']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11FBA788\"}"}
+
+agree           False
+behind          olake.products_on_hand
+
+make: *** [olake-state] Error 1
+
+== growth (diff a b) ==
+4c4
+<   lsn           1/11F919A0
+---
+>   lsn           1/11FBA788
+8,11c8,11
+< customers                   154         57  ['1/11F919A0']
+<   olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11F919A0\"}"}
+< products                    153         55  ['1/11F919A0']
+<   olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11F919A0\"}"}
+---
+> customers                   154         58  ['1/11FBA788']
+>   olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11FBA788\"}"}
+> products                    153         56  ['1/11FBA788']
+>   olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11FBA788\"}"}
+14,15c14,15
+< orders                      151         54  ['1/11F919A0']
+<   olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11F919A0\"}"}
+---
+> orders                      151         55  ['1/11FBA788']
+>   olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/11FBA788\"}"}
+17c17,20
+< agree           True
+---
+> agree           False
+> behind          olake.products_on_hand
+> 
+> make: *** [olake-state] Error 1

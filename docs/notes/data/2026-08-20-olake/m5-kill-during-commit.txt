@@ -1,0 +1,89 @@
+== timing method ==
+wait_for_line.sh poll loop (0.1s interval, 30s timeout), pattern: 'commit\|appendFiles\|rowDelta'
+(case-insensitive) against the growing sync log.
+trigger found at 2026-08-21T01:18:04Z, 12s after sync start -- this pattern matches on the
+FIRST "Committed snapshot" line (customers' own commit had already completed by the time it's
+detected: Iceberg's own commit protocol is atomic and sub-second, so no log-based trigger can
+catch a single table's commit half-done). What this timing *does* reliably catch is the gap
+BETWEEN per-table commits within one sync's batch (each commit ~100-400ms, several commits per
+sync) -- confirmed below: only customers had committed by kill time, the other three tables did
+not, i.e. the kill landed mid-batch, between table commits, not mid-single-commit.
+
+docker kill output: f03792772864
+kill issued at 2026-08-21T01:18:04Z
+customers snapshots 61 current 8923310673224138944
+   790453405725641901 operation=Operation.OVERWRITE
+   2443949249380268710 operation=Operation.OVERWRITE
+   5819404267407152677 operation=Operation.OVERWRITE
+products snapshots 58 current 943898366445354565
+   5553041700178845589 operation=Operation.OVERWRITE
+   4209303879930598503 operation=Operation.OVERWRITE
+   6148111656694626258 operation=Operation.OVERWRITE
+products_on_hand snapshots 59 current 4277139649992610732
+   4945157040772859802 operation=Operation.OVERWRITE
+   8827799077021394317 operation=Operation.OVERWRITE
+   6383563013027991685 operation=Operation.OVERWRITE
+orders snapshots 57 current 5624540480727584743
+   3132505638811592949 operation=Operation.APPEND
+   6172457388236340325 operation=Operation.APPEND
+   5117694132535239017 operation=Operation.APPEND
+
+== state.json after mid-commit kill ==
+{"type":"STREAM","version":7,"global":{"state":{"lsn":"1/120D7CD0"},"streams":["inventory.products","inventory.customers","inventory.orders","inventory.products_on_hand"]},"streams":[{"stream":"customers","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"orders","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products_on_hand","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products","namespace":"inventory","sync_mode":"","state":{"chunks":[]}}]}
+== two checkpoints ==
+docker compose run --rm olake-verify python olake_state.py --db olake \
+	  --state /mnt/config/state.json --raw
+state.json      /mnt/config/state.json
+  lsn           1/120D7CD0
+  bytes         523
+
+table                 2pc bytes  snapshots  lsns in olake_2pc
+customers                   154         61  ['1/1215CB58']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/1215CB58\"}"}
+products                    153         58  ['1/120D7CD0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/120D7CD0\"}"}
+products_on_hand            161         59  ['1/120D7CD0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/120D7CD0\"}"}
+orders                      151         57  ['1/120D7CD0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/120D7CD0\"}"}
+
+agree           False
+ahead           olake.customers
+
+make: *** [olake-state] Error 1
+
+== recovery-2 (m5midrecover) log: per-stream targeted recovery ==
+73:[90m2026-08-21T01:18:51Z[0m [32mINFO[0m Running recovery sync for stream[inventory.orders]
+74:[90m2026-08-21T01:18:51Z[0m [32mINFO[0m Running recovery sync for stream[inventory.products_on_hand]
+75:[90m2026-08-21T01:18:51Z[0m [32mINFO[0m Running recovery sync for stream[inventory.products]
+77:[90m2026-08-21T01:18:51Z[0m [32mINFO[0m pgoutput starting from lsn=1/120D7CD0 target=1/1215CB58
+78:[90m2026-08-21T01:18:51Z[0m [32mINFO[0m finishing sync, reached wal position: 1/1215CB58
+
+== state.json after recovery-2 ==
+{"type":"STREAM","version":7,"global":{"state":{"lsn":"1/1215CB58"},"streams":["inventory.products","inventory.customers","inventory.orders","inventory.products_on_hand"]},"streams":[{"stream":"customers","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"orders","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products_on_hand","namespace":"inventory","sync_mode":"","state":{"chunks":[]}},{"stream":"products","namespace":"inventory","sync_mode":"","state":{"chunks":[]}}]}
+== two checkpoints after recovery-2 ==
+docker compose run --rm olake-verify python olake_state.py --db olake \
+	  --state /mnt/config/state.json --raw
+state.json      /mnt/config/state.json
+  lsn           1/1215CB58
+  bytes         523
+
+table                 2pc bytes  snapshots  lsns in olake_2pc
+customers                   154         61  ['1/1215CB58']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/1215CB58\"}"}
+products                    153         59  ['1/1215CB58']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/1215CB58\"}"}
+products_on_hand            161         60  ['1/1215CB58']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/1215CB58\"}"}
+orders                      151         58  ['1/1215CB58']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/1215CB58\"}"}
+
+agree           True
+== olake-rows after recovery-2 ==
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake
+at 01:19:31Z
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            145882   147176    147176     0         61  01:18:04
+products                  9        9         9     0         59  01:18:52
+products_on_hand          9        9         9     0         60  01:18:52
+orders                48636    48632     48632     0         58  01:18:52

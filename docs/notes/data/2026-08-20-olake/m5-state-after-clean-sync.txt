@@ -15,3 +15,26 @@ orders                      150          6  ['1/C80CDB8']
   olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/C80CDB8\"}"}
 
 agree           True
+
+---
+
+## Task 8, measurement 5, step 1: growth over one clean sync
+
+Full before/after/diff captured in `m5-properties.txt`; the essentials, quoted from there
+verbatim, not retyped:
+
+`olake_2pc` bytes per table are unchanged by an extra sync: 154/153/161/151 for
+customers/products/products_on_hand/orders, same as this file's original capture. It lives
+where this file already found it (each table's own Iceberg properties, key `olake_2pc`), and it
+does not grow with syncs -- only its embedded `state.lsn` and the table's own snapshot count
+change.
+
+Per-table snapshot counts before -> after one more sync: customers 57->58, products 55->56,
+orders 54->55 -- each +1, as expected. `products_on_hand` stayed at 57 (no snapshot, no LSN
+change): that particular sync had no changed rows for that table, so no Iceberg commit
+happened for it and its `olake_2pc.state.lsn` (`1/11F919A0`) fell one sync behind `state.json`
+and the other three tables (`1/11FBA788`, `agree: False`, `behind: olake.products_on_hand`).
+This is the same mechanism issue #1000 names (metadata is only written on syncs that changed
+data for that stream) showing up organically, one sync after a clean baseline, with no fault
+injected at all -- see `m5-idle-table.txt` for the same mechanism driven far enough (4 idle
+cycles on a fully deselected stream) to cause a real, permanent row loss.

@@ -1,0 +1,132 @@
+== setup ==
+cp olake/streams.json /tmp/streams-full.json
+python3 edit: removed the "orders" entry from every namespace under selected_streams (leaving
+destination_database untouched on streams[].stream, per Task 1's finding that only
+selected_streams governs which streams actually sync).
+for i in 1 2 3 4; do ./olake/run-sync.sh m5idle; sleep 60; done
+  cycle 1: m5idle 2026-08-21T01:31:08Z 2026-08-21T01:31:29Z 21s exit=0
+  cycle 2: m5idle 2026-08-21T01:32:29Z 2026-08-21T01:32:52Z 23s exit=0
+  cycle 3: m5idle 2026-08-21T01:33:14Z 2026-08-21T01:33:30Z 16s exit=0
+  cycle 4: m5idle 2026-08-21T01:34:30Z 2026-08-21T01:34:51Z 21s exit=0
+(all four exit 0, no kill involved in this part of the step -- the fault is the deselection
+itself, run for four ordinary sync cycles with orders left out)
+Confirmed via psql that postgres-source kept accepting new orders rows throughout (count moved
+48662 -> 48666 -> ... over this window), so the "idle" is entirely OLake's own selection, not
+source starvation.
+
+== two checkpoints, right after the 4th idle cycle ==
+docker compose run --rm olake-verify python olake_state.py --db olake \
+	  --state /mnt/config/state.json --raw
+state.json      /mnt/config/state.json
+  lsn           1/12529738
+  bytes         442
+
+table                 2pc bytes  snapshots  lsns in olake_2pc
+customers                   154         67  ['1/12529738']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/12529738\"}"}
+products                    153         65  ['1/12529738']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/12529738\"}"}
+products_on_hand            161         66  ['1/12529738']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/12529738\"}"}
+orders                      151         60  ['1/1239C9E0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/1239C9E0\"}"}
+
+agree           False
+behind          olake.orders
+
+== after restoring orders (tail -30 sync-m5idleback-1.log) ==
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Thread[inventory.orders_01M0GZCVEVEYC5FQSRKBDS0SZR]: successfully wrote 6 records
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.393 [grpc-default-executor-0] INFO  org.apache.iceberg.SnapshotProducer - Committed snapshot 8290878996080144181 (MergeAppend)
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.401 [grpc-default-executor-0] INFO  org.apache.iceberg.metrics.LoggingMetricsReporter - Received metrics report: CommitReport{tableName=olake_iceberg.olake.orders, snapshotId=8290878996080144181, sequenceNumber=61, operation=append, commitMetrics=CommitMetricsResult{totalDuration=TimerResult{timeUnit=NANOSECONDS, totalDuration=PT0.116177916S, count=1}, attempts=CounterResult{unit=COUNT, value=1}, addedDataFiles=CounterResult{unit=COUNT, value=1}, removedDataFiles=null, totalDataFiles=CounterResult{unit=COUNT, value=61}, addedDeleteFiles=null, addedEqualityDeleteFiles=null, addedPositionalDeleteFiles=null, addedDVs=null, removedDeleteFiles=null, removedEqualityDeleteFiles=null, removedPositionalDeleteFiles=null, removedDVs=null, totalDeleteFiles=CounterResult{unit=COUNT, value=1}, addedRecords=CounterResult{unit=COUNT, value=6}, removedRecords=null, totalRecords=CounterResult{unit=COUNT, value=48651}, addedFilesSizeInBytes=CounterResult{unit=BYTES, value=3343}, removedFilesSizeInBytes=null, totalFilesSizeInBytes=CounterResult{unit=BYTES, value=433636}, addedPositionalDeletes=null, removedPositionalDeletes=null, totalPositionalDeletes=CounterResult{unit=COUNT, value=0}, addedEqualityDeletes=null, removedEqualityDeletes=null, totalEqualityDeletes=CounterResult{unit=COUNT, value=1}, manifestsCreated=null, manifestsReplaced=null, manifestsKept=null, manifestEntriesProcessed=null}, metadata={iceberg-version=Apache Iceberg 1.10.2 (commit 57396d628cb9f92e121f9c2919398475393f0a3a)}}
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.452 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully committed 1 data files and 0 delete files for thread: inventory.orders_01M0GZCVEVEYC5FQSRKBDS0SZR
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.453 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1488205247851071] Total time taken: 246 ms
+[90m2026-08-21T01:36:34Z[0m [36mDEBUG[0m Thread[inventory.orders_01M0GZCVEVEYC5FQSRKBDS0SZR]: Sent commit message: [Thread-21-1488205247851071] Successfully committed data for thread inventory.orders_01M0GZCVEVEYC5FQSRKBDS0SZR
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.457 [grpc-default-executor-0] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.aws.s3.S3FileIO
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.479 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully wrote 5 events for thread: inventory.products_on_hand_01M0GZCVFT2BRAQ67JJ6STPE59
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.480 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1488205496814529] Total time taken: 24 ms
+[90m2026-08-21T01:36:34Z[0m [36mDEBUG[0m Thread[inventory.products_on_hand_01M0GZCVFT2BRAQ67JJ6STPE59]: sent batch to Iceberg server, response: successfully pushed records: 5
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Thread[inventory.products_on_hand_01M0GZCVFT2BRAQ67JJ6STPE59]: successfully wrote 5 records
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.648 [grpc-default-executor-0] INFO  org.apache.iceberg.SnapshotProducer - Committed snapshot 6546242292928843656 (BaseRowDelta)
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.668 [grpc-default-executor-0] INFO  org.apache.iceberg.metrics.LoggingMetricsReporter - Received metrics report: CommitReport{tableName=olake_iceberg.olake.products_on_hand, snapshotId=6546242292928843656, sequenceNumber=67, operation=overwrite, commitMetrics=CommitMetricsResult{totalDuration=TimerResult{timeUnit=NANOSECONDS, totalDuration=PT0.118558583S, count=1}, attempts=CounterResult{unit=COUNT, value=1}, addedDataFiles=CounterResult{unit=COUNT, value=1}, removedDataFiles=null, totalDataFiles=CounterResult{unit=COUNT, value=67}, addedDeleteFiles=CounterResult{unit=COUNT, value=2}, addedEqualityDeleteFiles=CounterResult{unit=COUNT, value=1}, addedPositionalDeleteFiles=CounterResult{unit=COUNT, value=1}, addedDVs=null, removedDeleteFiles=null, removedEqualityDeleteFiles=null, removedPositionalDeleteFiles=null, removedDVs=null, totalDeleteFiles=CounterResult{unit=COUNT, value=103}, addedRecords=CounterResult{unit=COUNT, value=5}, removedRecords=null, totalRecords=CounterResult{unit=COUNT, value=1320}, addedFilesSizeInBytes=CounterResult{unit=BYTES, value=4412}, removedFilesSizeInBytes=null, totalFilesSizeInBytes=CounterResult{unit=BYTES, value=263897}, addedPositionalDeletes=CounterResult{unit=COUNT, value=1}, removedPositionalDeletes=null, totalPositionalDeletes=CounterResult{unit=COUNT, value=1028}, addedEqualityDeletes=CounterResult{unit=COUNT, value=4}, removedEqualityDeletes=null, totalEqualityDeletes=CounterResult{unit=COUNT, value=283}, manifestsCreated=null, manifestsReplaced=null, manifestsKept=null, manifestEntriesProcessed=null}, metadata={iceberg-version=Apache Iceberg 1.10.2 (commit 57396d628cb9f92e121f9c2919398475393f0a3a)}}
+[90m2026-08-21T01:36:34Z[0m [36mDEBUG[0m Thread[inventory.products_on_hand_01M0GZCVFT2BRAQ67JJ6STPE59]: Sent commit message: [Thread-21-1488205522473238] Successfully committed data for thread inventory.products_on_hand_01M0GZCVFT2BRAQ67JJ6STPE59
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.712 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully committed 1 data files and 2 delete files for thread: inventory.products_on_hand_01M0GZCVFT2BRAQ67JJ6STPE59
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.713 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1488205522473238] Total time taken: 231 ms
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.723 [grpc-default-executor-0] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.aws.s3.S3FileIO
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.755 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully wrote 7 events for thread: inventory.products_01M0GZCVH45TH644XPRRWM6JE3
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.755 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1488205761614988] Total time taken: 34 ms
+[90m2026-08-21T01:36:34Z[0m [36mDEBUG[0m Thread[inventory.products_01M0GZCVH45TH644XPRRWM6JE3]: sent batch to Iceberg server, response: successfully pushed records: 7
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Thread[inventory.products_01M0GZCVH45TH644XPRRWM6JE3]: successfully wrote 7 records
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.943 [grpc-default-executor-0] INFO  org.apache.iceberg.SnapshotProducer - Committed snapshot 5441122677381495748 (BaseRowDelta)
+[90m2026-08-21T01:36:34Z[0m [32mINFO[0m Iceberg[50051] 01:36:34.957 [grpc-default-executor-0] INFO  org.apache.iceberg.metrics.LoggingMetricsReporter - Received metrics report: CommitReport{tableName=olake_iceberg.olake.products, snapshotId=5441122677381495748, sequenceNumber=66, operation=overwrite, commitMetrics=CommitMetricsResult{totalDuration=TimerResult{timeUnit=NANOSECONDS, totalDuration=PT0.127749708S, count=1}, attempts=CounterResult{unit=COUNT, value=1}, addedDataFiles=CounterResult{unit=COUNT, value=1}, removedDataFiles=null, totalDataFiles=CounterResult{unit=COUNT, value=66}, addedDeleteFiles=CounterResult{unit=COUNT, value=2}, addedEqualityDeleteFiles=CounterResult{unit=COUNT, value=1}, addedPositionalDeleteFiles=CounterResult{unit=COUNT, value=1}, addedDVs=null, removedDeleteFiles=null, removedEqualityDeleteFiles=null, removedPositionalDeleteFiles=null, removedDVs=null, totalDeleteFiles=CounterResult{unit=COUNT, value=101}, addedRecords=CounterResult{unit=COUNT, value=7}, removedRecords=null, totalRecords=CounterResult{unit=COUNT, value=1213}, addedFilesSizeInBytes=CounterResult{unit=BYTES, value=5502}, removedFilesSizeInBytes=null, totalFilesSizeInBytes=CounterResult{unit=BYTES, value=317934}, addedPositionalDeletes=CounterResult{unit=COUNT, value=3}, removedPositionalDeletes=null, totalPositionalDeletes=CounterResult{unit=COUNT, value=923}, addedEqualityDeletes=CounterResult{unit=COUNT, value=4}, removedEqualityDeletes=null, totalEqualityDeletes=CounterResult{unit=COUNT, value=281}, manifestsCreated=null, manifestsReplaced=null, manifestsKept=null, manifestEntriesProcessed=null}, metadata={iceberg-version=Apache Iceberg 1.10.2 (commit 57396d628cb9f92e121f9c2919398475393f0a3a)}}
+[90m2026-08-21T01:36:35Z[0m [32mINFO[0m Iceberg[50051] 01:36:35.016 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully committed 1 data files and 2 delete files for thread: inventory.products_01M0GZCVH45TH644XPRRWM6JE3
+[90m2026-08-21T01:36:35Z[0m [32mINFO[0m Iceberg[50051] 01:36:35.016 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1488205799212363] Total time taken: 258 ms
+[90m2026-08-21T01:36:35Z[0m [36mDEBUG[0m Thread[inventory.products_01M0GZCVH45TH644XPRRWM6JE3]: Sent commit message: [Thread-21-1488205799212363] Successfully committed data for thread inventory.products_01M0GZCVH45TH644XPRRWM6JE3
+[90m2026-08-21T01:36:35Z[0m [36mDEBUG[0m sent standby status message at LSN#1/125A4DA0
+[90m2026-08-21T01:36:38Z[0m [32mINFO[0m Total records read: 52 | Total bytes read: 1.98 KB
+[90m2026-08-21T01:36:38Z[0m [32mINFO[0m Sync completed, wait 5 seconds cleanup in progress...
+[90m2026-08-21T01:36:45Z[0m [32mINFO[0m Shutting down shared Iceberg JVM on port 50051
+docker compose run --rm olake-verify python olake_state.py --db olake \
+	  --state /mnt/config/state.json --raw
+state.json      /mnt/config/state.json
+  lsn           1/125A4DA0
+  bytes         523
+
+table                 2pc bytes  snapshots  lsns in olake_2pc
+customers                   154         68  ['1/125A4DA0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/125A4DA0\"}"}
+products                    153         66  ['1/125A4DA0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/125A4DA0\"}"}
+products_on_hand            161         67  ['1/125A4DA0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/125A4DA0\"}"}
+orders                      151         61  ['1/125A4DA0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/125A4DA0\"}"}
+
+agree           True
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake
+at 01:36:58Z
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            145993   147322    147322     0         68  01:36:34
+products                  9        9         9     0         66  01:36:34
+products_on_hand          9        9         9     0         67  01:36:34
+orders                48673    48651     48651     0         61  01:36:34
+
+Row count and dup=0 alone say "healed." They did NOT, by themselves, rule out issue #1000's
+hole -- as in Step 4, count/dup cannot see a gap sitting below the lake's own horizon. Ran the
+same key-set diff (checks.key_diff, dq/checks.py) used in Step 4, against olake.orders, right
+after sync-m5idleback-1:
+
+    source rows: 48676, lake rows: 48651, horizon: 58695
+    missing (below horizon): 18 -> [58659..58662, 58676..58689]
+    gaps in the full lake id sequence: (10296,10296) (57375,57399) (58659,58662) (58676,58689)
+
+Three of those four gaps are already accounted for (10296 and 57375-57399 are the pre-existing
+full-refresh-boundary artifact from hours before this session; 58659-58662 is Step 4's
+state.json-deletion loss, confirmed above). The NEW one, (58676, 58689) -- 14 consecutive order
+ids -- is this step's own finding. Read the actual rows either side of it (`_cdc_lsn` column,
+not retyped):
+
+    58675 -> ('1/12391948', 'c')      <- last id captured *before* the idle cycles started
+    58690 -> ('1/12532710', 'c')      <- first id captured *after* orders was restored
+
+id 58675's LSN predates the idle-loop's first cycle; id 58690's LSN (1/12532710) is *past* the
+idle loop's own end-of-cycle-4 LSN (1/12529738, captured above). Every order id in between --
+inserted into postgres-source while `orders` was excluded from `selected_streams` -- is absent
+from the lake, with no `_cdc_lsn` recorded for it at all, and it survived the restore sync
+untouched (the restore only wrote 6 *new* records, ids 58690-58695, which arrived after the
+restore, not the 14 that arrived during the idle window). Row count check:
+48695 (58695-10001+1) - 44 (1+25+4+14 known-gap rows) = 48651, matching the reported lake count
+exactly.
+
+== Verdict for Step 5 ==
+
+Issue #1000's hole reproduces here, and more sharply than the issue's own description implies:
+it is not merely that per-table state metadata goes unwritten on a sync that changed nothing
+for that stream (Step 1 already showed that shape, safely, self-healing every time a later
+sync touched the table again) -- it is that the single, table-agnostic replication position
+(the LSN in state.json and in every table's own olake_2pc) advances on the *other* tables'
+activity regardless of which streams are selected, and re-selecting an idled stream resumes it
+from *that* shared "now," never from where the stream itself last left off. Every row a
+deselected stream would have received during the gap is gone, permanently, the moment the
+global LSN moves past it -- confirmed here for orders (14 rows, ids 58676-58689), and for the
+same underlying reason as Step 4's loss (an operator action moves the recorded position ahead
+of what a specific table actually captured, and nothing ever goes back for the difference).
