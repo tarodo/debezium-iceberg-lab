@@ -100,3 +100,14 @@ missing ids: [196066, 196067, 196068, 196069, 196071, 196072, 196073, 196074, 19
 horizon (max lake id): 59037
 missing count: 18
 missing ids: [58659, 58660, 58661, 58662, 58676, 58677, 58678, 58679, 58680, 58681, 58682, 58683, 58684, 58685, 58686, 58687, 58688, 58689]
+-- fix-round: _op_type distribution on olake.customers --
+100% ▕██████████████████████████████████████▏ (00:00:10.22 elapsed)     
+[('c', 6257), ('d', 1663), ('r', 136113), ('u', 4529)]
+
+-- fix-round: bracketing evidence for the 21-row customers gap vs measurement 5's rm-state.json window --
+-- measurement 5 window (Task 8, m5-no-state.txt): last table-committed lsn 1/1215CB58 ;
+-- re-anchor point (pgoutput starting from lsn=1/121BD4B0 target=1/121BD4B0) 1/121BD4B0 --
+(196065, 'c', '1/1215B380', '2026-08-21 01:18:03.899+00')
+(196070, 'u', '1/12728910', '2026-08-21 01:43:25.192+00')
+(196088, 'c', '1/121C1BC0', '2026-08-21 01:19:56.024+00')
+max customers.id already captured at or before Q1 own commit lsn 1/13E6F6C0: 197309

@@ -28,3 +28,23 @@ products_on_hand sample (product_id vs _olake_id):
 [(101, '101'), (102, '102'), (103, '103'), (104, '104'), (105, '105')]
 orders sample (id vs _olake_id):
 [(58989, '58989'), (58988, '58988'), (58987, '58987'), (58986, '58986'), (58985, '58985')]
+-- fix-round re-capture: single coherent unfiltered run --
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake \
+	  
+at 04:14:18Z
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            147119   148562    148562     0         76  03:46:05
+products                  9        9         9     0         73  03:46:06
+products_on_hand          9        9         9     0         75  03:46:06
+orders                49051    48967     48967     0         69  03:46:05
+
+-- fix-round re-capture: single coherent filtered run --
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake \
+	  --deleted-column _op_type
+at 04:14:38Z
+live-rows filter: _op_type -> COALESCE(_op_type, '') <> 'd'
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            147122   146899    146899     0         76  03:46:05
+products                  9        9         9     0         73  03:46:06
+products_on_hand          9        9         9     0         75  03:46:06
+orders                49054    48967     48967     0         69  03:46:05
