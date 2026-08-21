@@ -1,0 +1,9 @@
+2026-08-20T22:26:15Z loop start: every 300s for 35min, tag m2-cadence-5m
+2026-08-20T22:26:32Z run rc=0 seconds=17
+2026-08-20T22:31:38Z run rc=0 seconds=23
+2026-08-20T22:36:47Z run rc=0 seconds=32
+2026-08-20T22:41:39Z run rc=0 seconds=24
+2026-08-20T22:47:09Z run rc=0 seconds=54
+2026-08-20T22:51:34Z run rc=0 seconds=19
+2026-08-20T22:56:44Z run rc=0 seconds=29
+2026-08-20T23:01:15Z loop end

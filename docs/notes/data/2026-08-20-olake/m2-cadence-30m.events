@@ -1,0 +1,5 @@
+2026-08-20T23:03:30Z loop start: every 1800s for 95min, tag m2-cadence-30m
+2026-08-20T23:04:07Z run rc=0 seconds=37
+2026-08-20T23:34:11Z run rc=0 seconds=40
+2026-08-21T00:09:24Z MANUAL INTERVENTION: sync-loop.sh's background bash task was killed by the harness between the run ending 23:34:11Z and the scheduled 00:03:31Z run (confirmed absent from sync-runs.tsv and events); watcher container unaffected, still running. Firing the missed sync manually now to keep the m2-cadence-30m tag's schedule alive.
+2026-08-21T00:09:41Z manual sync rc=0 

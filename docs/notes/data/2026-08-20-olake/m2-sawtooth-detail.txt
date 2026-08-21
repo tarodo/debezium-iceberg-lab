@@ -1,0 +1,73 @@
+== cadence 1m: full-series vs steady-state ==
+  ticks with xmin_age>200: 11, all within offset 63.5s of window start (values [3085, 3087, 3090, 3092, 2918, 2923, 2925, 2928, 2930, 2933, 2935])
+  steady-state (at >= t0+70s): 369 of 381 ticks
+  xmin_age    peak 66  trough 11  median 36
+  flush_lag MB  max 0.48  median 0.12
+  restart_lag MB  max 0.62  median 0.28
+  duty cycle (steady subset): 0.087 (32/369)
+  duty cycle (full series):   0.089 (34/381)  [matches summarize's 0.089]
+
+  per-cycle: post-sync xmin_age -> pre-next-sync xmin_age (rise, gap seconds)
+    cycle  0  post=2923  pre=  16  rise=-2907  gap=  30.2s
+    cycle  1  post=  18  pre=  26  rise=   8  gap=  55.5s
+    cycle  2  post=  28  pre=  23  rise=  -5  gap=  58.2s
+    cycle  3  post=  26  pre=  27  rise=   1  gap=  53.8s
+    cycle  4  post=  29  pre=  31  rise=   2  gap=  50.5s
+    cycle  5  post=  23  pre=  37  rise=  14  gap=  52.0s
+    cycle  6  post=  28  pre=  38  rise=  10  gap=  58.1s
+    cycle  7  post=  30  pre=  28  rise=  -2  gap=  55.4s
+    cycle  8  post=  30  pre=  28  rise=  -2  gap=  55.6s
+    cycle  9  post=  30  pre=  30  rise=   0  gap=  57.1s
+    cycle 10  post=  22  pre=  25  rise=   3  gap=  72.3s
+    cycle 11  post=  27  pre=  23  rise=  -4  gap=  32.8s
+    cycle 12  post=  17  pre=  37  rise=  20  gap=  65.2s
+    cycle 13  post=  30  pre=  27  rise=  -3  gap=  45.6s
+    cycle 14  post=  26  pre=  32  rise=   6  gap=  50.5s
+    cycle 15  post=  26  pre=  35  rise=   9  gap=  82.3s
+    cycle 16  post=  28  pre=  22  rise=  -6  gap=  65.4s
+    cycle 17  post=  17  pre=  33  rise=  16  gap=  87.0s
+    cycle 18  post=  36  pre=  28  rise=  -8  gap=  45.6s
+    cycle 19  post=  22  pre=  34  rise=  12  gap=  60.7s
+    cycle 20  post=  29  pre=  22  rise=  -7  gap= 114.9s
+    cycle 21  post=  25  pre=  27  rise=   2  gap=  54.4s
+    cycle 22  post=  29  pre=  19  rise= -10  gap=  45.4s
+    cycle 23  post=  22  pre=  40  rise=  18  gap=  56.9s
+    cycle 24  post=  33  pre=  35  rise=   2  gap=  71.5s
+    cycle 25  post=  28  pre=  21  rise=  -7  gap=  35.2s
+    cycle 26  post=  13  pre=  23  rise=  10  gap=  58.3s
+    cycle 27  post=  26  pre=  20  rise=  -6  gap=  55.6s
+    cycle 28  post=  22  pre=  20  rise=  -2  gap=  54.3s
+    cycle 29  post=  23  pre=  36  rise=  13  gap=  52.0s
+    cycle 30  post=  28  pre=  28  rise=   0  gap=  56.6s
+    cycle 31  post=  31  pre=  22  rise=  -9  gap=  56.2s
+    cycle 32  post=  25  pre=  66  rise=  41  gap= 110.6s
+
+== cadence 5m ==
+  global peak 296 at offset 2163.2s (tick 372 of 373)
+  global trough 104
+  cycles found: 6
+  per-cycle: post-sync xmin_age -> pre-next-sync xmin_age (rise, gap seconds)
+    cycle 0  post= 126  pre= 134  rise=   8  gap= 303.5s
+    cycle 1  post= 137  pre= 107  rise= -30  gap= 284.9s
+    cycle 2  post= 110  pre= 137  rise=  27  gap= 323.5s
+    cycle 3  post= 139  pre= 111  rise= -28  gap= 260.2s
+    cycle 4  post= 104  pre= 166  rise=  62  gap= 302.3s
+    cycle 5  post= 141  pre= 296  rise= 155  gap= 337.9s  <- open-ended tail: watcher window closed here, no next sync followed, so this gap is not bounded by the imposed cadence
+  peak within complete (non-tail) inter-sync gaps only: 166
+  flush_lag MB  max 1.35  median 0.54
+  restart_lag MB  max 2.46  median 1.60
+
+== cadence 30m ==
+  active ticks by the sampler: 0 of 507 (10s interval vs ~4-40s sync duration -- the sampler can and did miss every one)
+  reconstructing the sawtooth from sync-runs.tsv wall-clock boundaries
+  (the only option here, since the slot-active method above caught nothing):
+    sync 1 ends 2026-08-20T23:04:07Z -> first tick after 23:04:13Z  xmin_age=206
+      next sync starts 2026-08-20T23:33:31Z -> last tick before 23:33:25Z  xmin_age=932  gap=1764s (29.4min)  rise=726  rate=0.4116/s
+    sync 2 ends 2026-08-20T23:34:11Z -> first tick after 23:34:16Z  xmin_age=754
+      next sync starts 2026-08-21T00:09:24Z -> last tick before 00:09:17Z  xmin_age=1645  gap=2113s (35.2min)  rise=891  rate=0.4217/s
+    sync 3 ends 2026-08-21T00:09:41Z -> first tick after 00:09:47Z  xmin_age=907
+      window closes 00:39:36Z (no further sync)  xmin_age=1688  gap=1796s (29.9min)  rise=781  rate=0.4349/s
+  global peak 1688  global trough 201
+  flush_lag MB  max 8.12  median 3.57
+  restart_lag MB  max 14.93  median 9.55
+

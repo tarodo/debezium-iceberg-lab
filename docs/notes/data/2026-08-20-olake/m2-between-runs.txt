@@ -1,0 +1,15 @@
+== cadence 1m ==
+  pg_wal MB      min 80  median 80  max 80
+  idle ticks     347
+  wal_status     ['reserved']
+  safe_wal_size  ['None']
+== cadence 5m ==
+  pg_wal MB      min 80  median 80  max 80
+  idle ticks     366
+  wal_status     ['reserved']
+  safe_wal_size  ['None']
+== cadence 30m ==
+  pg_wal MB      min 80  median 80  max 80
+  idle ticks     507
+  wal_status     ['reserved']
+  safe_wal_size  ['None']

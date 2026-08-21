@@ -1,0 +1,8 @@
+docker compose run --rm -v /Users/roman/Projects/HP/debezium-iceberg-lab/docs/notes/data:/out olake-verify python olake_watch.py \
+	  summarize /out/2026-08-20-olake/m2-cadence-30m.jsonl --slot olake_slot
+file            /out/2026-08-20-olake/m2-cadence-30m.jsonl
+slot            olake_slot
+ticks           507 of 507
+cycles          0 (0 closed)
+duty cycle      0.000
+xmin age        peak 1688  trough 201  rising 0.4968/s

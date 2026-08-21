@@ -1,0 +1,42 @@
+docker compose run --rm -v /Users/roman/Projects/HP/debezium-iceberg-lab/docs/notes/data:/out olake-verify python olake_watch.py \
+	  summarize /out/2026-08-20-olake/m2-cadence-1m.jsonl --slot olake_slot
+file            /out/2026-08-20-olake/m2-cadence-1m.jsonl
+slot            olake_slot
+ticks           381 of 381
+cycles          33 (33 closed)
+cycle seconds   min 5  median 5  max 18
+duty cycle      0.089
+xmin age        peak 3092  trough 11  rising 0.3984/s
+  cycle 21:47:04 -> 21:47:22  18s
+  cycle 21:47:52 -> 21:47:57  5s
+  cycle 21:48:53 -> 21:48:58  5s
+  cycle 21:49:56 -> 21:50:01  5s
+  cycle 21:50:55 -> 21:51:00  5s
+  cycle 21:51:51 -> 21:51:56  5s
+  cycle 21:52:48 -> 21:52:53  5s
+  cycle 21:53:51 -> 21:53:56  5s
+  cycle 21:54:51 -> 21:54:56  5s
+  cycle 21:55:52 -> 21:55:57  5s
+  cycle 21:56:54 -> 21:57:03  9s
+  cycle 21:58:15 -> 21:58:20  5s
+  cycle 21:58:53 -> 21:58:58  5s
+  cycle 22:00:03 -> 22:00:08  5s
+  cycle 22:00:54 -> 22:00:59  5s
+  cycle 22:01:49 -> 22:01:54  5s
+  cycle 22:03:17 -> 22:03:22  5s
+  cycle 22:04:27 -> 22:04:32  5s
+  cycle 22:05:59 -> 22:06:04  5s
+  cycle 22:06:50 -> 22:06:55  5s
+  cycle 22:07:55 -> 22:08:06  10s
+  cycle 22:10:01 -> 22:10:06  5s
+  cycle 22:11:00 -> 22:11:05  5s
+  cycle 22:11:51 -> 22:11:56  5s
+  cycle 22:12:53 -> 22:12:58  5s
+  cycle 22:14:09 -> 22:14:14  5s
+  cycle 22:14:49 -> 22:14:54  5s
+  cycle 22:15:53 -> 22:15:58  5s
+  cycle 22:16:53 -> 22:16:58  5s
+  cycle 22:17:53 -> 22:17:58  5s
+  cycle 22:18:50 -> 22:18:55  5s
+  cycle 22:19:51 -> 22:19:56  5s
+  cycle 22:20:53 -> 22:20:58  5s
