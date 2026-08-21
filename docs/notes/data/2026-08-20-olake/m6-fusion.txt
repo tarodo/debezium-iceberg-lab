@@ -1,0 +1,183 @@
+== olake-fusion, from its repository ==
+license: Apache-2.0 | pushed: 2026-08-20T06:18:17Z | description: Simple streaming table maintenance by OLake - Compaction, Orphan File Cleanup & Snapshot Expiry | homepage: None
+
+  .asf.yaml
+  .github
+  .gitignore
+  .idea
+  .mvn
+  .vscode
+  CONTRIBUTING.md
+  DISCLAIMER
+  LICENSE
+  LICENSE-binary
+  Makefile
+  NOTICE
+  NOTICE-binary
+  README.md
+  amoro-ams
+  amoro-common
+  amoro-format-hudi
+  amoro-format-iceberg
+  amoro-format-mixed
+  amoro-format-paimon
+  amoro-metrics
+  amoro-openapi-sdk
+  amoro-optimizer
+  amoro-web
+  build
+  charts
+  dev
+  dist
+  docker
+  docs
+  fusion-arch.png
+  grafana
+  http
+  licenses-binary
+  local-test
+  mvnw
+  mvnw.cmd
+  pom.xml
+  site
+  tools
+
+== DISCLAIMER (verbatim) ==
+Apache Amoro (incubating) is an effort undergoing incubation at the Apache
+Software Foundation (ASF), sponsored by the Apache Incubator PMC.
+
+Incubation is required of all newly accepted projects until a further review
+indicates that the infrastructure, communications, and decision making process
+have stabilized in a manner consistent with other successful ASF projects.
+
+While incubation status is not necessarily a reflection of the completeness
+or stability of the code, it does indicate that the project has yet to be
+fully endorsed by the ASF.
+== NOTICE (head, verbatim) ==
+Apache Amoro (incubating)
+Copyright 2025 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).
+== README.md: architecture + license header (verbatim excerpts) ==
+--- license header line ---
+ -
+ - Modified by Datazip Inc. in 2026
+--- Architecture section ---
+## Architecture
+
+<p align="center">
+  <img src="fusion-arch.png" alt="OLake-Fusion architecture" height="360px"/>
+</p>
+
+- **Fusion (Management Service):** Handles table lifecycle operations such as self-optimization and data expiration, and provides a unified catalog interface across engines.
+- **Spark Optimizer:** Runs optimization tasks that improve file layout and maintain read efficiency.
+
+## Key Features
+
+- **Self-Optimizing Tables:** Automatically compacts files and organizes data to keep read latency low.
+- **Multi-Catalog Support:** Works with catalogs such as Glue, JDBC, and REST-based catalogs.
+- **Infrastructure Independent:** Deploy on private cloud, public cloud, hybrid cloud, or multi-cloud.
+- **Lakehouse Ready:** Designed for modern analytics workloads on open table formats.
+
+
+== docker/ subfolders (build-from-source images) ==
+  .gitignore file
+  README.md file
+  amoro dir
+  build.sh file
+  optimizer-flink dir
+  optimizer-spark dir
+
+== published prebuilt images, olakego/ org on Docker Hub (verified via Hub API) ==
+olakego/fusion | pulls: 3722 | last_updated: 2026-08-04T05:19:05.917385Z
+olakego/fusion-spark | pulls: 4678 | last_updated: 2026-08-04T05:15:30.845321Z
+
+== live stand-up attempt, this stand, this session ==
+Pulled olakego/fusion:latest (AMS image, ~1.08GB, entrypoint /entrypoint.sh,
+Main-Class implied by "ams" arg -> org.apache.amoro.server.AmoroServiceContainer).
+Started two throwaway, additive-only containers on the existing
+debezium-stream_default network (not part of docker-compose.yaml, removed at
+the end of this session):
+  - fusion-ams-pg  (postgres:15, Fusion's OWN metastore -- separate from
+    postgres-meta/lakekeeper's own catalog store)
+  - fusion-lite    (olakego/fusion:latest, config.yaml with ONLY
+    localContainer defined -- no sparkContainer/Kind section)
+
+Config reference: local-test/config.yaml (this repo) documents container
+types verbatim:
+  localContainer -- "runs inside the Amoro JVM; zero external dependencies."
+  sparkContainer -- "submits Spark jobs to the Kind K8s cluster."
+                     master: k8s://https://fusion-cluster-control-plane:6443
+This is the primary source for "Lite" (in-process, no Spark) vs "Full"
+(Spark, and per this reference, Spark-on-Kubernetes) -- inferred from this
+config's own container definitions, not asserted from the marketing copy.
+
+Catalog connectivity -- ANSWERED, YES:
+  POST /api/ams/v1/catalogs with type=custom,
+    properties.catalog-impl=org.apache.iceberg.rest.RESTCatalog,
+    properties.uri=http://lakekeeper:8181/catalog, warehouse=lakehouse,
+    storageConfig.storage.s3.endpoint=http://minio:9000
+  -> {"message":"success","code":200}
+  GET .../catalogs/lakekeeper_olake/databases
+  -> ["cdc","test_olake","postgres_postgres_inventory","olake","olake_survival"]
+  GET .../catalogs/lakekeeper_olake/databases/olake/tables
+  -> customers, orders, products, products_on_hand (all ICEBERG)
+Fusion's AMS reads this stand's real Lakekeeper REST catalog and MinIO
+bucket with the exact same connection properties OLake's own writer uses
+(catalog-impl org.apache.iceberg.rest.RESTCatalog, same warehouse name) --
+no new catalog type, no translation layer needed. It also independently
+surfaces the test_olake.test_olake probe table (see m6-services note).
+
+Local (non-Spark) compaction attempt -- ATTEMPTED, DID NOT COMPLETE:
+  - Created optimizer group "localgrp" (container: localContainer),
+    scaled out one optimizer (parallelism=1, memory=1024) -> registered,
+    jobStatus RUNNING, container localContainer (confirmed via
+    GET .../optimize/optimizerGroups/localgrp/optimizers).
+  - Routed the catalog's tables to it (properties["table.self-optimizing.group"]
+    = "localgrp").
+  - AMS logs show it actively evaluating the real table every refresh cycle:
+    "lakekeeper_olake.olake.customers finished evaluating, found 1 partitions
+    that need optimizing" (repeated across >4 cycles, ~04:54-04:56Z).
+  - It never went further: GET .../tables/.../customers/optimizing-processes
+    stayed {"list":[],"total":0} throughout, and every table in
+    GET .../optimize/optimizerGroups/localgrp/tables reported
+    optimizeStatus":"idle","fileCount":0 the whole time.
+  - Before: olake.customers = 80 data / 79 eq-delete / 9 pos-delete / 88 total
+    (delete_files.py count --json, snapshot 696906398658492215).
+    After (~9 min later): 81 data / 80 eq-delete / 9 pos-delete / 89 total
+    (snapshot 4486585794862365697) -- the +1/+1 delta matches one ordinary
+    background sync cycle (measurement 6's own hour-loop was running
+    concurrently), not a rewrite: eq-delete count went UP, not down, and no
+    "replace"/rewrite snapshot operation appears anywhere in this window.
+  - Specifically, what stopped it: no self-optimizing.enabled / trigger
+    property exists as a *native* Iceberg table property on olake.customers
+    (checked directly via pyiceberg -- table.metadata.properties has only
+    olake_2pc and write.format.default); the group-routing property Fusion
+    reports back is a catalog-level overlay, not a table-native one, and no
+    endpoint tried (properties PUT under three different guessed REST path
+    shapes) accepted a direct write to add self-optimizing.enabled or a
+    trigger-file-count threshold. The AMS's own evaluator ran and repeatedly
+    said optimizing was warranted; whatever gate stands between "evaluated as
+    needed" and "process created" was not identified inside this session's
+    time-box.
+  - Full (Spark) compaction was not attempted at all: the only demonstrated
+    wiring for sparkContainer (local-test/docker-compose.yml,
+    local-test/config.yaml, both this repo's own reference) requires
+    bootstrapping a Kind (Kubernetes-in-Docker) cluster with host Docker
+    socket access, a dedicated bridge network (10.210.30.0/24), and loading
+    the fusion-spark image into that cluster via `docker save` / `ctr images
+    import` -- a materially larger and more invasive footprint than standing
+    up any other tool measured on this stand, and one this session judged
+    outside reasonable effort given the explicit instruction to leave the
+    stand healthy for two later tasks.
+  - Cleanup: `docker rm -f fusion-lite fusion-ams-pg` -- both removed: neither
+    container exists anymore (confirmed via `docker ps -a --filter
+    name=fusion`). debezium-stream_default is the pre-existing compose
+    network; nothing was created or altered on it besides two containers
+    attaching to it, now gone.
+
+Answer to "does Fusion resolve the equality-delete files this pipeline
+produces": not established either way by this session. Connectivity to the
+real delete-carrying table is confirmed; an actual compaction, Lite or Full,
+was not observed to run to completion.

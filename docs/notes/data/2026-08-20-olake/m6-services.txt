@@ -1,0 +1,89 @@
+== running for ingestion, OLake ==
+SERVICE           IMAGE                                                 STATUS
+datagen           debezium-stream-datagen                               Up 2 hours
+debezium          ghcr.io/memiiso/debezium-server-iceberg:1.0.0.Final   Up 2 hours
+dq-runner         debezium-stream-dq-runner                             Up 2 hours
+grafana           grafana/grafana:12.0.2                                Up 2 hours
+jupyter           debezium-stream-jupyter                               Up 2 hours (healthy)
+lakekeeper        quay.io/lakekeeper/catalog:v0.13.1                    Up 2 hours (healthy)
+marquez           marquezproject/marquez:0.51.1                         Up 2 hours
+marquez-web       marquezproject/marquez-web:0.51.1                     Up 2 hours
+minio             minio/minio:RELEASE.2025-07-23T15-54-02Z              Up 2 hours (healthy)
+postgres-meta     postgres:16-alpine                                    Up 2 hours (healthy)
+postgres-source   quay.io/debezium/example-postgres:3.6                 Up 2 hours (healthy)
+prometheus        prom/prometheus:v3.5.0                                Up 2 hours
+
+== processes inside the OLake container during a sync ==
+UID        PID  PPID  C STIME TTY          TIME CMD
+root         1     0  5 04:36 ?        00:00:00 ./olake sync --config /mnt/config/source.json --streams /mnt/config/streams.json --destination /mnt/config/destination.json --state /mnt/config/state.json
+root        24     1 82 04:36 ?        00:00:08 java -XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -jar /home/olake-iceberg-java-writer.jar {"arrow-writer-enabled":"false","catalog-impl":"org.apache.iceberg.rest.RESTCatalog","catalog-name":"olake_iceberg","io-impl":"org.apache.iceberg.io.ResolvingFileIO","port":"50051","rest.sigv4-enabled":"false","s3.access-key-id":"minio","s3.client-factory-impl":"io.debezium.server.iceberg.OlakeS3ClientFactory","s3.endpoint":"http://minio:9000","s3.path-style-access":"true","s3.region":"local-01","s3.secret-access-key":"minio12345","s3.ssl-enabled":"false","table-prefix":"","uri":"http://lakekeeper:8181/catalog","warehouse":"lakehouse","write.format.default":"parquet"}
+root        91     0 40 04:37 ?        00:00:00 ps -ef
+m6	2026-08-21T04:36:48Z	2026-08-21T04:37:06Z	18	0
+log: docs/notes/data/2026-08-20-olake/sync-m6-1.log  exit: 0
+
+== lab 1, Debezium Server ==
+20
+
+== Flink CDC ==
+3
+-rw-r--r-- 1 root root 208193398 Aug 19 06:24 olake-iceberg-java-writer.jar
+
+/:
+total 80
+drwxr-xr-x   1 root root 4096 Aug 21 04:38 .
+drwxr-xr-x   1 root root 4096 Aug 21 04:38 ..
+lrwxrwxrwx   1 root root    7 Apr 22  2024 bin -> usr/bin
+drwxr-xr-x   2 root root 4096 Apr 15 06:53 bin.usr-is-merged
+drwxr-xr-x   2 root root 4096 Apr 22  2024 boot
+-rwxr-xr-x   1 root root 5309 Aug 18 19:15 __cacert_entrypoint.sh
+drwxr-xr-x   1 root root 4096 Aug 19 06:31 destination
+drwxr-xr-x   5 root root  340 Aug 21 04:38 dev
+-rwxr-xr-x   1 root root    0 Aug 21 04:38 .dockerenv
+drwxr-xr-x   3 root root 4096 Aug 19 06:31 drivers
+drwxr-xr-x   1 root root 4096 Aug 21 04:38 etc
+drwxr-xr-x   1 root root 4096 Aug 19 06:31 home
+lrwxrwxrwx   1 root root    7 Apr 22  2024 lib -> usr/lib
+drwxr-xr-x   2 root root 4096 Aug 10 14:49 media
+drwxr-xr-x   2 root root 4096 Aug 10 14:49 mnt
+drwxr-xr-x   1 root root 4096 Aug 18 19:16 opt
+dr-xr-xr-x 342 root root    0 Aug 21 04:38 proc
+drwx------   1 root root 4096 Aug 18 19:16 root
+drwxr-xr-x   4 root root 4096 Aug 10 14:55 run
+lrwxrwxrwx   1 root root    8 Apr 22  2024 sbin -> usr/sbin
+drwxr-xr-x   2 root root 4096 Apr 15 06:53 sbin.usr-is-merged
+drwxr-xr-x   2 root root 4096 Aug 10 14:49 srv
+dr-xr-xr-x  11 root root    0 Aug 21 04:38 sys
+drwxrwxrwt   1 root root 4096 Aug 18 19:16 tmp
+drwxr-xr-x   1 root root 4096 Aug 10 14:49 usr
+drwxr-xr-x   1 root root 4096 Aug 10 14:55 var
+
+=== jar deep-dive: subpackages, engine/connector check, kafka check, manifest ===
+total files in jar:
+       84  08-19-2026 06:24   META-INF/services/org.eclipse.collections.api.factory.map.primitive.ImmutableCharIntMapFactory
+io/debezium/* entries: 116
+io/debezium top-level subpackages:
+io/debezium/server/
+io/debezium/{connector,engine,embedded,pipeline,relational,config}/ entries: 0
+org/apache/kafka entries: 0
+MANIFEST.MF:
+Manifest-Version: 1.0
+Created-By: Maven JAR Plugin 3.5.0
+Java-Version: 17
+Build-Jdk-Spec: 17
+Main-Class: io.debezium.server.iceberg.OlakeRpcServer
+Multi-Release: true
+
+maven artifact coordinates:
+       80  08-19-2026 06:23   META-INF/maven/io.debezium/olake-iceberg-java-writer/pom.properties
+
+=== grep sync-m6-1.log for debezium mentions ===
+1: Container debezium-stream-postgres-source-1  Running
+2: Container debezium-stream-postgres-meta-1  Running
+3: Container debezium-stream-minio-1  Running
+4: Container debezium-stream-lakekeeper-1  Running
+5: Container debezium-stream-minio-1  Waiting
+6: Container debezium-stream-postgres-meta-1  Waiting
+7: Container debezium-stream-postgres-meta-1  Healthy
+8: Container debezium-stream-minio-1  Healthy
+9: Container debezium-stream-lakekeeper-migrate-1  Starting
+10: Container debezium-stream-minio-init-1  Starting

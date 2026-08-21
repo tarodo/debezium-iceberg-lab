@@ -1,0 +1,120 @@
+== olake.customers ==
+olake.customers  (manifest-derived)
+  data files            :       88   records=156982       bytes=4,493,382
+  equality-delete files :       87   records=7893         bytes=70,990
+  position-delete files :        9   records=20           bytes=14,491
+  deletion vectors      :        0   records=0            bytes=0
+  delete files (total)  :       96
+  format-version        : v2
+  snapshots             : 88
+== olake.customers (json) ==
+{
+  "table": "olake.customers",
+  "at": 1787291329.9589014,
+  "format_version": 2,
+  "snapshots": 88,
+  "snapshot_id": 1686722162992641823,
+  "data_files": 88,
+  "data_records": 156982,
+  "data_bytes": 4493382,
+  "eq_delete_files": 87,
+  "eq_delete_records": 7893,
+  "eq_delete_bytes": 70990,
+  "pos_delete_files": 9,
+  "pos_delete_records": 20,
+  "pos_delete_bytes": 14491,
+  "deletion_vectors": 0,
+  "dv_records": 0,
+  "dv_bytes": 0,
+  "delete_files": 96
+}
+== olake.products ==
+olake.products  (manifest-derived)
+  data files            :       85   records=1795         bytes=300,460
+  equality-delete files :       84   records=415          bytes=40,773
+  position-delete files :       54   records=1371         bytes=90,044
+  deletion vectors      :        0   records=0            bytes=0
+  delete files (total)  :      138
+  format-version        : v2
+  snapshots             : 85
+== olake.products (json) ==
+{
+  "table": "olake.products",
+  "at": 1787291337.8888562,
+  "format_version": 2,
+  "snapshots": 85,
+  "snapshot_id": 6774142067097008243,
+  "data_files": 85,
+  "data_records": 1795,
+  "data_bytes": 300460,
+  "eq_delete_files": 84,
+  "eq_delete_records": 415,
+  "eq_delete_bytes": 40773,
+  "pos_delete_files": 54,
+  "pos_delete_records": 1371,
+  "pos_delete_bytes": 90044,
+  "deletion_vectors": 0,
+  "dv_records": 0,
+  "dv_bytes": 0,
+  "delete_files": 138
+}
+== olake.products_on_hand ==
+olake.products_on_hand  (manifest-derived)
+  data files            :       87   records=1916         bytes=226,448
+  equality-delete files :       86   records=427          bytes=41,800
+  position-delete files :       56   records=1480         bytes=93,450
+  deletion vectors      :        0   records=0            bytes=0
+  delete files (total)  :      142
+  format-version        : v2
+  snapshots             : 87
+== olake.products_on_hand (json) ==
+{
+  "table": "olake.products_on_hand",
+  "at": 1787291343.9237475,
+  "format_version": 2,
+  "snapshots": 87,
+  "snapshot_id": 2922726272418883617,
+  "data_files": 87,
+  "data_records": 1916,
+  "data_bytes": 226448,
+  "eq_delete_files": 86,
+  "eq_delete_records": 427,
+  "eq_delete_bytes": 41800,
+  "pos_delete_files": 56,
+  "pos_delete_records": 1480,
+  "pos_delete_bytes": 93450,
+  "deletion_vectors": 0,
+  "dv_records": 0,
+  "dv_bytes": 0,
+  "delete_files": 142
+}
+== olake.orders ==
+olake.orders  (manifest-derived)
+  data files            :       81   records=49211        bytes=507,541
+  equality-delete files :        1   records=1            bytes=495
+  position-delete files :        0   records=0            bytes=0
+  deletion vectors      :        0   records=0            bytes=0
+  delete files (total)  :        1
+  format-version        : v2
+  snapshots             : 81
+== olake.orders (json) ==
+{
+  "table": "olake.orders",
+  "at": 1787291350.330916,
+  "format_version": 2,
+  "snapshots": 81,
+  "snapshot_id": 3036654202369612737,
+  "data_files": 81,
+  "data_records": 49211,
+  "data_bytes": 507541,
+  "eq_delete_files": 1,
+  "eq_delete_records": 1,
+  "eq_delete_bytes": 495,
+  "pos_delete_files": 0,
+  "pos_delete_records": 0,
+  "pos_delete_bytes": 0,
+  "deletion_vectors": 0,
+  "dv_records": 0,
+  "dv_bytes": 0,
+  "delete_files": 1
+}
