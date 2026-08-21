@@ -181,4 +181,4 @@ past it -- confirmed here for 14 rows (ids 58676-58689), persisting across the s
 the idle window and one further ordinary sync after it. This is this repo's own issue #1000
 description (metadata unwritten on an unchanged sync) taken to its stronger, unrecoverable case
 (a stream absent from selection entirely) -- worth naming as related, not as the identical
-mechanism Step 1 already showed healing safely.
+mechanism Step 1 already showed healing on the next sync that touched the table.
