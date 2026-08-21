@@ -1,0 +1,61 @@
+postgres-source: baseline and recheck evidence for measurement 3
+(committed per fix-round review; previously this proof lived only in the report)
+
+== baseline, before any destructive step (2026-08-20, before step 3) ==
+RestartCount=0 Status=running
+max_slot_wal_keep_size = -1
+slot_name  | wal_status | invalidation_reason
+debezium   | reserved   |
+olake_slot | reserved   |
+
+== recheck, after all survival-arm work, immediately before teardown (step 8) ==
+RestartCount=0 Status=running
+max_slot_wal_keep_size = -1
+slot_name  | wal_status | invalidation_reason
+debezium   | reserved   |
+olake_slot | reserved   |
+
+Both checks identical to baseline. git diff --stat -- olake/state.json returned no
+output (clean) after the one accidental write (see m3-recovery.txt) was reverted.
+No destructive statement in this task ever targeted postgres-source, port 5433,
+lakekeeper, minio, datagen, or debezium. Read-only SELECTs against postgres-source
+did occur (see below) — permitted by the contract, not a violation of it.
+
+== correction (fix round): "never targeted" was too strong as originally written ==
+`make olake-rows` hardcodes OLAKE_DSN to postgres-source (Makefile:76) and was
+called unmodified during step 5's probes (`docs/notes/data/2026-08-20-olake/
+m3-during-resnapshot.txt`, lines annotated there). Those are read-only
+`SELECT count(*)` calls against postgres-source's own inventory tables — permitted
+under the contract, and they never wrote or altered anything — but the original
+report's "no command in this task ever targeted postgres-source" was inaccurate as
+a flat statement. Corrected to: never touched by any DESTRUCTIVE statement.
+
+== fix-round recheck (2026-08-21T03:01Z), after an unrelated, external event ==
+While preparing this fix round, the whole Docker host/VM was found to have been
+restarted independently of this task (confirmed via `docker run --rm alpine
+uptime`, which showed the VM up only ~2 minutes, and via ~20 entirely unrelated,
+non-repo containers on the same host also showing Exited/Restarting states at the
+same moment). This took postgres-source down (exit code 137, no restart-policy
+configured for it, so it did not self-recover) along with minio, postgres-meta, and
+several others; containers with `restart: unless-stopped` (datagen, debezium,
+grafana, jupyter, prometheus, marquez-web) recovered on their own.
+
+Reconciled via `docker compose up -d` (the repo's own standard command, no config
+changes) to restore stand health per "leave the stand healthy." This call also
+incidentally started postgres-survival and datagen-survival, because this task's
+own docker-compose.yaml edit (adding the `olake` profile to those two services) now
+makes them match `COMPOSE_PROFILES=olake` from .env — an unscoped `up -d` picks them
+up too. Caught immediately and re-stopped (`docker compose stop postgres-survival
+datagen-survival`); confirmed Exited again within the same minute.
+
+Post-reconciliation values for postgres-source:
+RestartCount=0 Status=running StartedAt=2026-08-21T03:01:31Z (new, because the VM
+itself restarted — not because anything in this task restarted the container)
+max_slot_wal_keep_size = -1
+slot_name  | wal_status | invalidation_reason | active
+debezium   | reserved   |                     | t
+olake_slot | reserved   |                     | f
+
+Settings and slot state are unchanged from the original baseline above. state.json
+still clean (`git diff --stat -- olake/state.json`, no output). postgres-survival
+and datagen-survival reconfirmed Exited immediately after.

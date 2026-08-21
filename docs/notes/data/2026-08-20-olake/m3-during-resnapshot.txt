@@ -1,3 +1,10 @@
+== note on the --dsn below: `make olake-rows` hardcodes OLAKE_DSN to postgres-source
+== (Makefile:76); it was not overridden here. The "source" column below is therefore
+== postgres-source's own inventory.* row counts (an unrelated instance, itself under
+== constant datagen load), not postgres-survival's. It is read-only (SELECT count(*)),
+== so it does not violate the "postgres-source untouched" constraint, but it is not a
+== meaningful comparison against the lake columns - only "lake"/"distinct"/"dup"/
+== "snapshots"/"last commit" below are evidence about postgres-survival's recovery.
 == probe 1, 2026-08-21T02:25:46Z ==
 docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake_survival
 at 02:25:56Z
@@ -24,10 +31,19 @@ products_on_hand          9        9         9     0          1  02:25:33
 orders                48789       30        30     0          1  02:25:33
 
 == note: these 3 probes are against the FIRST resnapshot attempt (m3resnap) ==
-That attempt's backfill completed cleanly (values above are stable across all
-three probes: no truncation-in-progress, no duplicate accumulation observed - the
-table sizes here, 9-52 rows, land in a single write well inside the 20s probe
-cadence, so the resnapshot completes before the first probe rather than showing
-a gradual fill), but the overall sync process later exited non-zero on an
-lsn-mismatch fatal (see m3-recovery.txt). The lake CONTENT observed above is not
-affected by that later failure. Final, fully-recovered counts are in m3-recovery.txt.
+None of these three probes actually caught the resnapshot in flight: sync-runs.tsv
+puts m3resnap at 02:25:26Z-02:25:41Z, and probe 1 fired at 02:25:46Z, five seconds
+after the process had already exited. All three observed an already-finished lake
+(stable, identical numbers) - that is a null observation about what the table looks
+like mid-write, not positive evidence of no-truncation/no-duplication in flight. At
+this table scale (9-52 rows) the in-flight window was simply not sampled. The
+truncate-vs-drop question is better answered directly from clear-destination's own
+logs ("Dropping Iceberg table: ..." / "Table X dropped" for all four tables, both
+times it ran - see m3-recovery.txt), which is a hard drop of the catalog entry, not
+a truncate or a snapshot-expiry.
+
+m3resnap itself DID commit a real backfill (this attempt's data, shown above) before
+later exiting non-zero on an lsn-mismatch fatal (see m3-recovery.txt); a second
+clear-destination then dropped these very tables, and m3resnap2 rewrote them again
+(also exiting non-zero). Final, fully-recovered counts and the full sequence are in
+m3-recovery.txt.

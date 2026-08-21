@@ -23,6 +23,9 @@
 #
 # Writes docs/notes/data/2026-08-20-olake/sync-<tag>-<n>.log and appends one
 # line per run to sync-runs.tsv: tag, started, ended, seconds, exit code.
+#
+# A non-default STATE that does not exist yet is a hard error (measurement 3):
+# create it first, e.g. `echo '{}' > olake/state-survival.json`.
 set -uo pipefail
 
 TAG="${1:-manual}"
@@ -39,7 +42,19 @@ N=$(( $(ls "${OUT_DIR}"/sync-"${TAG}"-*.log 2>/dev/null | wc -l | tr -d ' ') + 1
 LOG="${OUT_DIR}/sync-${TAG}-${N}.log"
 
 STATE_ARG=()
-[ -f "olake/${STATE}" ] && STATE_ARG=(--state "/mnt/config/${STATE}")
+if [ -f "olake/${STATE}" ]; then
+  STATE_ARG=(--state "/mnt/config/${STATE}")
+elif [ "${STATE}" != "state.json" ]; then
+  # A non-default STATE that doesn't exist yet must not fall through silently:
+  # omitting --state makes OLake write to its own hardcoded default, which is
+  # the *other* arm's state.json (found on measurement 3 — it overwrote the
+  # source arm's state.json this way). Fail loudly instead of colliding.
+  echo "run-sync.sh: olake/${STATE} does not exist." >&2
+  echo "Not omitting --state: that would silently fall back to OLake's own" >&2
+  echo "default state.json, colliding with whichever arm owns that file." >&2
+  echo "Create it first for a genuine first run, e.g.: echo '{}' > olake/${STATE}" >&2
+  exit 1
+fi
 
 NO_DEPS_ARG=()
 [ "${NO_DEPS:-0}" = "1" ] && NO_DEPS_ARG=(--no-deps)
