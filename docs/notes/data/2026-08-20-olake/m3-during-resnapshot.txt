@@ -1,0 +1,33 @@
+== probe 1, 2026-08-21T02:25:46Z ==
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake_survival
+at 02:25:56Z
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            146348       52        52     0          1  02:25:33
+products                  9        9         9     0          1  02:25:33
+products_on_hand          9        9         9     0          1  02:25:33
+orders                48788       30        30     0          1  02:25:33
+== probe 2, 2026-08-21T02:26:34Z ==
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake_survival
+at 02:26:36Z
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            146355       52        52     0          1  02:25:33
+products                  9        9         9     0          1  02:25:33
+products_on_hand          9        9         9     0          1  02:25:33
+orders                48788       30        30     0          1  02:25:33
+== probe 3, 2026-08-21T02:26:57Z ==
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake_survival
+at 02:26:59Z
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            146358       52        52     0          1  02:25:33
+products                  9        9         9     0          1  02:25:33
+products_on_hand          9        9         9     0          1  02:25:33
+orders                48789       30        30     0          1  02:25:33
+
+== note: these 3 probes are against the FIRST resnapshot attempt (m3resnap) ==
+That attempt's backfill completed cleanly (values above are stable across all
+three probes: no truncation-in-progress, no duplicate accumulation observed - the
+table sizes here, 9-52 rows, land in a single write well inside the 20s probe
+cadence, so the resnapshot completes before the first probe rather than showing
+a gradual fill), but the overall sync process later exited non-zero on an
+lsn-mismatch fatal (see m3-recovery.txt). The lake CONTENT observed above is not
+affected by that later failure. Final, fully-recovered counts are in m3-recovery.txt.

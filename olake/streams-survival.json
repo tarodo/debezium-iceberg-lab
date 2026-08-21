@@ -1,0 +1,667 @@
+{
+  "selected_streams": {
+    "inventory": [
+      {
+        "partition_regex": "",
+        "stream_name": "customers",
+        "normalization": true,
+        "use_source_column_names": false,
+        "selected_columns": {
+          "columns": [
+            "first_name",
+            "_cdc_timestamp",
+            "_olake_timestamp",
+            "id",
+            "last_name",
+            "_cdc_lsn",
+            "_op_type",
+            "_olake_id",
+            "email"
+          ],
+          "sync_new_columns": true
+        },
+        "destination_database": "olake"
+      },
+      {
+        "partition_regex": "",
+        "stream_name": "orders",
+        "normalization": true,
+        "use_source_column_names": false,
+        "selected_columns": {
+          "columns": [
+            "purchaser",
+            "_olake_id",
+            "_olake_timestamp",
+            "_cdc_lsn",
+            "product_id",
+            "quantity",
+            "_cdc_timestamp",
+            "_op_type",
+            "order_date",
+            "id"
+          ],
+          "sync_new_columns": true
+        },
+        "destination_database": "olake"
+      },
+      {
+        "partition_regex": "",
+        "stream_name": "products_on_hand",
+        "normalization": true,
+        "use_source_column_names": false,
+        "selected_columns": {
+          "columns": [
+            "_olake_timestamp",
+            "product_id",
+            "_cdc_timestamp",
+            "quantity",
+            "_op_type",
+            "_olake_id",
+            "_cdc_lsn"
+          ],
+          "sync_new_columns": true
+        },
+        "destination_database": "olake"
+      },
+      {
+        "partition_regex": "",
+        "stream_name": "products",
+        "normalization": true,
+        "use_source_column_names": false,
+        "selected_columns": {
+          "columns": [
+            "_cdc_timestamp",
+            "_op_type",
+            "name",
+            "_olake_timestamp",
+            "description",
+            "_olake_id",
+            "_cdc_lsn",
+            "weight",
+            "id"
+          ],
+          "sync_new_columns": true
+        },
+        "destination_database": "olake"
+      }
+    ]
+  },
+  "streams": [
+    {
+      "stream": {
+        "name": "customers",
+        "namespace": "inventory",
+        "type_schema": {
+          "properties": {
+            "_cdc_lsn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_cdc_lsn",
+              "olake_column": true
+            },
+            "_cdc_timestamp": {
+              "type": [
+                "timestamp_micro",
+                "null"
+              ],
+              "destination_column_name": "_cdc_timestamp",
+              "olake_column": true
+            },
+            "_olake_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_olake_id",
+              "olake_column": true
+            },
+            "_olake_timestamp": {
+              "type": [
+                "timestamp_micro",
+                "null"
+              ],
+              "destination_column_name": "_olake_timestamp",
+              "olake_column": true
+            },
+            "_op_type": {
+              "type": [
+                "null",
+                "string"
+              ],
+              "destination_column_name": "_op_type",
+              "olake_column": true
+            },
+            "email": {
+              "type": [
+                "string"
+              ],
+              "destination_column_name": "email"
+            },
+            "first_name": {
+              "type": [
+                "string"
+              ],
+              "destination_column_name": "first_name"
+            },
+            "id": {
+              "type": [
+                "integer_small"
+              ],
+              "destination_column_name": "id"
+            },
+            "last_name": {
+              "type": [
+                "string"
+              ],
+              "destination_column_name": "last_name"
+            }
+          }
+        },
+        "supported_sync_modes": [
+          "full_refresh",
+          "incremental",
+          "cdc",
+          "strict_cdc"
+        ],
+        "source_defined_primary_key": [
+          "id"
+        ],
+        "available_cursor_fields": [
+          "last_name",
+          "email",
+          "id",
+          "first_name"
+        ],
+        "sync_mode": "cdc",
+        "destination_database": "olake_survival",
+        "destination_table": "customers",
+        "default_stream_properties": {
+          "normalization": true,
+          "append_mode": false
+        }
+      }
+    },
+    {
+      "stream": {
+        "name": "orders",
+        "namespace": "inventory",
+        "type_schema": {
+          "properties": {
+            "_cdc_lsn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_cdc_lsn",
+              "olake_column": true
+            },
+            "_cdc_timestamp": {
+              "type": [
+                "timestamp_micro",
+                "null"
+              ],
+              "destination_column_name": "_cdc_timestamp",
+              "olake_column": true
+            },
+            "_olake_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_olake_id",
+              "olake_column": true
+            },
+            "_olake_timestamp": {
+              "type": [
+                "timestamp_micro",
+                "null"
+              ],
+              "destination_column_name": "_olake_timestamp",
+              "olake_column": true
+            },
+            "_op_type": {
+              "type": [
+                "null",
+                "string"
+              ],
+              "destination_column_name": "_op_type",
+              "olake_column": true
+            },
+            "id": {
+              "type": [
+                "integer_small"
+              ],
+              "destination_column_name": "id"
+            },
+            "order_date": {
+              "type": [
+                "timestamp"
+              ],
+              "destination_column_name": "order_date"
+            },
+            "product_id": {
+              "type": [
+                "integer_small"
+              ],
+              "destination_column_name": "product_id"
+            },
+            "purchaser": {
+              "type": [
+                "integer_small"
+              ],
+              "destination_column_name": "purchaser"
+            },
+            "quantity": {
+              "type": [
+                "integer_small"
+              ],
+              "destination_column_name": "quantity"
+            }
+          }
+        },
+        "supported_sync_modes": [
+          "full_refresh",
+          "incremental",
+          "cdc",
+          "strict_cdc"
+        ],
+        "source_defined_primary_key": [
+          "id"
+        ],
+        "available_cursor_fields": [
+          "id",
+          "order_date",
+          "purchaser",
+          "quantity",
+          "product_id"
+        ],
+        "sync_mode": "cdc",
+        "destination_database": "olake_survival",
+        "destination_table": "orders",
+        "default_stream_properties": {
+          "normalization": true,
+          "append_mode": false
+        }
+      }
+    },
+    {
+      "stream": {
+        "name": "spatial_ref_sys",
+        "namespace": "inventory",
+        "type_schema": {
+          "properties": {
+            "_cdc_lsn": {
+              "type": [
+                "null",
+                "string"
+              ],
+              "destination_column_name": "_cdc_lsn",
+              "olake_column": true
+            },
+            "_cdc_timestamp": {
+              "type": [
+                "timestamp_micro",
+                "null"
+              ],
+              "destination_column_name": "_cdc_timestamp",
+              "olake_column": true
+            },
+            "_olake_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_olake_id",
+              "olake_column": true
+            },
+            "_olake_timestamp": {
+              "type": [
+                "timestamp_micro",
+                "null"
+              ],
+              "destination_column_name": "_olake_timestamp",
+              "olake_column": true
+            },
+            "_op_type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_op_type",
+              "olake_column": true
+            },
+            "auth_name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "auth_name"
+            },
+            "auth_srid": {
+              "type": [
+                "integer_small",
+                "null"
+              ],
+              "destination_column_name": "auth_srid"
+            },
+            "proj4text": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "proj4text"
+            },
+            "srid": {
+              "type": [
+                "integer_small"
+              ],
+              "destination_column_name": "srid"
+            },
+            "srtext": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "srtext"
+            }
+          }
+        },
+        "supported_sync_modes": [
+          "full_refresh",
+          "incremental",
+          "cdc",
+          "strict_cdc"
+        ],
+        "source_defined_primary_key": [
+          "srid"
+        ],
+        "available_cursor_fields": [
+          "proj4text",
+          "srid",
+          "auth_name",
+          "auth_srid",
+          "srtext"
+        ],
+        "sync_mode": "cdc",
+        "destination_database": "postgres_postgres:inventory",
+        "destination_table": "spatial_ref_sys",
+        "default_stream_properties": {
+          "normalization": true,
+          "append_mode": false
+        }
+      }
+    },
+    {
+      "stream": {
+        "name": "products_on_hand",
+        "namespace": "inventory",
+        "type_schema": {
+          "properties": {
+            "_cdc_lsn": {
+              "type": [
+                "null",
+                "string"
+              ],
+              "destination_column_name": "_cdc_lsn",
+              "olake_column": true
+            },
+            "_cdc_timestamp": {
+              "type": [
+                "timestamp_micro",
+                "null"
+              ],
+              "destination_column_name": "_cdc_timestamp",
+              "olake_column": true
+            },
+            "_olake_id": {
+              "type": [
+                "null",
+                "string"
+              ],
+              "destination_column_name": "_olake_id",
+              "olake_column": true
+            },
+            "_olake_timestamp": {
+              "type": [
+                "null",
+                "timestamp_micro"
+              ],
+              "destination_column_name": "_olake_timestamp",
+              "olake_column": true
+            },
+            "_op_type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_op_type",
+              "olake_column": true
+            },
+            "product_id": {
+              "type": [
+                "integer_small"
+              ],
+              "destination_column_name": "product_id"
+            },
+            "quantity": {
+              "type": [
+                "integer_small"
+              ],
+              "destination_column_name": "quantity"
+            }
+          }
+        },
+        "supported_sync_modes": [
+          "incremental",
+          "cdc",
+          "strict_cdc",
+          "full_refresh"
+        ],
+        "source_defined_primary_key": [
+          "product_id"
+        ],
+        "available_cursor_fields": [
+          "product_id",
+          "quantity"
+        ],
+        "sync_mode": "cdc",
+        "destination_database": "olake_survival",
+        "destination_table": "products_on_hand",
+        "default_stream_properties": {
+          "normalization": true,
+          "append_mode": false
+        }
+      }
+    },
+    {
+      "stream": {
+        "name": "geom",
+        "namespace": "inventory",
+        "type_schema": {
+          "properties": {
+            "_cdc_lsn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_cdc_lsn",
+              "olake_column": true
+            },
+            "_cdc_timestamp": {
+              "type": [
+                "null",
+                "timestamp_micro"
+              ],
+              "destination_column_name": "_cdc_timestamp",
+              "olake_column": true
+            },
+            "_olake_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_olake_id",
+              "olake_column": true
+            },
+            "_olake_timestamp": {
+              "type": [
+                "timestamp_micro",
+                "null"
+              ],
+              "destination_column_name": "_olake_timestamp",
+              "olake_column": true
+            },
+            "_op_type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_op_type",
+              "olake_column": true
+            },
+            "g": {
+              "type": [
+                "string"
+              ],
+              "destination_column_name": "g"
+            },
+            "h": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "h"
+            },
+            "id": {
+              "type": [
+                "integer_small"
+              ],
+              "destination_column_name": "id"
+            }
+          }
+        },
+        "supported_sync_modes": [
+          "incremental",
+          "cdc",
+          "strict_cdc",
+          "full_refresh"
+        ],
+        "source_defined_primary_key": [
+          "id"
+        ],
+        "available_cursor_fields": [
+          "id",
+          "g",
+          "h"
+        ],
+        "sync_mode": "cdc",
+        "destination_database": "postgres_postgres:inventory",
+        "destination_table": "geom",
+        "default_stream_properties": {
+          "normalization": true,
+          "append_mode": false
+        }
+      }
+    },
+    {
+      "stream": {
+        "name": "products",
+        "namespace": "inventory",
+        "type_schema": {
+          "properties": {
+            "_cdc_lsn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_cdc_lsn",
+              "olake_column": true
+            },
+            "_cdc_timestamp": {
+              "type": [
+                "timestamp_micro",
+                "null"
+              ],
+              "destination_column_name": "_cdc_timestamp",
+              "olake_column": true
+            },
+            "_olake_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_olake_id",
+              "olake_column": true
+            },
+            "_olake_timestamp": {
+              "type": [
+                "timestamp_micro",
+                "null"
+              ],
+              "destination_column_name": "_olake_timestamp",
+              "olake_column": true
+            },
+            "_op_type": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "_op_type",
+              "olake_column": true
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "destination_column_name": "description"
+            },
+            "id": {
+              "type": [
+                "integer_small"
+              ],
+              "destination_column_name": "id"
+            },
+            "name": {
+              "type": [
+                "string"
+              ],
+              "destination_column_name": "name"
+            },
+            "weight": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "destination_column_name": "weight"
+            }
+          }
+        },
+        "supported_sync_modes": [
+          "full_refresh",
+          "incremental",
+          "cdc",
+          "strict_cdc"
+        ],
+        "source_defined_primary_key": [
+          "id"
+        ],
+        "available_cursor_fields": [
+          "weight",
+          "id",
+          "name",
+          "description"
+        ],
+        "sync_mode": "cdc",
+        "destination_database": "olake_survival",
+        "destination_table": "products",
+        "default_stream_properties": {
+          "normalization": true,
+          "append_mode": false
+        }
+      }
+    }
+  ]
+}

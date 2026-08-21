@@ -1,0 +1,280 @@
+2026-08-21T02:20:23Z clear-destination start
+ Container debezium-stream-postgres-meta-1  Running
+ Container debezium-stream-postgres-source-1  Running
+ Container debezium-stream-minio-1  Running
+ Container debezium-stream-lakekeeper-1  Running
+ Container debezium-stream-postgres-meta-1  Waiting
+ Container debezium-stream-minio-1  Waiting
+ Container debezium-stream-postgres-meta-1  Healthy
+ Container debezium-stream-lakekeeper-migrate-1  Starting
+ Container debezium-stream-minio-1  Healthy
+ Container debezium-stream-minio-init-1  Starting
+ Container debezium-stream-lakekeeper-migrate-1  Started
+ Container debezium-stream-minio-init-1  Started
+ Container debezium-stream-minio-init-1  Waiting
+ Container debezium-stream-lakekeeper-migrate-1  Waiting
+ Container debezium-stream-lakekeeper-migrate-1  Exited
+ Container debezium-stream-minio-init-1  Exited
+ Container debezium-stream-lakekeeper-1  Waiting
+ Container debezium-stream-lakekeeper-1  Healthy
+ Container debezium-stream-lakekeeper-bootstrap-1  Starting
+ Container debezium-stream-lakekeeper-bootstrap-1  Started
+ Container debezium-stream-lakekeeper-bootstrap-1  Waiting
+ Container debezium-stream-lakekeeper-bootstrap-1  Exited
+ Container debezium-stream-lakekeeper-init-warehouse-1  Starting
+ Container debezium-stream-lakekeeper-init-warehouse-1  Started
+[90m2026-08-21T02:20:27Z[0m [31mFATAL[0m /mnt/config/state-survival.json does not exist: stat /mnt/config/state-survival.json: no such file or directory
+
+
+== operator note: state-file collision found and fixed ==
+2026-08-21T02:24:29Z clear-destination FATAL'd above because /mnt/config/state-survival.json
+did not exist yet. Root cause: run-sync.sh only passes --state when
+`olake/${STATE}` already exists on the host (STATE_ARG guard); for the m3base and
+m3dead runs above, state-survival.json did not yet exist, so --state was omitted
+entirely and OLake fell back to its own hardcoded default path, which collided with
+the shared olake/state.json (source-arm's operational state file). git diff confirmed
+olake/state.json's lsn was overwritten from 1/12AA5438 (source arm) to 0/2A03BE28
+(survival arm). Restored via 'git checkout -- olake/state.json' immediately, verified
+clean with 'git diff --stat -- olake/state.json' (no output). postgres-source itself
+was never touched by this - only the state bookkeeping file was clobbered.
+Fix applied: seeded olake/state-survival.json with the real LSN OLake produced for
+postgres-survival during m3base (0/2A03BE28, captured verbatim from the git diff
+above before the revert), so the STATE_ARG guard now finds the file and clear-destination
+and all subsequent survival-arm runs target the correct file.
+
+2026-08-21T02:24:35Z clear-destination retry
+ Container debezium-stream-minio-1  Running
+ Container debezium-stream-postgres-source-1  Running
+ Container debezium-stream-postgres-meta-1  Running
+ Container debezium-stream-lakekeeper-1  Running
+ Container debezium-stream-postgres-meta-1  Waiting
+ Container debezium-stream-minio-1  Waiting
+ Container debezium-stream-minio-1  Healthy
+ Container debezium-stream-minio-init-1  Starting
+ Container debezium-stream-postgres-meta-1  Healthy
+ Container debezium-stream-lakekeeper-migrate-1  Starting
+ Container debezium-stream-minio-init-1  Started
+ Container debezium-stream-lakekeeper-migrate-1  Started
+ Container debezium-stream-lakekeeper-migrate-1  Waiting
+ Container debezium-stream-minio-init-1  Waiting
+ Container debezium-stream-lakekeeper-migrate-1  Exited
+ Container debezium-stream-minio-init-1  Exited
+ Container debezium-stream-lakekeeper-1  Waiting
+ Container debezium-stream-lakekeeper-1  Healthy
+ Container debezium-stream-lakekeeper-bootstrap-1  Starting
+ Container debezium-stream-lakekeeper-bootstrap-1  Started
+ Container debezium-stream-lakekeeper-bootstrap-1  Waiting
+ Container debezium-stream-lakekeeper-bootstrap-1  Exited
+ Container debezium-stream-lakekeeper-init-warehouse-1  Starting
+ Container debezium-stream-lakekeeper-init-warehouse-1  Started
+[90m2026-08-21T02:24:39Z[0m [36mDEBUG[0m Skipping stream inventory.spatial_ref_sys; not in selected streams.
+[90m2026-08-21T02:24:39Z[0m [36mDEBUG[0m Skipping stream inventory.geom; not in selected streams.
+[90m2026-08-21T02:24:39Z[0m [32mINFO[0m Valid selected streams are inventory.customers, inventory.orders, inventory.products_on_hand, inventory.products
+[90m2026-08-21T02:24:39Z[0m [32mINFO[0m State for selected streams cleared successfully.
+[90m2026-08-21T02:24:40Z[0m [32mINFO[0m Iceberg JAR file found in base directory: /home/olake-iceberg-java-writer.jar
+[90m2026-08-21T02:24:40Z[0m [32mINFO[0m Iceberg[50051] 02:24:40.907 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Logs will be output to console only
+[90m2026-08-21T02:24:40Z[0m [32mINFO[0m Iceberg[50051] 02:24:40.988 [main] WARN  org.apache.iceberg.rest.auth.AuthManagers - The property rest.sigv4-enabled is deprecated and will be removed in a future release. Please use the property rest.auth.type=sigv4 instead.
+[90m2026-08-21T02:24:40Z[0m [32mINFO[0m Iceberg[50051] 02:24:40.989 [main] INFO  org.apache.iceberg.rest.auth.AuthManagers - Loading AuthManager implementation: org.apache.iceberg.rest.auth.NoopAuthManager
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.227 [main] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.290 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Legacy writer enabled - registered OlakeRowsIngester service
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.394 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Server started on port 50051 with max message size: 2047MB
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Started shared Iceberg JVM on port 50051
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Starting Clear Iceberg destination for 4 selected tables
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Dropping Iceberg table: olake_survival.customers
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.487 [grpc-default-executor-0] WARN  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092461989345] Dropping table olake_survival.customers
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.536 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092461989345] Table customers dropped
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.536 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092461989345] Total time taken: 50 ms
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Dropping Iceberg table: olake_survival.orders
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.542 [grpc-default-executor-0] WARN  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092518113679] Dropping table olake_survival.orders
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.567 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092518113679] Table orders dropped
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.567 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092518113679] Total time taken: 25 ms
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Dropping Iceberg table: olake_survival.products_on_hand
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.569 [grpc-default-executor-0] WARN  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092544930637] Dropping table olake_survival.products_on_hand
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.604 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092544930637] Table products_on_hand dropped
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.604 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092544930637] Total time taken: 35 ms
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Dropping Iceberg table: olake_survival.products
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.606 [grpc-default-executor-0] WARN  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092581981470] Dropping table olake_survival.products
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.634 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092581981470] Table products dropped
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Iceberg[50051] 02:24:41.634 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1491092581981470] Total time taken: 28 ms
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Successfully cleared Iceberg destination for selected streams
+[90m2026-08-21T02:24:41Z[0m [32mINFO[0m Shutting down shared Iceberg JVM on port 50051
+[90m2026-08-21T02:24:42Z[0m [32mINFO[0m Successfully cleared destination data for selected streams.
+[90m2026-08-21T02:24:42Z[0m [32mINFO[0m New saved state: {"type":"STREAM","version":7,"global":{"state":{"lsn":"0/2A03BE28"},"streams":[]}}
+ pg_drop_replication_slot 
+--------------------------
+ 
+(1 row)
+
+2026-08-21T02:24:57Z resnapshot start
+DO
+DROP PUBLICATION
+CREATE PUBLICATION
+  pubname  | puballtables 
+-----------+--------------
+ olake_pub | f
+(1 row)
+
+ schemaname |    tablename     
+------------+------------------
+ inventory  | customers
+ inventory  | orders
+ inventory  | products
+ inventory  | products_on_hand
+(4 rows)
+
+ slot_name  |  plugin  | slot_type | active | wal_status | invalidation_reason | restart_lsn | confirmed_flush_lsn | catalog_xmin_age 
+------------+----------+-----------+--------+------------+---------------------+-------------+---------------------+------------------
+ olake_slot | pgoutput | logical   | f      | reserved   |                     | 0/2A05BC08  | 0/2A05BC40          |                2
+(1 row)
+
+2026-08-21T02:27:08Z resnapshot end, sync rc=1
+
+== m3resnap exit code and shutdown-path detail (from sync-m3resnap-1.log) ==
+[90m2026-08-21T02:25:39Z[0m [32mINFO[0m Shutting down shared Iceberg JVM on port 50051
+[90m2026-08-21T02:25:40Z[0m [31mFATAL[0m error occurred while reading records: error occurred while waiting for connections: failed to close writer: failed to close writer: context canceled
+failed to close writer: failed to close writer: context canceled
+failed to close writer: failed to close writer: context canceled
+failed to close writer: failed to close writer: context canceled: prev error: failed with non retryable error: invalid global state: failed with non retryable error: lsn mismatch, please proceed with clear destination. lsn saved in state [0/2A03BE28] current lsn [0/2A05BC40]: post cdc error: context canceled
+
+
+Note: the resnapshot itself also exited non-zero (rc=1), but for a reason
+unrelated to the dead slot: all four tables' initial backfill completed and
+committed (snapshots visible above/in m3-during-resnapshot.txt) before the FATAL
+fired during shutdown ('failed to close writer: context canceled'), a writer-close
+race distinct from the step-4 slot-access error. Data landed correctly regardless;
+confirmed by the stable, duplicate-free row counts across all three probes below.
+
+== CORRECTION to earlier note: the FATAL above is NOT an unrelated writer race ==
+Full untruncated tail (sync-m3resnap-1.log lines 199-202):
+[90m2026-08-21T02:25:40Z[0m [31mFATAL[0m error occurred while reading records: error occurred while waiting for connections: failed to close writer: failed to close writer: context canceled
+failed to close writer: failed to close writer: context canceled
+failed to close writer: failed to close writer: context canceled
+failed to close writer: failed to close writer: context canceled: prev error: failed with non retryable error: invalid global state: failed with non retryable error: lsn mismatch, please proceed with clear destination. lsn saved in state [0/2A03BE28] current lsn [0/2A05BC40]: post cdc error: context canceled
+
+The innermost, root error is exactly the text predicted from source-reading:
+  lsn mismatch, please proceed with clear destination. lsn saved in state [0/2A03BE28] current lsn [0/2A05BC40]
+This fired because clear-destination clears only per-stream chunk state, NOT the
+global.state.lsn watermark (verified: clear-destination's own 'New saved state' log
+line kept lsn=0/2A03BE28 unchanged). Dropping+recreating olake_slot (required because
+it was lost) always produces a new, unrelated LSN baseline, so ANY previously-recorded
+global lsn will mismatch the recreated slot's current lsn - clear-destination does not
+neutralize this by itself. The four tables' initial backfill DID complete and commit
+before this fatal fired (during the post-backfill CDC-catchup/finalization step), so
+the lake data is intact, but the sync process itself did not reach a clean exit,
+and state-survival.json's global lsn was never advanced (still 0/2A03BE28 on disk).
+Testing next: whether OLake's own advice ('please proceed with clear destination')
+actually resolves this on a second attempt, or needs a further manual state reset.
+2026-08-21T02:30:56Z second clear-destination attempt (per OLake's own advice)
+ Container debezium-stream-postgres-source-1  Running
+ Container debezium-stream-postgres-meta-1  Running
+ Container debezium-stream-minio-1  Running
+ Container debezium-stream-lakekeeper-1  Running
+ Container debezium-stream-minio-1  Waiting
+ Container debezium-stream-postgres-meta-1  Waiting
+ Container debezium-stream-postgres-meta-1  Healthy
+ Container debezium-stream-minio-1  Healthy
+ Container debezium-stream-lakekeeper-migrate-1  Starting
+ Container debezium-stream-minio-init-1  Starting
+ Container debezium-stream-lakekeeper-migrate-1  Started
+ Container debezium-stream-minio-init-1  Started
+ Container debezium-stream-lakekeeper-migrate-1  Waiting
+ Container debezium-stream-minio-init-1  Waiting
+ Container debezium-stream-lakekeeper-migrate-1  Exited
+ Container debezium-stream-minio-init-1  Exited
+ Container debezium-stream-lakekeeper-1  Waiting
+ Container debezium-stream-lakekeeper-1  Healthy
+ Container debezium-stream-lakekeeper-bootstrap-1  Starting
+ Container debezium-stream-lakekeeper-bootstrap-1  Started
+ Container debezium-stream-lakekeeper-bootstrap-1  Waiting
+ Container debezium-stream-lakekeeper-bootstrap-1  Exited
+ Container debezium-stream-lakekeeper-init-warehouse-1  Starting
+ Container debezium-stream-lakekeeper-init-warehouse-1  Started
+[90m2026-08-21T02:31:04Z[0m [36mDEBUG[0m Skipping stream inventory.spatial_ref_sys; not in selected streams.
+[90m2026-08-21T02:31:04Z[0m [36mDEBUG[0m Skipping stream inventory.geom; not in selected streams.
+[90m2026-08-21T02:31:04Z[0m [32mINFO[0m Valid selected streams are inventory.customers, inventory.orders, inventory.products_on_hand, inventory.products
+[90m2026-08-21T02:31:04Z[0m [32mINFO[0m State for selected streams cleared successfully.
+[90m2026-08-21T02:31:04Z[0m [32mINFO[0m Iceberg JAR file found in base directory: /home/olake-iceberg-java-writer.jar
+[90m2026-08-21T02:31:05Z[0m [32mINFO[0m Iceberg[50051] 02:31:05.439 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Logs will be output to console only
+[90m2026-08-21T02:31:05Z[0m [32mINFO[0m Iceberg[50051] 02:31:05.631 [main] WARN  org.apache.iceberg.rest.auth.AuthManagers - The property rest.sigv4-enabled is deprecated and will be removed in a future release. Please use the property rest.auth.type=sigv4 instead.
+[90m2026-08-21T02:31:05Z[0m [32mINFO[0m Iceberg[50051] 02:31:05.632 [main] INFO  org.apache.iceberg.rest.auth.AuthManagers - Loading AuthManager implementation: org.apache.iceberg.rest.auth.NoopAuthManager
+[90m2026-08-21T02:31:05Z[0m [32mINFO[0m Iceberg[50051] 02:31:05.889 [main] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:31:05Z[0m [32mINFO[0m Iceberg[50051] 02:31:05.977 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Legacy writer enabled - registered OlakeRowsIngester service
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.229 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Server started on port 50051 with max message size: 2047MB
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Started shared Iceberg JVM on port 50051
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Starting Clear Iceberg destination for 4 selected tables
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Dropping Iceberg table: olake_survival.customers
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.369 [grpc-default-executor-0] WARN  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477331491730] Dropping table olake_survival.customers
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.446 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477331491730] Table customers dropped
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.446 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477331491730] Total time taken: 78 ms
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Dropping Iceberg table: olake_survival.orders
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.456 [grpc-default-executor-0] WARN  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477418833772] Dropping table olake_survival.orders
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.481 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477418833772] Table orders dropped
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.481 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477418833772] Total time taken: 25 ms
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Dropping Iceberg table: olake_survival.products_on_hand
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.487 [grpc-default-executor-0] WARN  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477449975314] Dropping table olake_survival.products_on_hand
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.524 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477449975314] Table products_on_hand dropped
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.525 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477449975314] Total time taken: 38 ms
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Dropping Iceberg table: olake_survival.products
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.530 [grpc-default-executor-0] WARN  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477492616397] Dropping table olake_survival.products
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.558 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477492616397] Table products dropped
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Iceberg[50051] 02:31:06.558 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-22-1491477492616397] Total time taken: 28 ms
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Successfully cleared Iceberg destination for selected streams
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Shutting down shared Iceberg JVM on port 50051
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m Successfully cleared destination data for selected streams.
+[90m2026-08-21T02:31:06Z[0m [32mINFO[0m New saved state: {"type":"STREAM","version":7,"global":{"state":{"lsn":"0/2A03BE28"},"streams":[]}}
+2026-08-21T02:31:20Z second sync attempt after second clear-destination
+exit: 1
+2026-08-21T02:31:56Z testing manual state reset: global.state.lsn set to empty string
+exit: 1
+2026-08-21T02:32:34Z testing manual state reset: state-survival.json = {} (no global key at all)
+exit: 0
+customers snapshots 1
+    4983732275623214756 02:31:26 Operation.APPEND
+products snapshots 1
+    1188864033650249235 02:31:26 Operation.APPEND
+products_on_hand snapshots 1
+    1037310745143120701 02:31:26 Operation.APPEND
+orders snapshots 1
+    1066416378878746131 02:31:26 Operation.APPEND
+current snapshot ids: [4983732275623214756]
+time travel to pre-clear snapshot failed as expected: ValueError Snapshot not found: 5015890465829237309
+docker compose run --rm olake-verify python olake_state.py --db olake_survival \
+	  --state /mnt/config/state-survival.json --raw
+state.json      /mnt/config/state-survival.json
+  lsn           0/2A09F3F8
+  bytes         511
+
+table                 2pc bytes  snapshots  lsns in olake_2pc
+customers                   110          1  []
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":true}
+products                    109          1  []
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":true}
+products_on_hand            117          1  []
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":true}
+orders                      107          1  []
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":true}
+
+agree           False
+missing         olake_survival.customers, olake_survival.products, olake_survival.products_on_hand, olake_survival.orders
+
+make: *** [olake-state] Error 1
+
+== closing check: one more sync once there was real CDC throughput ==
+2026-08-21T02:36:56Z ran m3final (97 records read this time, vs 0 for m3resnap4)
+docker compose run --rm olake-verify python olake_state.py --db olake_survival \
+	  --state /mnt/config/state-survival.json --raw
+state.json      /mnt/config/state-survival.json
+  lsn           0/2A0BC4D0
+  bytes         511
+
+table                 2pc bytes  snapshots  lsns in olake_2pc
+customers                   154          2  ['0/2A0BC4D0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"0/2A0BC4D0\"}"}
+products                    153          2  ['0/2A0BC4D0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"0/2A0BC4D0\"}"}
+products_on_hand            161          2  ['0/2A0BC4D0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"0/2A0BC4D0\"}"}
+orders                      151          2  ['0/2A0BC4D0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"0/2A0BC4D0\"}"}
+
+agree           True

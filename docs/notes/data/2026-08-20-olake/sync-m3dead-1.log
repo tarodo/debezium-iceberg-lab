@@ -1,0 +1,60 @@
+ Container debezium-stream-postgres-source-1  Running
+ Container debezium-stream-minio-1  Running
+ Container debezium-stream-postgres-meta-1  Running
+ Container debezium-stream-lakekeeper-1  Running
+ Container debezium-stream-minio-1  Waiting
+ Container debezium-stream-postgres-meta-1  Waiting
+ Container debezium-stream-minio-1  Healthy
+ Container debezium-stream-minio-init-1  Starting
+ Container debezium-stream-postgres-meta-1  Healthy
+ Container debezium-stream-lakekeeper-migrate-1  Starting
+ Container debezium-stream-lakekeeper-migrate-1  Started
+ Container debezium-stream-minio-init-1  Started
+ Container debezium-stream-minio-init-1  Waiting
+ Container debezium-stream-lakekeeper-migrate-1  Waiting
+ Container debezium-stream-lakekeeper-migrate-1  Exited
+ Container debezium-stream-minio-init-1  Exited
+ Container debezium-stream-lakekeeper-1  Waiting
+ Container debezium-stream-lakekeeper-1  Healthy
+ Container debezium-stream-lakekeeper-bootstrap-1  Starting
+ Container debezium-stream-lakekeeper-bootstrap-1  Started
+ Container debezium-stream-lakekeeper-bootstrap-1  Waiting
+ Container debezium-stream-lakekeeper-bootstrap-1  Exited
+ Container debezium-stream-lakekeeper-init-warehouse-1  Starting
+ Container debezium-stream-lakekeeper-init-warehouse-1  Started
+[90m2026-08-21T02:19:01Z[0m [32mINFO[0m Ruuning OLake sync with version v0.9.3
+[90m2026-08-21T02:19:01Z[0m [32mINFO[0m Running sync with state: {"type":"STREAM","version":7}
+[90m2026-08-21T02:19:01Z[0m [32mINFO[0m Found CDC Configuration
+[90m2026-08-21T02:19:01Z[0m [32mINFO[0m CDC initial wait time set to: 120
+[90m2026-08-21T02:19:01Z[0m [36mDEBUG[0m replication slot[olake_slot] with pluginType[pgoutput] found
+[90m2026-08-21T02:19:01Z[0m [32mINFO[0m Starting discover for Postgres database postgres
+[90m2026-08-21T02:19:01Z[0m [32mINFO[0m Schema filter applied, discovering only schemas: [inventory]
+[90m2026-08-21T02:19:01Z[0m [36mDEBUG[0m Skipping stream inventory.spatial_ref_sys; not in selected streams.
+[90m2026-08-21T02:19:01Z[0m [36mDEBUG[0m Skipping stream inventory.geom; not in selected streams.
+[90m2026-08-21T02:19:01Z[0m [32mINFO[0m Valid selected streams are inventory.customers, inventory.orders, inventory.products_on_hand, inventory.products
+[90m2026-08-21T02:19:01Z[0m [32mINFO[0m Iceberg JAR file found in base directory: /home/olake-iceberg-java-writer.jar
+[90m2026-08-21T02:19:02Z[0m [32mINFO[0m Iceberg[50051] 02:19:02.207 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Logs will be output to console only
+[90m2026-08-21T02:19:02Z[0m [32mINFO[0m Iceberg[50051] 02:19:02.316 [main] WARN  org.apache.iceberg.rest.auth.AuthManagers - The property rest.sigv4-enabled is deprecated and will be removed in a future release. Please use the property rest.auth.type=sigv4 instead.
+[90m2026-08-21T02:19:02Z[0m [32mINFO[0m Iceberg[50051] 02:19:02.317 [main] INFO  org.apache.iceberg.rest.auth.AuthManagers - Loading AuthManager implementation: org.apache.iceberg.rest.auth.NoopAuthManager
+[90m2026-08-21T02:19:02Z[0m [32mINFO[0m Iceberg[50051] 02:19:02.699 [main] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:19:02Z[0m [32mINFO[0m Iceberg[50051] 02:19:02.765 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Legacy writer enabled - registered OlakeRowsIngester service
+[90m2026-08-21T02:19:02Z[0m [32mINFO[0m Iceberg[50051] 02:19:02.868 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Server started on port 50051 with max message size: 2047MB
+[90m2026-08-21T02:19:02Z[0m [32mINFO[0m Started shared Iceberg JVM on port 50051
+[90m2026-08-21T02:19:03Z[0m [32mINFO[0m Iceberg[50051] 02:19:03.035 [grpc-default-executor-0] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:19:03Z[0m [32mINFO[0m Iceberg[50051] 02:19:03.067 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1490753955546774] Total time taken: 86 ms
+[90m2026-08-21T02:19:03Z[0m [32mINFO[0m Thread[shared]: table created or loaded test olake: table {
+  1: _op_type: optional string
+  2: _olake_id: required string (id)
+  3: data: optional string
+  4: _cdc_timestamp: optional timestamptz
+  5: _olake_timestamp: optional timestamptz
+}
+[90m2026-08-21T02:19:03Z[0m [32mINFO[0m Iceberg[50051] 02:19:03.083 [grpc-default-executor-0] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.aws.s3.S3FileIO
+[90m2026-08-21T02:19:06Z[0m [32mINFO[0m Iceberg[50051] 02:19:06.551 [grpc-default-executor-0] WARN  org.apache.hadoop.util.NativeCodeLoader - Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+[90m2026-08-21T02:19:06Z[0m [32mINFO[0m Iceberg[50051] 02:19:06.964 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully wrote 1 events for thread: shared
+[90m2026-08-21T02:19:06Z[0m [32mINFO[0m Iceberg[50051] 02:19:06.974 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1490754051584191] Total time taken: 3897 ms
+[90m2026-08-21T02:19:06Z[0m [36mDEBUG[0m Thread[shared]: record inserted successfully: successfully pushed records: 1
+[90m2026-08-21T02:19:07Z[0m [32mINFO[0m Sync completed, wait 5 seconds cleanup in progress...
+[90m2026-08-21T02:19:12Z[0m [32mINFO[0m Shutting down shared Iceberg JVM on port 50051
+[90m2026-08-21T02:19:12Z[0m [31mFATAL[0m error occurred while reading records: failed to run change stream: failed in pre cdc run for driver[postgres]: failed to advance replication slot: ERROR: can no longer access replication slot "olake_slot" (SQLSTATE 55000)
+

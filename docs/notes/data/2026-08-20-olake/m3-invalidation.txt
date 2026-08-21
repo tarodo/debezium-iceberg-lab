@@ -1,0 +1,81 @@
+2026-08-21T02:18:12Z driving the slot to lost, max_slot_wal_keep_size=64MB
+ olake_slot | reserved   |                     |      67108616
+ olake_slot | reserved   |                     |      50331400
+ olake_slot | reserved   |                     |      33554184
+ olake_slot | reserved   |                     |      16776968
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+ olake_slot | lost       | wal_removed         |              
+postgres-survival-1  | 2026-08-21 02:18:31.071 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:31.080 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.010 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/17000080, redo lsn=0/17000028
+postgres-survival-1  | 2026-08-21 02:18:31.604 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:31.618 UTC [73] LOG:  checkpoint complete: wrote 4 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.002 s, sync=0.002 s, total=0.014 s; sync files=5, longest=0.001 s, average=0.001 s; distance=16384 kB, estimate=16384 kB; lsn=0/18000080, redo lsn=0/18000028
+postgres-survival-1  | 2026-08-21 02:18:32.182 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:32.185 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.004 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/19000080, redo lsn=0/19000028
+postgres-survival-1  | 2026-08-21 02:18:32.501 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:32.507 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.007 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/1A000080, redo lsn=0/1A000028
+postgres-survival-1  | 2026-08-21 02:18:32.806 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:32.809 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.004 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/1B000080, redo lsn=0/1B000028
+postgres-survival-1  | 2026-08-21 02:18:33.103 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:33.107 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.004 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/1C000080, redo lsn=0/1C000028
+postgres-survival-1  | 2026-08-21 02:18:33.382 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:33.390 UTC [73] LOG:  checkpoint complete: wrote 6 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.002 s, sync=0.001 s, total=0.008 s; sync files=7, longest=0.001 s, average=0.001 s; distance=16384 kB, estimate=16384 kB; lsn=0/1D0011B0, redo lsn=0/1D000028
+postgres-survival-1  | 2026-08-21 02:18:33.640 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:33.644 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.004 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/1E000080, redo lsn=0/1E000028
+postgres-survival-1  | 2026-08-21 02:18:33.890 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:33.894 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.004 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/1F000080, redo lsn=0/1F000028
+postgres-survival-1  | 2026-08-21 02:18:34.157 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:34.159 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.003 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/20000080, redo lsn=0/20000028
+postgres-survival-1  | 2026-08-21 02:18:34.412 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:34.415 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.003 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/21000080, redo lsn=0/21000028
+postgres-survival-1  | 2026-08-21 02:18:34.668 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:34.675 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.008 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/22000080, redo lsn=0/22000028
+postgres-survival-1  | 2026-08-21 02:18:34.951 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:34.959 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.009 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16384 kB; lsn=0/23000080, redo lsn=0/23000028
+postgres-survival-1  | 2026-08-21 02:18:35.409 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:35.432 UTC [73] LOG:  checkpoint complete: wrote 2 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.004 s, sync=0.003 s, total=0.024 s; sync files=3, longest=0.003 s, average=0.001 s; distance=16386 kB, estimate=16386 kB; lsn=0/240010D0, redo lsn=0/24000960
+postgres-survival-1  | 2026-08-21 02:18:35.779 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:35.788 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.010 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16381 kB, estimate=16385 kB; lsn=0/25000080, redo lsn=0/25000028
+postgres-survival-1  | 2026-08-21 02:18:36.096 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:36.104 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.008 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16385 kB; lsn=0/26000080, redo lsn=0/26000028
+postgres-survival-1  | 2026-08-21 02:18:36.408 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:36.411 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.004 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16385 kB; lsn=0/27000080, redo lsn=0/27000028
+postgres-survival-1  | 2026-08-21 02:18:36.675 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:36.679 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.004 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16385 kB; lsn=0/28000080, redo lsn=0/28000028
+postgres-survival-1  | 2026-08-21 02:18:36.949 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:36.953 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.004 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16385 kB; lsn=0/29000080, redo lsn=0/29000028
+postgres-survival-1  | 2026-08-21 02:18:37.233 UTC [73] LOG:  checkpoint starting: immediate force wait
+postgres-survival-1  | 2026-08-21 02:18:37.236 UTC [73] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.004 s; sync files=0, longest=0.000 s, average=0.000 s; distance=16384 kB, estimate=16385 kB; lsn=0/2A000080, redo lsn=0/2A000028

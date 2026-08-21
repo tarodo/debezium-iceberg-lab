@@ -1,0 +1,226 @@
+ Container debezium-stream-postgres-source-1  Running
+ Container debezium-stream-postgres-meta-1  Running
+ Container debezium-stream-minio-1  Running
+ Container debezium-stream-lakekeeper-1  Running
+ Container debezium-stream-postgres-meta-1  Waiting
+ Container debezium-stream-minio-1  Waiting
+ Container debezium-stream-postgres-meta-1  Healthy
+ Container debezium-stream-minio-1  Healthy
+ Container debezium-stream-lakekeeper-migrate-1  Starting
+ Container debezium-stream-minio-init-1  Starting
+ Container debezium-stream-lakekeeper-migrate-1  Started
+ Container debezium-stream-minio-init-1  Started
+ Container debezium-stream-minio-init-1  Waiting
+ Container debezium-stream-lakekeeper-migrate-1  Waiting
+ Container debezium-stream-minio-init-1  Exited
+ Container debezium-stream-lakekeeper-migrate-1  Exited
+ Container debezium-stream-lakekeeper-1  Waiting
+ Container debezium-stream-lakekeeper-1  Healthy
+ Container debezium-stream-lakekeeper-bootstrap-1  Starting
+ Container debezium-stream-lakekeeper-bootstrap-1  Started
+ Container debezium-stream-lakekeeper-bootstrap-1  Waiting
+ Container debezium-stream-lakekeeper-bootstrap-1  Exited
+ Container debezium-stream-lakekeeper-init-warehouse-1  Starting
+ Container debezium-stream-lakekeeper-init-warehouse-1  Started
+[90m2026-08-21T02:17:38Z[0m [32mINFO[0m Ruuning OLake sync with version v0.9.3
+[90m2026-08-21T02:17:38Z[0m [32mINFO[0m Running sync with state: {"type":"STREAM","version":7}
+[90m2026-08-21T02:17:38Z[0m [32mINFO[0m Found CDC Configuration
+[90m2026-08-21T02:17:38Z[0m [32mINFO[0m CDC initial wait time set to: 120
+[90m2026-08-21T02:17:38Z[0m [36mDEBUG[0m replication slot[olake_slot] with pluginType[pgoutput] found
+[90m2026-08-21T02:17:38Z[0m [32mINFO[0m Starting discover for Postgres database postgres
+[90m2026-08-21T02:17:38Z[0m [32mINFO[0m Schema filter applied, discovering only schemas: [inventory]
+[90m2026-08-21T02:17:38Z[0m [36mDEBUG[0m Skipping stream inventory.spatial_ref_sys; not in selected streams.
+[90m2026-08-21T02:17:38Z[0m [36mDEBUG[0m Skipping stream inventory.geom; not in selected streams.
+[90m2026-08-21T02:17:38Z[0m [32mINFO[0m Valid selected streams are inventory.customers, inventory.orders, inventory.products_on_hand, inventory.products
+[90m2026-08-21T02:17:39Z[0m [32mINFO[0m Iceberg JAR file found in base directory: /home/olake-iceberg-java-writer.jar
+[90m2026-08-21T02:17:40Z[0m [32mINFO[0m Iceberg[50051] 02:17:40.379 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Logs will be output to console only
+[90m2026-08-21T02:17:40Z[0m [32mINFO[0m Iceberg[50051] 02:17:40.574 [main] WARN  org.apache.iceberg.rest.auth.AuthManagers - The property rest.sigv4-enabled is deprecated and will be removed in a future release. Please use the property rest.auth.type=sigv4 instead.
+[90m2026-08-21T02:17:40Z[0m [32mINFO[0m Iceberg[50051] 02:17:40.575 [main] INFO  org.apache.iceberg.rest.auth.AuthManagers - Loading AuthManager implementation: org.apache.iceberg.rest.auth.NoopAuthManager
+[90m2026-08-21T02:17:41Z[0m [32mINFO[0m Iceberg[50051] 02:17:41.207 [main] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:17:41Z[0m [32mINFO[0m Iceberg[50051] 02:17:41.299 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Legacy writer enabled - registered OlakeRowsIngester service
+[90m2026-08-21T02:17:41Z[0m [32mINFO[0m Iceberg[50051] 02:17:41.415 [main] INFO  io.debezium.server.iceberg.OlakeRpcServer - Server started on port 50051 with max message size: 2047MB
+[90m2026-08-21T02:17:41Z[0m [32mINFO[0m Started shared Iceberg JVM on port 50051
+[90m2026-08-21T02:17:41Z[0m [32mINFO[0m Iceberg[50051] 02:17:41.655 [grpc-default-executor-0] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:17:41Z[0m [32mINFO[0m Iceberg[50051] 02:17:41.711 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1490672596693987] Total time taken: 146 ms
+[90m2026-08-21T02:17:41Z[0m [32mINFO[0m Thread[shared]: table created or loaded test olake: table {
+  1: _op_type: optional string
+  2: _olake_id: required string (id)
+  3: data: optional string
+  4: _cdc_timestamp: optional timestamptz
+  5: _olake_timestamp: optional timestamptz
+}
+[90m2026-08-21T02:17:41Z[0m [32mINFO[0m Iceberg[50051] 02:17:41.729 [grpc-default-executor-0] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.aws.s3.S3FileIO
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] 02:17:42.476 [grpc-default-executor-0] WARN  org.apache.hadoop.util.NativeCodeLoader - Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] 02:17:42.823 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully wrote 1 events for thread: shared
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] 02:17:42.826 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1490672751401570] Total time taken: 1106 ms
+[90m2026-08-21T02:17:42Z[0m [36mDEBUG[0m Thread[shared]: record inserted successfully: successfully pushed records: 1
+[90m2026-08-21T02:17:42Z[0m [36mDEBUG[0m advanced LSN to 0/2ADA7E0
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Starting backfill for stream[customers] with 1 chunks
+[90m2026-08-21T02:17:42Z[0m [36mDEBUG[0m Thread[inventory.customers_min['(0,0)']-max['(4294967295,0)']]: setting up iceberg writer for table[olake_survival.customers]
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Starting backfill for stream[orders] with 1 chunks
+[90m2026-08-21T02:17:42Z[0m [36mDEBUG[0m Thread[inventory.orders_min['(0,0)']-max['(4294967295,0)']]: setting up iceberg writer for table[olake_survival.orders]
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Starting backfill for stream[products_on_hand] with 1 chunks
+[90m2026-08-21T02:17:42Z[0m [36mDEBUG[0m Thread[inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']]: setting up iceberg writer for table[olake_survival.products_on_hand]
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Starting backfill for stream[products] with 1 chunks
+[90m2026-08-21T02:17:42Z[0m [36mDEBUG[0m Thread[inventory.products_min['(0,0)']-max['(4294967295,0)']]: setting up iceberg writer for table[olake_survival.products]
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] 02:17:42.942 [grpc-default-executor-1] WARN  io.debezium.server.iceberg.IcebergUtil - Creating table:'olake_survival.orders'
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] schema:table {
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   1: _olake_id: required string (id)
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   2: _op_type: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   3: product_id: optional int
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   4: quantity: optional int
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   5: _olake_timestamp: optional timestamptz
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   6: _cdc_lsn: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   7: id: optional int
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   8: order_date: optional timestamptz
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   9: purchaser: optional int
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   10: _cdc_timestamp: optional timestamptz
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] }
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] rowIdentifier:[_olake_id]
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] 02:17:42.945 [grpc-default-executor-0] WARN  io.debezium.server.iceberg.IcebergUtil - Creating table:'olake_survival.customers'
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] schema:table {
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   1: _olake_timestamp: optional timestamptz
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   2: first_name: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   3: _op_type: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   4: _cdc_timestamp: optional timestamptz
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   5: email: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   6: id: optional int
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   7: _cdc_lsn: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   8: last_name: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   9: _olake_id: required string (id)
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] }
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] rowIdentifier:[_olake_id]
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] 02:17:42.947 [grpc-default-executor-2] WARN  io.debezium.server.iceberg.IcebergUtil - Creating table:'olake_survival.products'
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] schema:table {
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   1: _olake_timestamp: optional timestamptz
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   2: _cdc_timestamp: optional timestamptz
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   3: _olake_id: required string (id)
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   4: name: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   5: id: optional int
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   6: weight: optional double
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   7: description: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   8: _cdc_lsn: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   9: _op_type: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] }
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] rowIdentifier:[_olake_id]
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] 02:17:42.992 [grpc-default-executor-3] WARN  io.debezium.server.iceberg.IcebergUtil - Creating table:'olake_survival.products_on_hand'
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] schema:table {
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   1: quantity: optional int
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   2: _olake_timestamp: optional timestamptz
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   3: _cdc_lsn: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   4: product_id: optional int
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   5: _cdc_timestamp: optional timestamptz
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   6: _olake_id: required string (id)
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051]   7: _op_type: optional string
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] }
+[90m2026-08-21T02:17:42Z[0m [32mINFO[0m Iceberg[50051] rowIdentifier:[_olake_id]
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.023 [grpc-default-executor-0] INFO  org.apache.iceberg.rest.RESTSessionCatalog - Table properties set at catalog level through catalog properties: {}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.024 [grpc-default-executor-1] INFO  org.apache.iceberg.rest.RESTSessionCatalog - Table properties set at catalog level through catalog properties: {}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.026 [grpc-default-executor-3] INFO  org.apache.iceberg.rest.RESTSessionCatalog - Table properties set at catalog level through catalog properties: {}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.027 [grpc-default-executor-1] INFO  org.apache.iceberg.rest.RESTSessionCatalog - Table properties enforced at catalog level through catalog properties: {}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.027 [grpc-default-executor-0] INFO  org.apache.iceberg.rest.RESTSessionCatalog - Table properties enforced at catalog level through catalog properties: {}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.027 [grpc-default-executor-3] INFO  org.apache.iceberg.rest.RESTSessionCatalog - Table properties enforced at catalog level through catalog properties: {}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.036 [grpc-default-executor-2] WARN  io.debezium.server.iceberg.IcebergUtil - Created namespace:'olake_survival'
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.036 [grpc-default-executor-2] INFO  org.apache.iceberg.rest.RESTSessionCatalog - Table properties set at catalog level through catalog properties: {}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.037 [grpc-default-executor-2] INFO  org.apache.iceberg.rest.RESTSessionCatalog - Table properties enforced at catalog level through catalog properties: {}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.087 [grpc-default-executor-0] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.087 [grpc-default-executor-2] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.089 [grpc-default-executor-3] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.094 [grpc-default-executor-1] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.114 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1490673916331738] Total time taken: 228 ms
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.114 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490673928722404] Total time taken: 217 ms
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Thread[inventory.products_min['(0,0)']-max['(4294967295,0)']]: created writer for chunk min['(0,0)'] and max['(4294967295,0)'] of stream inventory.products
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Thread[inventory.customers_min['(0,0)']-max['(4294967295,0)']]: created writer for chunk min['(0,0)'] and max['(4294967295,0)'] of stream inventory.customers
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Starting backfill from '(0,0)' to '(4294967295,0)' with filter: , args: []
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.123 [grpc-default-executor-1] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-29-1490673919015988] Total time taken: 236 ms
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.123 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-31-1490673929040821] Total time taken: 226 ms
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Starting backfill from '(0,0)' to '(4294967295,0)' with filter: , args: []
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Thread[inventory.orders_min['(0,0)']-max['(4294967295,0)']]: created writer for chunk min['(0,0)'] and max['(4294967295,0)'] of stream inventory.orders
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Thread[inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']]: created writer for chunk min['(0,0)'] and max['(4294967295,0)'] of stream inventory.products_on_hand
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Starting backfill from '(0,0)' to '(4294967295,0)' with filter: , args: []
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Starting backfill from '(0,0)' to '(4294967295,0)' with filter: , args: []
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.144 [grpc-default-executor-2] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.aws.s3.S3FileIO
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.144 [grpc-default-executor-3] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.aws.s3.S3FileIO
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.144 [grpc-default-executor-1] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.aws.s3.S3FileIO
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.150 [grpc-default-executor-0] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.aws.s3.S3FileIO
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.197 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully wrote 9 events for thread: inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.197 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully wrote 5 events for thread: inventory.orders_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.197 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1490674180201779] Total time taken: 48 ms
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.197 [grpc-default-executor-1] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully wrote 6 events for thread: inventory.customers_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.197 [grpc-default-executor-1] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-29-1490674162292988] Total time taken: 66 ms
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.198 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490674174494071] Total time taken: 55 ms
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Thread[inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']]: sent batch to Iceberg server, response: successfully pushed records: 9
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Thread[inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']]: successfully wrote 9 records
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Thread[inventory.orders_min['(0,0)']-max['(4294967295,0)']]: sent batch to Iceberg server, response: successfully pushed records: 5
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Thread[inventory.orders_min['(0,0)']-max['(4294967295,0)']]: successfully wrote 5 records
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Thread[inventory.customers_min['(0,0)']-max['(4294967295,0)']]: sent batch to Iceberg server, response: successfully pushed records: 6
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Thread[inventory.customers_min['(0,0)']-max['(4294967295,0)']]: successfully wrote 6 records
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.205 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully wrote 9 events for thread: inventory.products_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.205 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-31-1490674160658196] Total time taken: 76 ms
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Thread[inventory.products_min['(0,0)']-max['(4294967295,0)']]: sent batch to Iceberg server, response: successfully pushed records: 9
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Thread[inventory.products_min['(0,0)']-max['(4294967295,0)']]: successfully wrote 9 records
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.710 [grpc-default-executor-0] INFO  org.apache.iceberg.SnapshotProducer - Committed snapshot 1931740370699841103 (MergeAppend)
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.710 [grpc-default-executor-3] INFO  org.apache.iceberg.SnapshotProducer - Committed snapshot 4474548393509038404 (MergeAppend)
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.710 [grpc-default-executor-1] INFO  org.apache.iceberg.SnapshotProducer - Committed snapshot 6687062343814391306 (MergeAppend)
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.710 [grpc-default-executor-2] INFO  org.apache.iceberg.SnapshotProducer - Committed snapshot 3955851443250064388 (MergeAppend)
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.801 [grpc-default-executor-2] INFO  org.apache.iceberg.metrics.LoggingMetricsReporter - Received metrics report: CommitReport{tableName=olake_iceberg.olake_survival.products_on_hand, snapshotId=3955851443250064388, sequenceNumber=1, operation=append, commitMetrics=CommitMetricsResult{totalDuration=TimerResult{timeUnit=NANOSECONDS, totalDuration=PT0.19894925S, count=1}, attempts=CounterResult{unit=COUNT, value=1}, addedDataFiles=CounterResult{unit=COUNT, value=1}, removedDataFiles=null, totalDataFiles=CounterResult{unit=COUNT, value=1}, addedDeleteFiles=null, addedEqualityDeleteFiles=null, addedPositionalDeleteFiles=null, addedDVs=null, removedDeleteFiles=null, removedEqualityDeleteFiles=null, removedPositionalDeleteFiles=null, removedDVs=null, totalDeleteFiles=CounterResult{unit=COUNT, value=0}, addedRecords=CounterResult{unit=COUNT, value=9}, removedRecords=null, totalRecords=CounterResult{unit=COUNT, value=9}, addedFilesSizeInBytes=CounterResult{unit=BYTES, value=2270}, removedFilesSizeInBytes=null, totalFilesSizeInBytes=CounterResult{unit=BYTES, value=2270}, addedPositionalDeletes=null, removedPositionalDeletes=null, totalPositionalDeletes=CounterResult{unit=COUNT, value=0}, addedEqualityDeletes=null, removedEqualityDeletes=null, totalEqualityDeletes=CounterResult{unit=COUNT, value=0}, manifestsCreated=null, manifestsReplaced=null, manifestsKept=null, manifestEntriesProcessed=null}, metadata={iceberg-version=Apache Iceberg 1.10.2 (commit 57396d628cb9f92e121f9c2919398475393f0a3a)}}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.801 [grpc-default-executor-1] INFO  org.apache.iceberg.metrics.LoggingMetricsReporter - Received metrics report: CommitReport{tableName=olake_iceberg.olake_survival.orders, snapshotId=6687062343814391306, sequenceNumber=1, operation=append, commitMetrics=CommitMetricsResult{totalDuration=TimerResult{timeUnit=NANOSECONDS, totalDuration=PT0.198987583S, count=1}, attempts=CounterResult{unit=COUNT, value=1}, addedDataFiles=CounterResult{unit=COUNT, value=1}, removedDataFiles=null, totalDataFiles=CounterResult{unit=COUNT, value=1}, addedDeleteFiles=null, addedEqualityDeleteFiles=null, addedPositionalDeleteFiles=null, addedDVs=null, removedDeleteFiles=null, removedEqualityDeleteFiles=null, removedPositionalDeleteFiles=null, removedDVs=null, totalDeleteFiles=CounterResult{unit=COUNT, value=0}, addedRecords=CounterResult{unit=COUNT, value=5}, removedRecords=null, totalRecords=CounterResult{unit=COUNT, value=5}, addedFilesSizeInBytes=CounterResult{unit=BYTES, value=3173}, removedFilesSizeInBytes=null, totalFilesSizeInBytes=CounterResult{unit=BYTES, value=3173}, addedPositionalDeletes=null, removedPositionalDeletes=null, totalPositionalDeletes=CounterResult{unit=COUNT, value=0}, addedEqualityDeletes=null, removedEqualityDeletes=null, totalEqualityDeletes=CounterResult{unit=COUNT, value=0}, manifestsCreated=null, manifestsReplaced=null, manifestsKept=null, manifestEntriesProcessed=null}, metadata={iceberg-version=Apache Iceberg 1.10.2 (commit 57396d628cb9f92e121f9c2919398475393f0a3a)}}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.802 [grpc-default-executor-0] INFO  org.apache.iceberg.metrics.LoggingMetricsReporter - Received metrics report: CommitReport{tableName=olake_iceberg.olake_survival.customers, snapshotId=1931740370699841103, sequenceNumber=1, operation=append, commitMetrics=CommitMetricsResult{totalDuration=TimerResult{timeUnit=NANOSECONDS, totalDuration=PT0.19908325S, count=1}, attempts=CounterResult{unit=COUNT, value=1}, addedDataFiles=CounterResult{unit=COUNT, value=1}, removedDataFiles=null, totalDataFiles=CounterResult{unit=COUNT, value=1}, addedDeleteFiles=null, addedEqualityDeleteFiles=null, addedPositionalDeleteFiles=null, addedDVs=null, removedDeleteFiles=null, removedEqualityDeleteFiles=null, removedPositionalDeleteFiles=null, removedDVs=null, totalDeleteFiles=CounterResult{unit=COUNT, value=0}, addedRecords=CounterResult{unit=COUNT, value=6}, removedRecords=null, totalRecords=CounterResult{unit=COUNT, value=6}, addedFilesSizeInBytes=CounterResult{unit=BYTES, value=3032}, removedFilesSizeInBytes=null, totalFilesSizeInBytes=CounterResult{unit=BYTES, value=3032}, addedPositionalDeletes=null, removedPositionalDeletes=null, totalPositionalDeletes=CounterResult{unit=COUNT, value=0}, addedEqualityDeletes=null, removedEqualityDeletes=null, totalEqualityDeletes=CounterResult{unit=COUNT, value=0}, manifestsCreated=null, manifestsReplaced=null, manifestsKept=null, manifestEntriesProcessed=null}, metadata={iceberg-version=Apache Iceberg 1.10.2 (commit 57396d628cb9f92e121f9c2919398475393f0a3a)}}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.802 [grpc-default-executor-3] INFO  org.apache.iceberg.metrics.LoggingMetricsReporter - Received metrics report: CommitReport{tableName=olake_iceberg.olake_survival.products, snapshotId=4474548393509038404, sequenceNumber=1, operation=append, commitMetrics=CommitMetricsResult{totalDuration=TimerResult{timeUnit=NANOSECONDS, totalDuration=PT0.198923208S, count=1}, attempts=CounterResult{unit=COUNT, value=1}, addedDataFiles=CounterResult{unit=COUNT, value=1}, removedDataFiles=null, totalDataFiles=CounterResult{unit=COUNT, value=1}, addedDeleteFiles=null, addedEqualityDeleteFiles=null, addedPositionalDeleteFiles=null, addedDVs=null, removedDeleteFiles=null, removedEqualityDeleteFiles=null, removedPositionalDeleteFiles=null, removedDVs=null, totalDeleteFiles=CounterResult{unit=COUNT, value=0}, addedRecords=CounterResult{unit=COUNT, value=9}, removedRecords=null, totalRecords=CounterResult{unit=COUNT, value=9}, addedFilesSizeInBytes=CounterResult{unit=BYTES, value=3309}, removedFilesSizeInBytes=null, totalFilesSizeInBytes=CounterResult{unit=BYTES, value=3309}, addedPositionalDeletes=null, removedPositionalDeletes=null, totalPositionalDeletes=CounterResult{unit=COUNT, value=0}, addedEqualityDeletes=null, removedEqualityDeletes=null, totalEqualityDeletes=CounterResult{unit=COUNT, value=0}, manifestsCreated=null, manifestsReplaced=null, manifestsKept=null, manifestEntriesProcessed=null}, metadata={iceberg-version=Apache Iceberg 1.10.2 (commit 57396d628cb9f92e121f9c2919398475393f0a3a)}}
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.912 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully committed 1 data files and 0 delete files for thread: inventory.products_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.913 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully committed 1 data files and 0 delete files for thread: inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.913 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully committed 1 data files and 0 delete files for thread: inventory.customers_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.913 [grpc-default-executor-3] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-31-1490674241624696] Total time taken: 703 ms
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.913 [grpc-default-executor-0] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-21-1490674234141363] Total time taken: 710 ms
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.914 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490674233778154] Total time taken: 712 ms
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.914 [grpc-default-executor-1] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully committed 1 data files and 0 delete files for thread: inventory.orders_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.914 [grpc-default-executor-1] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-29-1490674234054113] Total time taken: 712 ms
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Thread[inventory.products_min['(0,0)']-max['(4294967295,0)']]: Sent commit message: [Thread-31-1490674241624696] Successfully committed data for thread inventory.products_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Thread[inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']]: Sent commit message: [Thread-30-1490674233778154] Successfully committed data for thread inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Thread[inventory.orders_min['(0,0)']-max['(4294967295,0)']]: Sent commit message: [Thread-29-1490674234054113] Successfully committed data for thread inventory.orders_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Thread[inventory.customers_min['(0,0)']-max['(4294967295,0)']]: Sent commit message: [Thread-21-1490674234141363] Successfully committed data for thread inventory.customers_min['(0,0)']-max['(4294967295,0)']
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m finished chunk min['(0,0)'] and max['(4294967295,0)'] of stream inventory.products_on_hand
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m finished chunk min['(0,0)'] and max['(4294967295,0)'] of stream inventory.products
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m finished chunk min['(0,0)'] and max['(4294967295,0)'] of stream inventory.orders
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m finished chunk min['(0,0)'] and max['(4294967295,0)'] of stream inventory.customers
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Thread[inventory.customers_01M0H1R87QEV9Y1P54S1SWQZ8Y]: setting up iceberg writer for table[olake_survival.customers]
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.938 [grpc-default-executor-2] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:17:43Z[0m [36mDEBUG[0m Thread[inventory.orders_01M0H1R88TP453QR9F5EP2JWA5]: setting up iceberg writer for table[olake_survival.orders]
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.951 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490674960317280] Total time taken: 22 ms
+[90m2026-08-21T02:17:43Z[0m [32mINFO[0m Iceberg[50051] 02:17:43.990 [grpc-default-executor-2] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.006 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490675012796821] Total time taken: 25 ms
+[90m2026-08-21T02:17:44Z[0m [36mDEBUG[0m Thread[inventory.products_on_hand_01M0H1R8A7E3F3KGPGF7TGP3WG]: setting up iceberg writer for table[olake_survival.products_on_hand]
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.015 [grpc-default-executor-2] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.022 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490675039833196] Total time taken: 14 ms
+[90m2026-08-21T02:17:44Z[0m [36mDEBUG[0m Thread[inventory.products_01M0H1R8AQE13S63Z905Y9GQ9H]: setting up iceberg writer for table[olake_survival.products]
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.031 [grpc-default-executor-2] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.io.ResolvingFileIO
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.039 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490675055632780] Total time taken: 15 ms
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m SystemID:7676303176314470443 Timeline:1 XLogPos:0/2ADC000 Database:postgres
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m pgoutput starting from lsn=0/2ADA7E0 target=0/2ADC000
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m finishing sync, reached wal position: 0/2ADC000
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.260 [grpc-default-executor-2] WARN  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - no writer to complete
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.260 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - No files to commit for thread: inventory.products_on_hand_01M0H1R8A7E3F3KGPGF7TGP3WG
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.261 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490675291896405] Total time taken: 1 ms
+[90m2026-08-21T02:17:44Z[0m [36mDEBUG[0m Thread[inventory.products_on_hand_01M0H1R8A7E3F3KGPGF7TGP3WG]: Sent commit message: [Thread-30-1490675291896405] Successfully committed data for thread inventory.products_on_hand_01M0H1R8A7E3F3KGPGF7TGP3WG
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.264 [grpc-default-executor-2] WARN  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - no writer to complete
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.264 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - No files to commit for thread: inventory.products_01M0H1R8AQE13S63Z905Y9GQ9H
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.265 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490675295770113] Total time taken: 1 ms
+[90m2026-08-21T02:17:44Z[0m [36mDEBUG[0m Thread[inventory.products_01M0H1R8AQE13S63Z905Y9GQ9H]: Sent commit message: [Thread-30-1490675295770113] Successfully committed data for thread inventory.products_01M0H1R8AQE13S63Z905Y9GQ9H
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.273 [grpc-default-executor-2] INFO  org.apache.iceberg.CatalogUtil - Loading custom FileIO implementation: org.apache.iceberg.aws.s3.S3FileIO
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.291 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully wrote 1 events for thread: inventory.customers_01M0H1R87QEV9Y1P54S1SWQZ8Y
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.292 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490675300413322] Total time taken: 23 ms
+[90m2026-08-21T02:17:44Z[0m [36mDEBUG[0m Thread[inventory.customers_01M0H1R87QEV9Y1P54S1SWQZ8Y]: sent batch to Iceberg server, response: successfully pushed records: 1
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Thread[inventory.customers_01M0H1R87QEV9Y1P54S1SWQZ8Y]: successfully wrote 1 records
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.429 [grpc-default-executor-2] INFO  org.apache.iceberg.SnapshotProducer - Committed snapshot 5015890465829237309 (BaseRowDelta)
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.448 [grpc-default-executor-2] INFO  org.apache.iceberg.metrics.LoggingMetricsReporter - Received metrics report: CommitReport{tableName=olake_iceberg.olake_survival.customers, snapshotId=5015890465829237309, sequenceNumber=2, operation=overwrite, commitMetrics=CommitMetricsResult{totalDuration=TimerResult{timeUnit=NANOSECONDS, totalDuration=PT0.104283292S, count=1}, attempts=CounterResult{unit=COUNT, value=1}, addedDataFiles=CounterResult{unit=COUNT, value=1}, removedDataFiles=null, totalDataFiles=CounterResult{unit=COUNT, value=2}, addedDeleteFiles=CounterResult{unit=COUNT, value=1}, addedEqualityDeleteFiles=CounterResult{unit=COUNT, value=1}, addedPositionalDeleteFiles=null, addedDVs=null, removedDeleteFiles=null, removedEqualityDeleteFiles=null, removedPositionalDeleteFiles=null, removedDVs=null, totalDeleteFiles=CounterResult{unit=COUNT, value=1}, addedRecords=CounterResult{unit=COUNT, value=1}, removedRecords=null, totalRecords=CounterResult{unit=COUNT, value=7}, addedFilesSizeInBytes=CounterResult{unit=BYTES, value=3344}, removedFilesSizeInBytes=null, totalFilesSizeInBytes=CounterResult{unit=BYTES, value=6376}, addedPositionalDeletes=null, removedPositionalDeletes=null, totalPositionalDeletes=CounterResult{unit=COUNT, value=0}, addedEqualityDeletes=CounterResult{unit=COUNT, value=1}, removedEqualityDeletes=null, totalEqualityDeletes=CounterResult{unit=COUNT, value=1}, manifestsCreated=null, manifestsReplaced=null, manifestsKept=null, manifestEntriesProcessed=null}, metadata={iceberg-version=Apache Iceberg 1.10.2 (commit 57396d628cb9f92e121f9c2919398475393f0a3a)}}
+[90m2026-08-21T02:17:44Z[0m [36mDEBUG[0m Thread[inventory.customers_01M0H1R87QEV9Y1P54S1SWQZ8Y]: Sent commit message: [Thread-30-1490675324707822] Successfully committed data for thread inventory.customers_01M0H1R87QEV9Y1P54S1SWQZ8Y
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.490 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - Successfully committed 1 data files and 1 delete files for thread: inventory.customers_01M0H1R87QEV9Y1P54S1SWQZ8Y
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.490 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490675324707822] Total time taken: 197 ms
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.501 [grpc-default-executor-2] WARN  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - no writer to complete
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.501 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - No files to commit for thread: inventory.orders_01M0H1R88TP453QR9F5EP2JWA5
+[90m2026-08-21T02:17:44Z[0m [32mINFO[0m Iceberg[50051] 02:17:44.502 [grpc-default-executor-2] INFO  io.debezium.server.iceberg.rpc.OlakeRowsIngester - [Thread-30-1490675532755072] Total time taken: 1 ms
+[90m2026-08-21T02:17:44Z[0m [36mDEBUG[0m Thread[inventory.orders_01M0H1R88TP453QR9F5EP2JWA5]: Sent commit message: [Thread-30-1490675532755072] Successfully committed data for thread inventory.orders_01M0H1R88TP453QR9F5EP2JWA5
+[90m2026-08-21T02:17:44Z[0m [36mDEBUG[0m sent standby status message at LSN#0/2ADC8A8
+[90m2026-08-21T02:17:47Z[0m [32mINFO[0m Total records read: 30 | Total bytes read: 860 B
+[90m2026-08-21T02:17:47Z[0m [32mINFO[0m Sync completed, wait 5 seconds cleanup in progress...
+[90m2026-08-21T02:17:52Z[0m [32mINFO[0m Shutting down shared Iceberg JVM on port 50051

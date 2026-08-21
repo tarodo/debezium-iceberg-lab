@@ -183,7 +183,7 @@ services:
   # factors are in postgres-survival/README.md and in the note.
   postgres-survival:
     image: quay.io/debezium/example-postgres:3.6
-    profiles: [survival]
+    profiles: [survival, olake]
     environment:
       POSTGRES_USER: ${SOURCE_PG_USER:-postgres}
       POSTGRES_PASSWORD: ${SOURCE_PG_PASSWORD:-postgres}
@@ -224,7 +224,7 @@ services:
   # Load for the survival instance. Same generator, same interval, its own DSN.
   datagen-survival:
     build: ./datagen
-    profiles: [survival]
+    profiles: [survival, olake]
     environment:
       DATAGEN_DSN: postgresql://${SOURCE_PG_USER:-postgres}:${SOURCE_PG_PASSWORD:-postgres}@postgres-survival:5432/postgres
       DATAGEN_INTERVAL_SECONDS: ${DATAGEN_INTERVAL_SECONDS:-2}
