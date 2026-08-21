@@ -1,0 +1,44 @@
+note: sleep 8 (brief's literal value) fired too early -- 'docker compose run olake' spends
+~10s re-running lakekeeper-migrate/minio-init/lakekeeper-bootstrap/lakekeeper-init-warehouse
+one-shot deps before the actual olake container (image olakego/source-postgres:v0.9.3) exists;
+first attempt's docker ps -q found nothing and 'docker kill' errored with no target, so
+sync-m4kill-1.log is a normal clean run (exit 0), not a kill. Retrying with sleep 18.
+4468074079e2
+exit after kill: 137
+docker compose run --rm olake-verify python olake_state.py --db olake \
+	  --state /mnt/config/state.json --raw
+state.json      /mnt/config/state.json
+  lsn           1/13FA9DD0
+  bytes         523
+
+table                 2pc bytes  snapshots  lsns in olake_2pc
+customers                   154         73  ['1/13FA9DD0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.customers_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/13FA9DD0\"}"}
+products                    153         70  ['1/13F5EA58']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/13F5EA58\"}"}
+products_on_hand            161         72  ['1/13FA9DD0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.products_on_hand_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/13FA9DD0\"}"}
+orders                      151         66  ['1/13FA9DD0']
+  olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"1/13FA9DD0\"}"}
+
+agree           False
+behind          olake.products
+
+make: *** [olake-state] Error 1
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake \
+	  
+at 03:33:33Z
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            146835   148430    148430     0         73  03:30:46
+products                  9        9         9     0         70  03:29:29
+products_on_hand          9        9         9     0         72  03:30:46
+orders                48955    48931     48931     0         66  03:30:45
+docker compose run --rm verify python cdc_rows.py --dsn "postgresql://postgres:postgres@postgres-source:5432/postgres" --db olake \
+	  --deleted-column _op_type
+at 03:35:01Z
+live-rows filter: _op_type -> COALESCE(_op_type, '') <> 'd'
+table                source     lake  distinct   dup  snapshots  last commit (UTC)
+customers            146840   146802    146802     0         73  03:30:46
+products                  9        9         9     0         70  03:29:29
+products_on_hand          9        9         9     0         72  03:30:46
+orders                48957    48931     48931     0         66  03:30:45

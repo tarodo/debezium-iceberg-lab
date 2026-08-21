@@ -1,0 +1,17 @@
+== PyIceberg ==
+PyIceberg FAILED: ValueError PyIceberg does not yet support equality deletes: https://github.com/apache/iceberg/issues/6568
+
+== DuckDB ==
+100% ▕██████████████████████████████████████▏ (00:00:02.23 elapsed)     
+100% ▕██████████████████████████████████████▏ (00:00:15.82 elapsed)     
+DuckDB rows: 148479
+
+== delete files, from manifests ==
+olake.customers  (manifest-derived)
+  data files            :       74   records=154693       bytes=4,367,984
+  equality-delete files :       73   records=6755         bytes=59,918
+  position-delete files :        8   records=17           bytes=12,848
+  deletion vectors      :        0   records=0            bytes=0
+  delete files (total)  :       81
+  format-version        : v2
+  snapshots             : 74

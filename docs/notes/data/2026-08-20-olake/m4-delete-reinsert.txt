@@ -1,0 +1,15 @@
+key under test: 154308
+BEGIN
+DELETE 1
+INSERT 0 1
+COMMIT
+100% ▕██████████████████████████████████████▏ (00:00:04.78 elapsed)     
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+_duckdb.InvalidInputException: Invalid Input Error: Required module 'pytz' failed to import, due to the following Python exception:
+ModuleNotFoundError: No module named 'pytz'
+
+-- SELECT * failed (pytz missing for timestamptz columns); retry with an explicit projection --
+100% ▕██████████████████████████████████████▏ (00:00:02.21 elapsed)     
+(154308, 'e1b@example.com', 'Reinserted', 'InOneTx', 'c', '154308', '1/13E6F6C0', '2026-08-21 03:25:22.178+00', '2026-08-21 03:26:04.927+00')
+rows for the key: 1

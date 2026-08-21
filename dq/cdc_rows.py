@@ -45,14 +45,48 @@ def _catalog():
     )
 
 
+def _live_predicate(deleted_column: str) -> str:
+    """SQL fragment selecting rows this table's own convention calls live.
+
+    Two soft-delete conventions exist on this branch, and they are not
+    interchangeable: the Debezium/Flink-CDC upsert sink stamps a boolean
+    `__deleted` on every tombstone row it keeps (see
+    `iceberg_reader.live_count`, which hardcodes exactly this column and would
+    raise `duckdb.BinderException` on a table without it). OLake's sink has no
+    `__deleted` column at all -- its own tombstone rows carry `_op_type='d'`
+    instead (confirmed empirically: `docs/notes/data/2026-08-20-olake/m4-schema.txt`
+    lists no `__deleted`, and a live probe found `_op_type` taking values
+    `r`/`c`/`u`/`d`, with `d` rows still present in a plain scan). Empty
+    (the default, `deleted_column=""`) is `1=1` -- every kept row version,
+    deleted included -- which is cdc_rows.py's original, unfiltered behaviour
+    and is left exactly as it was for every existing (flink-cdc/survival)
+    caller."""
+    if not deleted_column:
+        return "1=1"
+    if deleted_column == "__deleted":
+        return f"COALESCE(CAST({deleted_column} AS VARCHAR), 'false') <> 'true'"
+    # OLake convention: `_op_type='d'` marks the delete tombstone; anything
+    # else (including NULL, seen on rows from a pre-_op_type backfill) is live
+    return f"COALESCE({deleted_column}, '') <> 'd'"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--dsn", default=os.environ.get("SURVIVAL_PG_DSN") or os.environ.get("DQ_PG_DSN"))
     ap.add_argument("--db", default="flinkcdc_survival")
+    ap.add_argument(
+        "--deleted-column", default="",
+        help="soft-delete flag column ('__deleted' or '_op_type'); empty "
+             "(default) counts every kept row version unfiltered, matching "
+             "this script's original behaviour",
+    )
     args = ap.parse_args()
 
     cat = _catalog()
+    live_pred = _live_predicate(args.deleted_column)
     print(f"at {time.strftime('%H:%M:%SZ', time.gmtime())}")
+    if args.deleted_column:
+        print(f"live-rows filter: {args.deleted_column} -> {live_pred}")
     print(f"{'table':<18} {'source':>8} {'lake':>8} {'distinct':>9} {'dup':>5}  snapshots  last commit (UTC)")
     with psycopg.connect(args.dsn) as conn:
         for lake_t, (src_t, key) in TABLES.items():
@@ -60,8 +94,10 @@ def main():
                 cur.execute(f"SELECT count(*) FROM {src_t}")
                 src_n = cur.fetchone()[0]
             ident = f"{args.db}.{lake_t}"
-            lake_n = iceberg_reader.count_where(ident, "1=1")
-            dist_n = iceberg_reader._one_value(f"SELECT count(DISTINCT {key}) FROM lake.{ident}")
+            lake_n = iceberg_reader.count_where(ident, live_pred)
+            dist_n = iceberg_reader._one_value(
+                f"SELECT count(DISTINCT {key}) FROM lake.{ident} WHERE {live_pred}"
+            )
             tbl = cat.load_table(ident)
             snaps = list(tbl.snapshots())
             cur_s = tbl.current_snapshot()

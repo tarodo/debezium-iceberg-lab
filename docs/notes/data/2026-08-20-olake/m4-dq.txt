@@ -1,0 +1,102 @@
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+  File "/app/runner.py", line 98, in check_table
+    iceberg_reader.scan_table(iceberg_ident(pg_table), columns=dict.fromkeys(wanted))
+  File "/app/iceberg_reader.py", line 77, in scan_table
+    return con.execute(f"SELECT {projection} FROM lake.{ident}").arrow().read_all()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_duckdb.CatalogException: Catalog Error: Table with name _inventory_customers does not exist!
+Did you mean "lake.cdc.dbz_inventory_customers"?
+
+LINE 1: SELECT "__deleted", "id" FROM lake.olake._inventory_customers
+                                      ^
+
+-- unmodified run above failed on the very first table: iceberg_ident builds
+-- 'olake._inventory_customers' (namespace + '_' + prefix('') + pg_table with dots
+-- replaced by underscores), which does not exist -- OLake's real table is plainly
+-- 'olake.customers'. DQ_TOPIC_PREFIX='' does not remove the leading underscore or
+-- the 'inventory_' segment; only a code change to iceberg_ident's format string can.
+-- Modified run below: iceberg_ident monkeypatched in-process (not committed to
+-- dq/runner.py -- this stays a per-measurement workaround) to just
+-- '{namespace}.{last segment of pg_table}'.
+inventory.customers -> olake.customers FAILED: BinderException Binder Error: Referenced column "__deleted" not found in FROM clause!
+Candidate bindings: "_olake_timestamp", "_cdc_lsn", "_op_type", "_olake_id", "email"
+
+LINE 1: SELECT "__deleted", "id" FROM lake.olake.customers
+               ^
+inventory.products -> olake.products FAILED: BinderException Binder Error: Referenced column "__deleted" not found in FROM clause!
+Candidate bindings: "_olake_timestamp", "_cdc_lsn", "_op_type", "_olake_id", "id"
+
+LINE 1: SELECT "__deleted", "id" FROM lake.olake.products
+               ^
+inventory.products_on_hand -> olake.products_on_hand FAILED: BinderException Binder Error: Referenced column "__deleted" not found in FROM clause!
+Candidate bindings: "_olake_timestamp", "_cdc_lsn", "_op_type", "_olake_id", "product_id"
+
+LINE 1: SELECT "__deleted", "product_id" FROM lake.olake.products_on_hand
+               ^
+inventory.orders -> olake.orders FAILED: BinderException Binder Error: Referenced column "__deleted" not found in FROM clause!
+Candidate bindings: "order_date", "_olake_timestamp", "_cdc_lsn", "_op_type", "_olake_id"
+
+LINE 1: SELECT "__deleted", "id" FROM lake.olake.orders
+               ^
+-- ident-patched run above failed on all four tables: runner.check_table's own
+-- projection hardcodes wanted = ['__deleted', pk, ...] before checks.live_rows()
+-- ever runs -- so its documented graceful no-op (tested in
+-- tests/test_checks_unit.py::test_live_rows_without_column_is_passthrough) never
+-- gets a chance: the column-not-found error fires one call earlier, inside
+-- iceberg_reader.scan_table's own SELECT. Second workaround below: reimplement
+-- check_table's own body locally (same checks.py functions, unmodified), with
+-- 'wanted' filtered against the table's real schema instead of hardcoded.
+100% ▕██████████████████████████████████████▏ (00:00:09.43 elapsed)     
+inventory.customers          -> olake.customers        wanted=['id'] rowcount(src=146892,lake=148479,diff=1587,ok=False) dup=0 missing=21 extra=1658 keys_ok=False
+inventory.products           -> olake.products         wanted=['id'] rowcount(src=9,lake=9,diff=0,ok=True) dup=0 missing=0 extra=0 keys_ok=True
+100% ▕██████████████████████████████████████▏ (00:00:02.83 elapsed)     
+inventory.products_on_hand   -> olake.products_on_hand wanted=['product_id'] rowcount(src=9,lake=9,diff=0,ok=True) dup=0 missing=0 extra=0 keys_ok=True
+inventory.orders             -> olake.orders           wanted=['id'] rowcount(src=48972,lake=48946,diff=26,ok=False) dup=0 missing=18 extra=0 keys_ok=False
+100% ▕██████████████████████████████████████▏ (00:00:02.10 elapsed)     
+inventory.customers          -> olake.customers        wanted=['id'] rowcount(src=146903,lake=148539,diff=1636,ok=False) dup=0 missing=21 extra=1663 keys_ok=False
+
+-- unplanned finding: olake.customers key_diff enumeration, first pass (after m4dqcheck-1) --
+horizon (max lake id): 197475
+missing count: 21
+missing ids: [196066, 196067, 196068, 196069, 196071, 196072, 196073, 196074, 196075, 196076, 196077, 196078, 196079, 196080, 196081, 196082, 196083, 196084, 196085, 196086, 196087]
+100% ▕██████████████████████████████████████▏ (00:00:02.26 elapsed)     
+horizon (max lake id): 197475
+missing count: 21
+
+-- postgres-source direct check: do the 21 ids actually exist? --
+   id   | first_name | last_name |          email           
+--------+------------+-----------+--------------------------
+ 196066 | Saaxrgid   | Gtjbanfc  | ldmobpfdxzia@example.com
+ 196067 | Kilgtgog   | Bjcjrvdv  | vehllvmifjpf@example.com
+ 196068 | Lxnxgvpx   | Dpdfqtaq  | skdynpbxojbg@example.com
+ 196069 | Tmhgrhot   | Qnhtcgpa  | yinejluwsjkz@example.com
+ 196071 | Snzhjblo   | Axsfjeie  | ehlbvdiftfqp@example.com
+ 196072 | Sfgpeqox   | Lbtewowf  | zpzrxvzkpdoo@example.com
+ 196073 | Lddkuxxo   | Fptvuztq  | ctrjyjlsirwv@example.com
+ 196074 | Qfgoqpzc   | Ahbrmlay  | leewvllnuowp@example.com
+ 196075 | Muyrsnth   | Upzwdhde  | xukbgtfaslox@example.com
+ 196076 | Slbzomjk   | Amxksfjc  | iohxzrrkpmah@example.com
+ 196077 | Ciiihgja   | Xzbdeefo  | ipqlxrqniyjw@example.com
+ 196078 | Muuucfya   | Zkjqcqrb  | hwdrrmndunrl@example.com
+ 196079 | Vknzpczz   | Tjimbggi  | djrvgspuapst@example.com
+ 196080 | Ahqwjguf   | Vwctxggk  | fidhzwcmaxah@example.com
+ 196081 | Rogwpnxl   | Hsxcmxci  | swydejtremmb@example.com
+ 196082 | Jyoiyhsy   | Fnmbghbc  | gqgwdtogirxp@example.com
+ 196083 | Dyedmhew   | Dakhufhy  | nqosbdmavhan@example.com
+ 196084 | Gdvqiljh   | Mlgkgixw  | zivtjpnfltfj@example.com
+ 196085 | Wgvqytqg   | Qgkbsyex  | roghnqycvbal@example.com
+ 196086 | Vqifyaiz   | Ummsugcp  | kuwarthzrbzf@example.com
+ 196087 | Csuocyro   | Vgsvmwqb  | ynqbuhzuhycq@example.com
+(21 rows)
+
+
+-- re-enumeration after m4dqcheck-2 (one more ordinary sync) --
+horizon (max lake id): 197498
+missing count: 21
+missing ids: [196066, 196067, 196068, 196069, 196071, 196072, 196073, 196074, 196075, 196076, 196077, 196078, 196079, 196080, 196081, 196082, 196083, 196084, 196085, 196086, 196087]
+
+-- orders re-verification after the same two additional syncs (Task 8's known 18) --
+horizon (max lake id): 59037
+missing count: 18
+missing ids: [58659, 58660, 58661, 58662, 58676, 58677, 58678, 58679, 58680, 58681, 58682, 58683, 58684, 58685, 58686, 58687, 58688, 58689]

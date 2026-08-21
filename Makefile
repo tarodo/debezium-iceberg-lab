@@ -88,7 +88,8 @@ olake-sync: env
 # and keys, so it works against the OLake database unchanged. `dup` is lake rows
 # minus distinct keys — the reconcile-by-key column measurements 4 and 5 quote.
 olake-rows: env
-	$(COMPOSE) run --rm verify python cdc_rows.py --dsn "$(OLAKE_DSN)" --db $(or $(DB),olake)
+	$(COMPOSE) run --rm verify python cdc_rows.py --dsn "$(OLAKE_DSN)" --db $(or $(DB),olake) \
+	  $(if $(DELETED_COLUMN),--deleted-column $(DELETED_COLUMN),)
 
 olake-slots:
 	@$(COMPOSE) exec -T postgres-source psql -U postgres -c \

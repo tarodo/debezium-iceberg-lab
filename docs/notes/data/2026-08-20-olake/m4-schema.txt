@@ -1,0 +1,30 @@
+table {
+  1: _cdc_lsn: optional string
+  2: _olake_id: required string
+  3: _cdc_timestamp: optional timestamptz
+  4: id: optional int
+  5: email: optional string
+  6: first_name: optional string
+  7: last_name: optional string
+  8: _olake_timestamp: optional timestamptz
+  9: _op_type: optional string
+}
+identifier field ids: [2]
+sort order: [
+  2 ASC NULLS FIRST
+]
+spec: []
+
+-- iceberg_reader.live_count() run directly against olake.customers --
+100% ▕██████████████████████████████████████▏ (00:00:02.72 elapsed)     
+live_count FAILED: BinderException Binder Error: Referenced column "__deleted" not found in FROM clause!
+Candidate bindings: "_olake_timestamp", "_cdc_lsn", "_op_type", "_olake_id", "email"
+
+LINE 1: ... count(*) FROM lake.olake.customers WHERE COALESCE(CAST(__deleted AS VARCHAR), 'false') <> 'true'
+                                                                   ^
+
+-- _olake_id cross-check against the table's own primary key, other tables --
+products_on_hand sample (product_id vs _olake_id):
+[(101, '101'), (102, '102'), (103, '103'), (104, '104'), (105, '105')]
+orders sample (id vs _olake_id):
+[(58989, '58989'), (58988, '58988'), (58987, '58987'), (58986, '58986'), (58985, '58985')]
