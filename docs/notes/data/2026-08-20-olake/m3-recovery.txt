@@ -278,3 +278,28 @@ orders                      151          2  ['0/2A0BC4D0']
   olake_2pc = {"full_refresh_committed_ids":["inventory.orders_min['(0,0)']-max['(4294967295,0)']"],"dedup_inserts":false,"id":"","state":"{\"lsn\":\"0/2A0BC4D0\"}"}
 
 agree           True
+
+== what OLake's own documentation says about the two commands used above ==
+https://olake.io/docs/community/commands-and-flags/          retrieved 2026-08-21
+
+clear-destination:
+  "Clears data in the destination, only for the selected streams defined in
+   `streams.json`."
+
+--state, within the clear-destination section:
+  "Used to reset the state file for selected streams."
+
+--state, general:
+  "Specifies the path to the state file. The state file contains metadata (such as
+   offsets and positions) that enables: Resuming interrupted syncs. Continuing
+   incremental or CDC syncs without restarting from scratch."
+
+Both scopes are per-stream. Neither sentence claims to reset the global LSN
+watermark held in state.json's global.state.lsn - which is the field the runtime
+error text checks, and the field this transcript shows clear-destination leaving
+unchanged at 0/2A03BE28 both times it ran. The measurement therefore CONFIRMS the
+documented scope; the gap it finds is between the runtime error message and the
+command that message names, not between the documentation and the behaviour.
+
+Same excerpts, alongside every other documentation quote this note makes, in
+olake-docs-excerpts.txt.

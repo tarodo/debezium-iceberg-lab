@@ -131,6 +131,19 @@ and dies with `failed to validate cdc configuration for slot olake_slot: no
 record found` if it is missing, and `discover` is what produces `streams.json`,
 so the slot has to exist before either command works.
 
+**On an existing clone, add `COMPOSE_PROFILES=olake` to `.env` by hand.**
+`.env.example` carries it, but `make env` is `test -f .env || cp`, so an `.env`
+left over from an earlier branch is never updated — and `docker compose run --rm
+olake ...` then fails with `no such service: lakekeeper-init-warehouse`, because
+`run` auto-activates only the target's own `olake-run` profile, not the `olake`
+profile its `depends_on` needs. Two more fresh-clone footguns, both because
+`olake/streams.json` and `olake/state.json` are committed *measurement inputs*
+rather than generated files: `make olake-discover` overwrites `streams.json` and
+resets `streams[].stream.destination_database` to `postgres_postgres:inventory`
+(re-apply `"olake"` afterwards), and `state.json` holds this stand's LSN, so a
+genuine first run against a different source wants `echo '{}' > olake/state.json`
+first. All three are written up in [olake/README.md](olake/README.md).
+
 Because the slot is confirmed once per run and not at all in between,
 `confirmed_flush_lsn` moves in a single step at the end of a sync and then stands
 still. The `catalog_xmin` horizon is therefore a sawtooth whose amplitude is set

@@ -26,9 +26,11 @@ run the CLI itself.
 
 `olake_pub` (four `inventory` tables) and `olake_slot` (`pgoutput` plugin)
 belong to this branch alone. OLake's own docs: "Do not reuse the same
-replication slot and publication across multiple OLake Go jobs. Sharing them
-will result in data loss and inconsistencies." `olake_pub` is created by
-`olake/setup-source.sql`. `debezium`'s slot (lab 1, stalled) and any other
+`replication slot` and `publication` across multiple OLake Go jobs. Sharing
+them will result in data loss and inconsistencies." — quoted verbatim from
+https://olake.io/docs/connectors/postgres/ and captured with its retrieval
+date in `docs/notes/data/2026-08-20-olake/olake-docs-excerpts.txt`. `olake_pub`
+is created by `olake/setup-source.sql`. `debezium`'s slot (lab 1, stalled) and any other
 branch's slot/publication (`flinkcdc_pub`, `rw_pub`, ...) are never touched.
 
 **`olake_slot` must exist before `discover` runs, so `setup-source.sql`
@@ -64,26 +66,33 @@ time and is not touched.
 ## `wal_sender_timeout`: three stock-Postgres syncs, no failure
 
 **Verdict: three consecutive syncs against `postgres-source`'s stock 60 s
-`wal_sender_timeout` all exited 0, with none of OLake's documented failure
-strings (`LSN not updated`, `non retryable`, `terminating walsender`,
-`timeout`) in any of the three logs; `postgres-source` was not modified, and
-the modified-source arm (`postgres-survival` with `wal_sender_timeout=0`)
-was not opened.** Full transcript, the `SHOW`/`relreplident` capture, and
-the grep result are in
+`wal_sender_timeout` all exited 0, with none of the failure strings this
+repo's desk research predicted (`LSN not updated`, `non retryable`,
+`terminating walsender`, `timeout`) in any of the three logs;
+`postgres-source` was not modified, and the modified-source arm
+(`postgres-survival` with `wal_sender_timeout=0`) was not opened.** Full
+transcript, the `SHOW`/`relreplident` capture, and the grep result are in
 `docs/notes/data/2026-08-20-olake/first-hour-wal-sender-timeout.txt`. This
 reads as "three runs on this stand exited 0", not as a general claim about
-OLake against any stock Postgres: OLake's own docs warn about
-`wal_sender_timeout` because its ack path polls `pg_replication_slots`
-every 3 s for up to 5 minutes waiting for the slot to catch up, and on this
-stand that poll finishes inside a single 5-second sample (Task 3) — a
-favorable, specific condition, not a general one. `relreplident` on
+OLake against any stock Postgres. What OLake's docs actually say is the
+prescription and not the failure: "wal_sender_timeout=0: Disable sender
+timeout so long-running snapshots do not drop the connection" (captured in
+`docs/notes/data/2026-08-20-olake/olake-docs-excerpts.txt`). The reason it
+matters — that its ack path polls `pg_replication_slots` every 3 s for up to
+5 minutes waiting for the slot to catch up — comes from reading OLake's Go
+source during desk research, not from any documentation page. On this stand
+that poll finishes inside a single 5-second sample (Task 3) — a favorable,
+specific condition, not a general one. `relreplident` on
 `inventory`'s tables: `customers`, `orders`, `products`, `products_on_hand`
 are all `f` (`REPLICA IDENTITY FULL`); `geom` and `spatial_ref_sys` (not
 part of the OLake stream set) are `d` (default, PK-only). All four streamed
 tables carrying `FULL` (set by the source image, not by this branch) has a
-direct consequence: OLake documents two Postgres-source limits — deletes
-carrying only the primary key, and unchanged TOAST columns arriving as
-NULL — and both are conditioned on `REPLICA IDENTITY` **not** being `FULL`.
+direct consequence: OLake documents two Postgres-source limits — "By default,
+WAL only includes the primary key on deletes", and unchanged TOAST columns
+arriving as NULL — and prescribes `REPLICA IDENTITY FULL` as the remedy for
+both, so both are conditioned on `REPLICA IDENTITY` **not** being `FULL`.
+Both are quoted from https://olake.io/docs/connectors/postgres/ and captured
+in `docs/notes/data/2026-08-20-olake/olake-docs-excerpts.txt`.
 Neither limit applies on this stand. This is a fact about the stand as
 measured, not a claim about what OLake would do here if the setting were
 `d`.

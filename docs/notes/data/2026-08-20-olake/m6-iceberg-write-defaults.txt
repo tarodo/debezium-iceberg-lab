@@ -1,0 +1,37 @@
+== Iceberg write-target defaults, read out of this stand's own writer jar ==
+captured 2026-08-21, from the image versions.txt pins.
+No service was started and no sync was run: 'docker create' makes a container
+without running it, 'docker cp' lifts the jar out, and the container is removed.
+
+$ CID=$(docker create olakego/source-postgres:v0.9.3 /bin/true)
+$ docker cp "$CID:/home/olake-iceberg-java-writer.jar" ./olake-iceberg-java-writer.jar
+$ docker rm "$CID"
+
+$ unzip -p olake-iceberg-java-writer.jar iceberg-build.properties
+git.branch=1.10.x
+git.build.version=1.10.2
+git.closest.tag.name=apache-iceberg-1.10.2-rc1
+git.commit.id=57396d628cb9f92e121f9c2919398475393f0a3a
+git.commit.id.abbrev=57396d6
+git.commit.message.short=Core\: Backport fix row ID assignment for EXISTING entry during a manifest merge to 1.10.x (\#16304)
+git.commit.time=2026-05-12T18\:48\:22-0600
+git.tags=apache-iceberg-1.10.2-rc1
+
+$ unzip -o olake-iceberg-java-writer.jar org/apache/iceberg/TableProperties.class -d cls
+$ javap -p -constants -cp cls org.apache.iceberg.TableProperties | grep -E TARGET_FILE_SIZE
+  public static final java.lang.String WRITE_TARGET_FILE_SIZE_BYTES = "write.target-file-size-bytes";
+  public static final long WRITE_TARGET_FILE_SIZE_BYTES_DEFAULT = 536870912l;
+  public static final java.lang.String DELETE_TARGET_FILE_SIZE_BYTES = "write.delete.target-file-size-bytes";
+  public static final long DELETE_TARGET_FILE_SIZE_BYTES_DEFAULT = 67108864l;
+
+536870912 bytes = 512 MiB   write.target-file-size-bytes         (data files)
+ 67108864 bytes =  64 MiB   write.delete.target-file-size-bytes  (delete files)
+
+Scope of this capture: these are the LIBRARY defaults compiled into the writer
+this stand actually ran. Whether either key is overridden per table was not
+captured on this stand - no artifact here dumps Iceberg table properties in full,
+so no claim is made about the effective target. It does not matter for the
+conclusion the note draws: the largest whole-table byte total after an hour is
+olake.customers at 4,493,382 B across 88 data files (m6-files-after-an-hour.txt),
+so even a hypothetical single file holding all of it sits ~119x below the 512 MiB
+data default and ~15x below the 64 MiB delete default.

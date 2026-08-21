@@ -1,0 +1,86 @@
+== OLake documentation, quoted verbatim ==
+Retrieved 2026-08-21 over HTTP. Every sentence this note attributes to OLake's own
+documentation is below, with the page it came from. Anything not below is NOT
+OLake's documentation and the note must not attribute it there.
+
+-------------------------------------------------------------------------------
+https://olake.io/docs/community/commands-and-flags/          retrieved 2026-08-21
+
+clear-destination:
+  "Clears data in the destination, only for the selected streams defined in
+   `streams.json`."
+
+--state, within the clear-destination section:
+  "Used to reset the state file for selected streams."
+
+--state, general:
+  "Specifies the path to the state file. The state file contains metadata (such as
+   offsets and positions) that enables: Resuming interrupted syncs. Continuing
+   incremental or CDC syncs without restarting from scratch."
+
+Both scopes are per-stream. Neither sentence claims to reset the global LSN
+watermark that `state.json`'s `global.state.lsn` holds. Measurement 3 confirms
+that scope: `clear-destination` printed `New saved state` with that lsn unchanged
+at 0/2A03BE28 both times it ran (m3-recovery.txt).
+
+-------------------------------------------------------------------------------
+https://olake.io/docs/connectors/postgres/                   retrieved 2026-08-21
+
+initial_wait_time:
+  "Idle timeout for pgoutput log reading"
+
+deletes and REPLICA IDENTITY:
+  "By default, WAL only includes the primary key on deletes."
+  — the page's remedy is `ALTER TABLE <table_name> REPLICA IDENTITY FULL;`
+
+unchanged TOAST columns:
+  the page states that when a table has TOAST columns and an update touches only
+  non-TOAST fields, Postgres omits the unchanged TOAST values from the WAL and
+  OLake writes nulls; the remedy is again
+  `ALTER TABLE <table_name> REPLICA IDENTITY FULL;`
+
+slot and publication reuse:
+  "Do not reuse the same `replication slot` and `publication` across multiple
+   OLake Go jobs. Sharing them will result in data loss and inconsistencies."
+
+-------------------------------------------------------------------------------
+https://olake.io/docs/connectors/postgres/setup/local/       retrieved 2026-08-21
+
+  "wal_sender_timeout=0: Disable sender timeout so long-running snapshots do not
+   drop the connection."
+
+https://olake.io/docs/connectors/postgres/setup/generic/     retrieved 2026-08-21
+
+  "Prevent timeouts during long snapshots wal_sender_timeout = 0"
+
+-------------------------------------------------------------------------------
+NOT FOUND, and therefore not attributable to OLake's documentation
+-------------------------------------------------------------------------------
+
+The error string `LSN not updated after X mins` appears in NO OLake documentation
+page reached on 2026-08-21. The four pages above were read in full and none
+contains it; a site-scoped web search for it returned no OLake docs page either.
+
+The pairing of that error string with `wal_sender_timeout` is this repository's
+own desk research — docs/issues/issue-olake-en.md:103-105 — whose header at
+issue-olake-en.md:55-56 says: "Desk research, 2026-08-20. None of this is a
+result. Every line is a prediction to be confirmed or killed on the stand".
+
+What IS documented is only the prescription: set `wal_sender_timeout = 0` so long
+snapshots do not drop the connection. The consequence the prediction named is not.
+
+The string is nonetheless real on this stand — it fired once, unprompted, in the
+unattended hour: sync-m6hour-11.log:119, `LSN not updated after 5 minutes`. That
+is a measured observation, not a documented one.
+
+-------------------------------------------------------------------------------
+Also not captured on this stand
+-------------------------------------------------------------------------------
+
+OLake's documented DEFAULTS for `initial_wait_time`, `max_threads`, `retry_count`
+and `arrow_writes` were not captured. The note quotes no default for them; it
+quotes only the value used and the log line that echoes it back.
+
+The claim that OLake's ack path polls `pg_replication_slots` every 3 s for up to
+5 minutes comes from reading OLake's Go source during desk research, not from any
+page above.
