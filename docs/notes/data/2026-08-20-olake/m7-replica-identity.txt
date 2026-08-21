@@ -1,0 +1,11 @@
+     relname      | relreplident 
+------------------+--------------
+ customers        | f
+ geom             | d
+ orders           | f
+ products         | f
+ products_on_hand | f
+ spatial_ref_sys  | d
+(6 rows)
+
+== grep for documented failure strings across sync-stock60-*.log ==

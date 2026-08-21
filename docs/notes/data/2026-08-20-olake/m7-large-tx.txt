@@ -1,0 +1,80 @@
+Measurement 7, item 2: large transaction held in memory (issue #801).
+Instance: postgres-survival (5435). datagen-survival running throughout
+(restarted after the heartbeat experiment, per that experiment's own script).
+
+== the transaction ==
+`inventory.customers` row count before: 156 (checked directly).
+
+  BEGIN;
+  INSERT INTO inventory.customers (first_name, last_name, email)
+    SELECT 'Bulk', 'Row' || g, 'bulk' || g || '@example.com'
+    FROM generate_series(1, 100000) g;
+  COMMIT;
+
+psql output: `BEGIN` / `INSERT 0 100000` / `COMMIT` — one transaction, 100000
+rows, committed in a single statement.
+
+`inventory.customers` row count after: 100156 (checked directly; 156 + 100000).
+
+== the sync, with docker stats polled every 5s against the olake container ==
+  SOURCE=source-survival.json DEST=destination-survival.json STATE=state-survival.json \
+    STREAMS=streams-survival.json ./olake/run-sync.sh m7bulk
+
+sync-runs.tsv: m7bulk  2026-08-21T06:27:18Z  2026-08-21T06:28:27Z  69  0
+
+`docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.MemPerc}}'`
+against the running `olakego/source-postgres:v0.9.3` container
+(debezium-stream-olake-run-b11c83c2e9f1), one line per 5s poll, verbatim
+in order:
+
+  debezium-stream-olake-run-b11c83c2e9f1 215.7MiB / 15.6GiB 1.35%
+  debezium-stream-olake-run-b11c83c2e9f1 345.2MiB / 15.6GiB 2.16%
+  debezium-stream-olake-run-b11c83c2e9f1 481.5MiB / 15.6GiB 3.01%
+  debezium-stream-olake-run-b11c83c2e9f1 637.7MiB / 15.6GiB 3.99%
+  debezium-stream-olake-run-b11c83c2e9f1 748.4MiB / 15.6GiB 4.69%   <- peak
+  debezium-stream-olake-run-b11c83c2e9f1 564.3MiB / 15.6GiB 3.53%
+  debezium-stream-olake-run-b11c83c2e9f1 553.5MiB / 15.6GiB 3.47%
+  debezium-stream-olake-run-b11c83c2e9f1 577.1MiB / 15.6GiB 3.61%
+  debezium-stream-olake-run-b11c83c2e9f1 577MiB   / 15.6GiB 3.61%
+
+Peak RSS observed: 748.4MiB (4.69% of the host's 15.6GiB), on the 5th of 9
+five-second samples taken across the run's 69s wall time. Memory rose for
+the first ~20s then fell and settled around 555-580MiB for the remainder —
+consistent with the log's own batching (see below), not with monotonic,
+unbounded growth over the transaction's lifetime. This is a coarse,
+5s-grain instrument; it would miss a narrower spike between samples.
+
+== what the log shows about how the 100k rows were actually moved ==
+  2026-08-21T06:27:45Z INFO pgoutput starting from lsn=0/2A0D76E8 target=0/2BB84ED0
+  ...
+  2026-08-21T06:27:49Z INFO ...Successfully wrote 10000 events for thread: inventory.customers_...
+  2026-08-21T06:27:51Z INFO ...Successfully wrote 10000 events for thread: inventory.customers_...
+  2026-08-21T06:27:53Z INFO ...Successfully wrote 10000 events for thread: inventory.customers_...
+  2026-08-21T06:27:54Z INFO ...Successfully wrote 10000 events for thread: inventory.customers_...
+  2026-08-21T06:27:55Z INFO ...Successfully wrote 10000 events for thread: inventory.customers_...
+  2026-08-21T06:27:56Z INFO ...Successfully wrote 10000 events for thread: inventory.customers_...
+  2026-08-21T06:27:57Z INFO ...Successfully wrote 10000 events for thread: inventory.customers_...
+  2026-08-21T06:27:58Z INFO ...Successfully wrote 10000 events for thread: inventory.customers_...
+  2026-08-21T06:28:00Z INFO ...Successfully wrote 10000 events for thread: inventory.customers_...
+  2026-08-21T06:28:01Z INFO ...Successfully wrote 10000 events for thread: inventory.customers_...
+  2026-08-21T06:28:12Z INFO ...Successfully wrote 43 events for thread: inventory.customers_...
+  2026-08-21T06:28:00Z INFO finishing sync, reached wal position: 0/2BB84ED0
+  2026-08-21T06:28:20Z INFO Total records read: 100059 | Total bytes read: 3.51 MB
+
+The 100000-row transaction was streamed out in ten batches of 10000 events
+each (plus a trailing batch of 43 from ordinary datagen-survival traffic
+interleaved around the same commit), roughly one batch per second — not
+buffered as one 100000-row unit before flushing. `finishing sync, reached
+wal position: 0/2BB84ED0` fires before the last two customer batches finish
+committing to Iceberg (which continue until 06:28:12), i.e. the WAL read and
+the Iceberg commit/flush are pipelined rather than fully sequential.
+
+== result ==
+Exit 0, 69s wall time (`sync-runs.tsv`). `Total records read: 100059`
+confirms the full 100000-row transaction (plus 59 ordinary rows from
+datagen-survival's own traffic in the same window) was read and written.
+The sync completed; no crash, no OOM, no non-zero exit. Peak RSS on the
+source-reading container across nine 5s samples: 748.4MiB / 15.6GiB (4.69%).
+This does not rule out a larger peak between samples, and it does not test
+whether memory scales linearly with transaction size — only this one
+100k-row point was measured.

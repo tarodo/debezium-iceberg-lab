@@ -1,0 +1,125 @@
+Measurement 7, item 1: no heartbeat (issue #42) on an idle source.
+Instance: postgres-survival (5435). datagen-survival stopped for the duration.
+
+== setup ==
+postgres-survival brought up for this task (`docker inspect --format
+'{{.State.StartedAt}}'` -> 2026-08-21T06:20:33.995347881Z); it had been
+`Exited (0)` before that (confirmed at task start via `docker ps -a`).
+`docker compose stop datagen-survival` was then run explicitly; the
+container was already stopped from before this task (`docker inspect
+--format '{{.State.FinishedAt}}'` on debezium-stream-datagen-survival-1 ->
+2026-08-21T03:02:02.031147256Z, i.e. it exited over 3 hours before
+postgres-survival was even brought back up) and the explicit `stop` was a
+no-op — the source was already receiving zero application traffic when this
+task began.
+
+Slot right after postgres-survival came up (before any sync run):
+ slot_name  | active | wal_status | restart_lsn | confirmed_flush_lsn | age
+------------+--------+------------+-------------+---------------------+-----
+ olake_slot | f      | reserved   | 0/2A09FA90  | 0/2A0BC4D0           | 139
+`inventory.customers` row count at this point: 144 (checked directly).
+
+== run 1 (m7idle-1): draining pre-existing backlog, not yet a clean idle test ==
+The state file's LSN (0/2A0BC4D0) was already behind pg_current_wal_lsn()
+(0/2A0D6F98) from before this task started, so this first run just drained
+that backlog — it is not evidence about idle behaviour, only about
+resuming from a stale state:
+
+  SOURCE=source-survival.json DEST=destination-survival.json STATE=state-survival.json \
+    STREAMS=streams-survival.json ./olake/run-sync.sh m7idle
+
+sync-runs.tsv: m7idle  2026-08-21T06:21:23Z  2026-08-21T06:22:18Z  55  0
+
+  2026-08-21T06:21:53Z INFO SystemID:7676303176314470443 Timeline:1 XLogPos:0/2A0D6F98 Database:postgres
+  2026-08-21T06:21:53Z INFO pgoutput starting from lsn=0/2A0BC4D0 target=0/2A0D6F98
+  2026-08-21T06:21:53Z INFO finishing sync, reached wal position: 0/2A0D6F98
+  ...
+  2026-08-21T06:22:11Z INFO Total records read: 42 | Total bytes read: 1.45 KB
+  2026-08-21T06:22:11Z INFO Sync completed, wait 5 seconds cleanup in progress...
+
+Exit 0, 55s. state-survival.json afterward carries lsn=0/2A0D6F98, which now
+exactly equals `pg_current_wal_lsn()` on postgres-survival (verified directly:
+`SELECT pg_current_wal_lsn();` -> 0/2A0D6F98). Backlog fully drained; the next
+run starts from a genuinely caught-up state with datagen-survival still
+stopped.
+
+== run 2 (m7idle-2): the actual idle-source test ==
+Ran again immediately, same command, same tag ("m7idle"), state now caught
+up, datagen-survival still stopped, `inventory.customers` still 144 rows
+(checked directly, unchanged):
+
+sync-runs.tsv: m7idle  2026-08-21T06:23:20Z  2026-08-21T06:23:56Z  36  0
+
+Verbatim, the relevant lines from sync-m7idle-2.log:
+
+  2026-08-21T06:23:29Z INFO CDC initial wait time set to: 120
+  2026-08-21T06:23:40Z INFO Thread[shared]: table created or loaded test olake: table {...}
+  2026-08-21T06:23:44Z DEBUG Thread[shared]: record inserted successfully: successfully pushed records: 1
+  2026-08-21T06:23:44Z INFO backfill completed for stream[inventory.customers], skipping
+  2026-08-21T06:23:44Z INFO backfill completed for stream[inventory.orders], skipping
+  2026-08-21T06:23:44Z INFO backfill completed for stream[inventory.products_on_hand], skipping
+  2026-08-21T06:23:44Z INFO backfill completed for stream[inventory.products], skipping
+  2026-08-21T06:23:46Z INFO SystemID:7676303176314470443 Timeline:1 XLogPos:0/2A0D76E8 Database:postgres
+  2026-08-21T06:23:46Z INFO pgoutput starting from lsn=0/2A0D6F98 target=0/2A0D76E8
+  2026-08-21T06:23:46Z INFO finishing sync, reached wal position: 0/2A0D76E8
+  2026-08-21T06:23:46Z WARN  io.debezium.server.iceberg.tableoperator.IcebergTableOperator - no writer to complete
+  2026-08-21T06:23:46Z INFO No files to commit for thread: inventory.customers_...  (x4, one per stream)
+  2026-08-21T06:23:49Z INFO Total records read: 0 | Total bytes read: 0 B
+  2026-08-21T06:23:49Z INFO Sync completed, wait 5 seconds cleanup in progress...
+
+Exit 0, 36s, "Total records read: 0" — confirmed zero inventory-table changes
+were read, as expected with the generator off. But the sync still finished
+cleanly instead of hitting the predicted `no records found in given initial
+wait time, try increasing it or do full load` failure.
+
+Grep across both logs for the failure text and related terms:
+  grep -n -i "no records found\|initial wait\|ReceiveMessage\|try increasing\|FATAL\|non.retryable" \
+    sync-m7idle-1.log sync-m7idle-2.log
+  -> only matches are the two "CDC initial wait time set to: 120" lines.
+  No FATAL, no "no records found", no non-retryable error, in either run.
+
+== why: the target LSN itself moves before any waiting is needed ==
+Every run, before touching the real streams, OLake writes one row to its own
+internal scratch table ("test olake") as a connectivity/permission check —
+visible in both logs ("Thread[shared]: table created or loaded test olake"
+... "record inserted successfully"). That write happens on postgres-survival
+itself, so it advances the instance's WAL regardless of datagen-survival.
+Immediately after, OLake calls IDENTIFY_SYSTEM and takes its returned
+XLogPos as this run's `target`; in run 2, target (0/2A0D76E8) is strictly
+ahead of the state's previous position (0/2A0D6F98) by exactly the bytes of
+that one scratch write. Since all WAL up to `target` is already flushed and
+on disk the moment pgoutput starts, there is nothing left to wait for —
+"pgoutput starting from lsn=X target=Y" is immediately followed by
+"finishing sync, reached wal position: Y" with no gap. The per-`ReceiveMessage`
+timeout (`initial_wait_time`, source at pkg/waljs/pgoutput.go per source
+review) never had a message to wait for, because OLake's own bootstrap step
+supplied one.
+
+== slot state after both idle runs ==
+ slot_name  | active | wal_status | restart_lsn | confirmed_flush_lsn | age
+------------+--------+------------+-------------+---------------------+-----
+ olake_slot | f      | reserved   | 0/2A0D76B0  | 0/2A0D76E8           | 0
+
+No bloat, no invalidation: `wal_status` stayed `reserved`, `restart_lsn`
+tracked `confirmed_flush_lsn` closely, `age(catalog_xmin)` dropped to 0
+(down from 139/45 seen earlier in this same idle window) — each run's own
+internal write, not any table traffic, is what kept the slot moving.
+
+== result ==
+Across two consecutive invocations against a source with datagen-survival
+stopped and application row counts unchanged (144 rows in `customers`
+throughout), OLake did not fail and did not stall: both exited 0. The
+predicted "no records found in given initial wait time" failure — read from
+source as the consequence of `initial_wait_time` doubling as the per-message
+receive timeout — did not occur here, for a specific, logged reason: each
+sync's own internal scratch-table write moves the WAL forward by itself
+before the CDC read phase starts, so the process always has at least one
+byte of fresh WAL to reach and never blocks on `ReceiveMessage` long enough
+to hit the 120s limit. This is a negative result with its condition named:
+it rules out the failure for the case of separate, short-lived sync
+invocations against an idle source; it does not test a single long-held-open
+session, which this stand's per-run invocation model (`run-sync.sh`) does not
+produce.
+
+Afterward: `docker compose --profile survival start datagen-survival` run to
+restore load before the large-tx experiment (step 2).
