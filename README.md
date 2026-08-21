@@ -102,6 +102,47 @@ commits in batches up to 30s (`MaxBatchSizeWait`) — fewer snapshots, larger fi
 Physical bin-packing of small parquet files and row-level dedup are not available
 in PyIceberg — in production that's a scheduled offline Trino/Spark job.
 
+## Lab: OLake → Iceberg (this branch)
+
+    make up-olake        # infrastructure only: 5 long-lived services + 2 survival fixtures
+    make olake-discover  # writes olake/streams.json
+    make olake-sync      # one drain, start to finish
+    make olake-slots     # replication slot lag, catalog_xmin, per slot
+
+The seventh transport in the series, and the first that stores its checkpoint
+inside the target's own transaction: a 2PC payload in each Iceberg table's
+`olake_2pc` property, committed with the data. Debezium Server is replaced
+entirely, the way dlt and ingestr replaced it.
+
+**OLake is one-shot, not a service.** `olakego/source-postgres:v0.9.3` is a Go
+binary that forks a JVM over gRPC for the Iceberg writer, drains the WAL up to
+the LSN it captured at start, **acknowledges the replication slot once**, and
+exits. There is no long-running daemon: the CLI lives in its own `olake-run`
+profile and is only ever invoked as `docker compose run --rm`. So `make up-olake`
+brings up infrastructure alone — the five long-lived services the repo shares
+(`postgres-source`, `postgres-meta`, `minio`, `lakekeeper`, `datagen`), plus
+`postgres-survival` and `datagen-survival`, which carry the same profile because
+they are measurement 3's fixture. **OLake itself adds zero persistent services**;
+lab 1's Debezium Server adds one, Flink CDC adds three.
+
+Before the first run the source needs a publication **and a slot** —
+[olake/setup-source.sql](olake/setup-source.sql). `discover` validates the slot
+and dies with `failed to validate cdc configuration for slot olake_slot: no
+record found` if it is missing, and `discover` is what produces `streams.json`,
+so the slot has to exist before either command works.
+
+Because the slot is confirmed once per run and not at all in between,
+`confirmed_flush_lsn` moves in a single step at the end of a sync and then stands
+still. The `catalog_xmin` horizon is therefore a sawtooth whose amplitude is set
+by how often you choose to run it, not by the tool: 11–66 at a one-minute
+cadence, 206–932 at thirty minutes.
+
+Configs: [olake/source.json](olake/source.json),
+[olake/streams.json](olake/streams.json),
+[olake/destination.json](olake/destination.json), and
+[olake/README.md](olake/README.md) for the stand's own traps.
+Measurements, all eight: [docs/notes/2026-08-20-olake.md](docs/notes/2026-08-20-olake.md).
+
 ## Learning failure scenarios
 
 1. **Replication lag**: `docker compose stop debezium` → in Grafana

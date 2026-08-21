@@ -350,9 +350,23 @@ are labelled.
 | **RisingWave** | 1 (`rw_slot`) | **before** the lake commit, buffered internally | **yes — 10 min catalog outage, no harm** | **measured, this run** |
 | lab 1 Debezium Server | 1 | after the Iceberg commit | **unanswered** | could not start; verbatim above |
 | **Flink CDC** | **4 — one per table** | on checkpoint completion, and the Iceberg commit comes *after* that | **no — stopped 15 s into a 10 min catalog outage, all four slots; `catalog_xmin` age 20 → ~400** | **measured 2026-08-19, on `postgres-survival`**: [the Flink CDC note](2026-08-19-flink-cdc-source.md) |
+| **OLake** | 1 (`olake_slot`) | **after** the Iceberg commit — once per run, in the exit path | **no — but read the note under this table: the run died in 2 s and never opened the slot.** `active` false for all 177 ticks of a 10 min catalog outage, both LSNs frozen, `catalog_xmin` age 1069 → 1512 at the idle rate | **measured 2026-08-20/21, on `postgres-source`**: [the OLake note](2026-08-20-olake.md) |
 | Fluss chain | 1 | after tiering | unanswered | not run here |
 | dlt replication | 1, left `active=f` between runs | per run | unanswered | prior branches |
 | **dlt cursor / ingestr SQL** | **none** | n/a | **structurally immune** | inspection: no slot exists for them |
+
+**The OLake row is not directly comparable to the two above it, and saying so is
+part of the row.** RisingWave and Flink CDC were running streams when the catalog
+went away: RisingWave kept advancing because it buffers internally, and Flink CDC
+pegged after fifteen seconds because its in-flight stream stalled. OLake is a
+**drain that ends** — a one-shot process invoked per run — so it has no in-flight
+stream to stall. What was actually run here was a sync **started into** an
+already-down catalog: it exited 1 after two seconds, having never opened the
+slot, and the slot then sat exactly where the last successful run had left it for
+the whole ten minutes. So the cost of a lake outage equals the cost of idleness,
+no more and no less, and "the slot does not advance" means something different in
+this row than in the two above it. The same shape held on both the 1-minute and
+10-minute rungs and for both the catalog and object-store outage kinds.
 
 The last row is worth stating plainly because it is the strongest thing those
 two tools have to say in the entire series. **They hold no replication slot at
