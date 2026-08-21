@@ -54,8 +54,10 @@
     cycle 4  post= 104  pre= 166  rise=  62  gap= 302.3s
     cycle 5  post= 141  pre= 296  rise= 155  gap= 337.9s  <- open-ended tail: watcher window closed here, no next sync followed, so this gap is not bounded by the imposed cadence
   peak within complete (non-tail) inter-sync gaps only: 166
-  flush_lag MB  max 1.35  median 0.54
-  restart_lag MB  max 2.46  median 1.60
+  flush_lag MB  max 1.35 (tick 1 of 373)  median 0.54
+  restart_lag MB  max 2.46 (tick 372 of 373)  median 1.60
+  flush_lag max is in the open-ended tail (tick >= 310): False
+  restart_lag max is in the open-ended tail (tick >= 310): True  -- non-tail max 2.25 MB, median 1.58 MB
 
 == cadence 30m ==
   active ticks by the sampler: 0 of 507 (10s interval vs ~4-40s sync duration -- the sampler can and did miss every one)
@@ -71,3 +73,11 @@
   flush_lag MB  max 8.12  median 3.57
   restart_lag MB  max 14.93  median 9.55
 
+  UNREACHABLE/ConnectionTimeout ticks vs. sync boundaries (distance to nearest boundary):
+    23:07:05Z  ConnectionTimeout: connection timeout expired  nearest boundary 178s away
+    23:30:34Z  ConnectionTimeout: connection timeout expired  nearest boundary 177s away
+    23:43:12Z  ConnectionTimeout: connection timeout expired  nearest boundary 541s away
+    23:52:43Z  ConnectionTimeout: connection timeout expired  nearest boundary 1001s away
+    00:11:30Z  ConnectionTimeout: connection timeout expired  nearest boundary 109s away
+    00:17:11Z  ConnectionTimeout: connection timeout expired  nearest boundary 450s away
+    00:19:20Z  ConnectionTimeout: connection timeout expired  nearest boundary 579s away

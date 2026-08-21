@@ -144,8 +144,27 @@ def section_5m():
     print(f"  peak within complete (non-tail) inter-sync gaps only: {max(interior_pre)}")
     fl = [p["flush_lag"] for p in series if p["flush_lag"] is not None]
     rl = [p["restart_lag"] for p in series if p["restart_lag"] is not None]
-    print(f"  flush_lag MB  max {max(fl)/1024/1024:.2f}  median {statistics.median(fl)/1024/1024:.2f}")
-    print(f"  restart_lag MB  max {max(rl)/1024/1024:.2f}  median {statistics.median(rl)/1024/1024:.2f}")
+    idx_fl = max(range(len(series)), key=lambda i: series[i]["flush_lag"] or -1)
+    idx_rl = max(range(len(series)), key=lambda i: series[i]["restart_lag"] or -1)
+    print(f"  flush_lag MB  max {max(fl)/1024/1024:.2f} (tick {idx_fl} of {len(series)})"
+          f"  median {statistics.median(fl)/1024/1024:.2f}")
+    print(f"  restart_lag MB  max {max(rl)/1024/1024:.2f} (tick {idx_rl} of {len(series)})"
+          f"  median {statistics.median(rl)/1024/1024:.2f}")
+    # Same tail-contamination check as catalog_xmin_age above: is either lag's
+    # max sitting in the same open-ended tail (ticks after the last cycle's
+    # end, index >= tail_start)? If so the raw max needs the same caveat the
+    # xmin peak already gets, not a silent pass.
+    tail_start = cyc[-1][1]
+    non_tail = series[:tail_start + 1]
+    fl_nt = [p["flush_lag"] for p in non_tail if p["flush_lag"] is not None]
+    rl_nt = [p["restart_lag"] for p in non_tail if p["restart_lag"] is not None]
+    fl_tail_contaminated = idx_fl >= tail_start
+    rl_tail_contaminated = idx_rl >= tail_start
+    print(f"  flush_lag max is in the open-ended tail (tick >= {tail_start}): {fl_tail_contaminated}"
+          + (f"  -- non-tail max {max(fl_nt)/1024/1024:.2f} MB" if fl_tail_contaminated else ""))
+    print(f"  restart_lag max is in the open-ended tail (tick >= {tail_start}): {rl_tail_contaminated}"
+          + (f"  -- non-tail max {max(rl_nt)/1024/1024:.2f} MB, median {statistics.median(rl_nt)/1024/1024:.2f} MB"
+             if rl_tail_contaminated else ""))
     print()
 
 
@@ -191,6 +210,34 @@ def section_30m():
     print(f"  flush_lag MB  max {max(fl)/1024/1024:.2f}  median {statistics.median(fl)/1024/1024:.2f}")
     print(f"  restart_lag MB  max {max(rl)/1024/1024:.2f}  median {statistics.median(rl)/1024/1024:.2f}")
     print()
+
+    # Every UNREACHABLE/ConnectionTimeout tick (error-only lines, dropped by
+    # load_series/summarize before cycle/duty-cycle math) checked against every
+    # real sync's start/end from sync-runs.tsv -- read the raw file directly,
+    # not the live .txt transcript, which is truncated at 00:03:20Z by the
+    # harness disturbance and is not the record of truth for this cadence.
+    print("  UNREACHABLE/ConnectionTimeout ticks vs. sync boundaries "
+          "(distance to nearest boundary):")
+    errs = []
+    for l in open(f"{DIR}/m2-cadence-30m.jsonl"):
+        l = l.strip()
+        if not l:
+            continue
+        p = json.loads(l)
+        if "error" in p:
+            errs.append(p)
+    sync_bounds = [(to_unix(a), to_unix(b)) for a, b in zip(sync_starts, sync_ends)]
+    for p in errs:
+        u = p["at"]
+        dists = []
+        for s, e in sync_bounds:
+            if u < s:
+                dists.append(s - u)
+            elif u > e:
+                dists.append(u - e)
+            else:
+                dists.append(0)
+        print(f"    {fmt(u)}  {p['error']}  nearest boundary {min(dists):.0f}s away")
 
 
 if __name__ == "__main__":
